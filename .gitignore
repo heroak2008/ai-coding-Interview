@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Node.js
+node_modules/
+
+# IDE artifacts
+.codeartsdoer/
+.arts/
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Stale directory (locked by IDE process)
+starter/
