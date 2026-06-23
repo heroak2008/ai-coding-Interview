@@ -1,5 +1,5 @@
 """
-自动化评审脚本 — git-analyzer
+自动化评审脚本 — json-diff
 
 对候选人交付的代码进行静态分析 + 动态验收，输出建议评分。
 
@@ -10,54 +10,50 @@
     python auto_score.py ../python
     python auto_score.py ../nodejs
 
-注意: 动态验收需要 git 在 PATH 中。
+注意: 本脚本不需要任何外部依赖（仅标准库）。
 """
 
+import importlib.util
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+# ---- 导入共享评分框架 ----
+_ROOT = Path(__file__).resolve().parent.parent.parent
+_spec = importlib.util.spec_from_file_location(
+    "base_checker", _ROOT / "auto-judgement" / "base_checker.py"
+)
+_base = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_base)
+read_file = _base.read_file
+BaseChecker = _base.BaseChecker
+print_static_results = _base.print_static_results
+print_summary = _base.print_summary
+
 
 # ============================================================
-# 基础工具
+# 静态分析基类 — json-diff 专属
 # ============================================================
 
-def read_file(path):
-    try:
-        return Path(path).read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return None
-
-
-# ============================================================
-# 静态分析基类
-# ============================================================
-
-class BaseChecker:
-    """语言无关的检查逻辑基类"""
-
-    def __init__(self, project_dir):
-        self.dir = Path(project_dir).resolve()
-        self.commands_path = None
-        self.commands_code = None
-        self.test_path = None
-        self.test_code = None
-
-    # ---- 命令覆盖检查 ----
+class JsonDiffBaseChecker(BaseChecker):
+    """json-diff 语言无关的检查逻辑"""
 
     COMMANDS = [
-        ("summary",   "summary 命令已实现"),
-        ("authors",   "authors 命令已实现"),
-        ("files",     "files 命令已实现"),
-        ("commits",   "commits 命令已实现"),
+        ("diff",    "diff 命令已实现"),
+        ("keys",    "keys 命令已实现"),
+        ("summary", "summary 命令已实现"),
+        ("strict",  "strict 命令已实现"),
     ]
+
+    def __init__(self, project_dir):
+        super().__init__(project_dir)
+        self.commands_path = None
+        self.commands_code = None
 
     def _check_commands(self):
         raise NotImplementedError
-
-    # ---- 公共检查 ----
 
     def _check_store_usage(self):
         raise NotImplementedError
@@ -74,15 +70,6 @@ class BaseChecker:
     def _count_test_cases(self):
         raise NotImplementedError
 
-    def _check_test_pattern(self, patterns):
-        if not self.test_code:
-            return []
-        found = []
-        for name, pat in patterns.items():
-            if re.search(pat, self.test_code):
-                found.append(name)
-        return found
-
     def _check_no_duplicate_logic(self):
         raise NotImplementedError
 
@@ -92,17 +79,20 @@ class BaseChecker:
     def _check_error_messages(self):
         raise NotImplementedError
 
+    def _check_file_load_error_handling(self):
+        raise NotImplementedError
+
 
 # ============================================================
 # Python 检查器
 # ============================================================
 
-class PythonChecker(BaseChecker):
+class PythonChecker(JsonDiffBaseChecker):
     def __init__(self, project_dir):
         super().__init__(project_dir)
-        self.commands_path = self.dir / "commands" / "analyze.py"
+        self.commands_path = self.dir / "commands" / "diff.py"
         self.commands_code = read_file(self.commands_path)
-        self.test_path = self.dir / "tests" / "test_analyze.py"
+        self.test_path = self.dir / "tests" / "test_diff.py"
         self.test_code = read_file(self.test_path)
 
     def _check_commands(self):
@@ -111,17 +101,15 @@ class PythonChecker(BaseChecker):
             return [], "命令文件不存在"
         implemented = []
         func_patterns = {
-            "summary":  r"def cmd_summary\(",
-            "authors":  r"def cmd_authors\(",
-            "files":    r"def cmd_files\(",
-            "commits":  r"def cmd_commits\(",
+            "diff":    r"def cmd_diff\(",
+            "keys":    r"def cmd_keys\(",
+            "summary": r"def cmd_summary\(",
+            "strict":  r"def cmd_strict\(",
         }
         for name, pattern in func_patterns.items():
             match = re.search(pattern, self.commands_code)
             if match:
-                # 检查函数体是否含 "TODO: implement" 桩文本
                 chunk = self.commands_code[match.end():match.end() + 800]
-                # 先找到下一个 def 或文件末尾
                 next_def = re.search(r'^def ', chunk, re.MULTILINE)
                 body = chunk[:next_def.start()] if next_def else chunk
                 if 'TODO: implement' not in body:
@@ -132,28 +120,26 @@ class PythonChecker(BaseChecker):
     def _check_store_usage(self):
         if not self.commands_code:
             return False, "命令文件不存在"
-        has_import = "from storage.gitlog import" in self.commands_code or \
+        has_import = "from storage.jsonloader import" in self.commands_code or \
                      "from storage import" in self.commands_code
-        store_calls = re.findall(
-            r'store\.(get_summary|get_authors|get_files|get_commits)\(',
+        load_calls = re.findall(
+            r'loader\.(load|deep_compare)\(',
             self.commands_code,
         )
-        if has_import and store_calls:
-            unique = set(store_calls)
-            return True, f"已导入 store 并调用 {len(store_calls)} 次 ({', '.join(sorted(unique))})"
+        if has_import and load_calls:
+            unique = set(load_calls)
+            return True, f"已导入 loader 并调用 {len(load_calls)} 次 ({', '.join(sorted(unique))})"
         if not has_import:
-            return False, "未导入 store"
-        return False, "导入 store 但未调用其方法"
+            return False, "未导入 loader"
+        return False, "导入 loader 但未调用其方法"
 
     def _check_param_validation(self):
         if not self.commands_code:
             return False, "命令文件不存在"
-        has_sort = "args.sort" in self.commands_code
+        has_file_check = "exists" in self.commands_code or "FileNotFoundError" in self.commands_code
         has_exit2 = "sys.exit(2)" in self.commands_code
-        if has_sort and has_exit2:
-            return True, "包含参数验证 + exit(2)"
-        if has_exit2:
-            return True, "包含 exit(2)，但 sort 校验不明确"
+        if has_file_check or has_exit2:
+            return True, "包含参数验证或 exit(2)"
         return False, "缺少参数验证或 sys.exit(2)"
 
     def _check_exit_codes(self):
@@ -162,20 +148,25 @@ class PythonChecker(BaseChecker):
         codes = set()
         for m in re.finditer(r'sys\.exit\((\d)\)', self.commands_code):
             codes.add(m.group(1))
+        # Also check main.py for exit codes
+        main_code = read_file(self.dir / "main.py")
+        if main_code:
+            for m in re.finditer(r'sys\.exit\((\d)\)', main_code):
+                codes.add(m.group(1))
         msg = f"发现退出码: {', '.join(sorted(codes))}" if codes else "未发现 sys.exit 调用"
-        # 期望至少 0, 2
-        return "2" in codes, msg
+        return "1" in codes, msg
 
     def _check_formatted_output(self):
         if not self.commands_code:
             return False, "命令文件不存在"
         patterns = [
-            r'\.commits?\b',   # "X commits"
-            r'changes\b',      # "X changes"
-            r'print\(.*:.*\d', # formatted print with numbers
+            r'print\(.*:.*→',       # diff output format "path: type — old → new"
+            r'added=|removed=|changed=',  # summary format
+            r'Only in',             # keys output
+            r'No differences found', # no diff message
         ]
         found = sum(1 for p in patterns if re.search(p, self.commands_code))
-        return found >= 1, f"发现 {found} 类格式化输出模式"
+        return found >= 2, f"发现 {found} 类格式化输出模式"
 
     def _count_test_cases(self):
         if not self.test_code:
@@ -186,28 +177,38 @@ class PythonChecker(BaseChecker):
     def _check_no_duplicate_logic(self):
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
-        # 检查 sort 校验是否重复出现
-        sort_validations = re.findall(
-            r'args\.sort\s*(?:not\s+in|!=)',
-            self.commands_code,
-        )
-        if len(sort_validations) >= 3:
-            return False, f"sort 校验重复 {len(sort_validations)} 次，建议提取"
+        # Check if loader.load calls are repeated unnecessarily
+        load_calls = self.commands_code.count("loader.load(")
+        if load_calls >= 3:
+            return False, f"loader.load 调用 {load_calls} 次，可能存在重复"
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
-        # 命令处理函数中不应直接调用 subprocess
-        if "subprocess" in self.commands_code:
-            return False, "命令文件中发现 subprocess 调用，应通过 store 层"
+        # 命令处理函数中不应直接调用 json.load/open
+        if "json.load" in self.commands_code or "open(" in self.commands_code:
+            return False, "命令文件中发现直接文件操作，应通过 loader 层"
         return True, "命令文件职责分离正确"
 
     def _check_error_messages(self):
         if not self.commands_code:
             return False, "命令文件不存在"
         errors = re.findall(r'print\([^)]*错误', self.commands_code)
-        return len(errors) >= 2, f"发现 {len(errors)} 处错误消息"
+        return len(errors) >= 1, f"发现 {len(errors)} 处错误消息"
+
+    def _check_file_load_error_handling(self):
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        # Check for try/except handling of FileNotFoundError
+        has_try = "try:" in self.commands_code
+        has_except = "except" in self.commands_code
+        main_code = read_file(self.dir / "main.py") or ""
+        has_main_try = "try:" in main_code
+        has_main_except = "FileNotFoundError" in main_code or "ValueError" in main_code
+        if (has_try and has_except) or (has_main_try and has_main_except):
+            return True, "检测到文件加载错误处理"
+        return False, "未检测到文件加载错误处理（try/except）"
 
     def check_all(self):
         score = 0
@@ -220,7 +221,7 @@ class PythonChecker(BaseChecker):
             if ok:
                 score += max_score
 
-        # 命令覆盖
+        # 1. 命令覆盖
         implemented, missing = self._check_commands()
         cmd_ok = len(missing) == 0
         results["命令覆盖"] = {
@@ -233,12 +234,19 @@ class PythonChecker(BaseChecker):
         elif len(implemented) >= 2:
             score += 2
 
+        # 2. 存储层对接
         evaluate("存储层对接", self._check_store_usage, 4)
-        evaluate("参数验证存在", self._check_param_validation, 3)
+
+        # 3. 参数验证
+        evaluate("参数验证", self._check_param_validation, 3)
+
+        # 4. 退出码正确
         evaluate("退出码正确", self._check_exit_codes, 3)
+
+        # 5. 格式化输出
         evaluate("格式化输出", self._check_formatted_output, 2)
 
-        # 测试数量
+        # 6. 测试用例数量
         count, msg = self._count_test_cases()
         test_ok = count >= 8
         results["测试用例数量"] = {
@@ -251,11 +259,11 @@ class PythonChecker(BaseChecker):
         elif count >= 4:
             score += 1
 
-        # 测试模式
+        # 7-9. 测试模式检查
         test_patterns = {
-            "非法参数测试": r'(?:invalid|非法).*sort|sort.*(?:invalid|非法)',
-            "日期过滤测试": r'--since|--until',
-            "空结果测试": r'(?:no\s+commits|no\s+authors|no\s+files|no\s+match)',
+            "类型严格比较": r'(?:strict|type_mismatch|TYPE_MISMATCH)',
+            "嵌套路径": r'(?:a\.b\.c|\.c["\']|nested|嵌套)',
+            "键比较": r'(?:Only in file|keys|Both files have)',
         }
         found = self._check_test_pattern(test_patterns)
         for name in test_patterns:
@@ -266,9 +274,17 @@ class PythonChecker(BaseChecker):
             if ok:
                 score += 2
 
+        # 10. 无重复逻辑
         evaluate("无重复逻辑", self._check_no_duplicate_logic, 2)
+
+        # 11. 模块职责分离
         evaluate("模块职责分离", self._check_module_separation, 2)
+
+        # 12. 清晰错误消息
         evaluate("清晰错误消息", self._check_error_messages, 2)
+
+        # 13. 文件加载错误处理
+        evaluate("文件加载错误处理", self._check_file_load_error_handling, 2)
 
         return results, score
 
@@ -277,12 +293,12 @@ class PythonChecker(BaseChecker):
 # Node.js 检查器
 # ============================================================
 
-class NodeChecker(BaseChecker):
+class NodeChecker(JsonDiffBaseChecker):
     def __init__(self, project_dir):
         super().__init__(project_dir)
-        self.commands_path = self.dir / "commands" / "analyze.js"
+        self.commands_path = self.dir / "commands" / "diff.js"
         self.commands_code = read_file(self.commands_path)
-        self.test_path = self.dir / "tests" / "analyze.test.js"
+        self.test_path = self.dir / "tests" / "diff.test.js"
         self.test_code = read_file(self.test_path)
 
     def _check_commands(self):
@@ -290,10 +306,10 @@ class NodeChecker(BaseChecker):
             return [], "命令文件不存在"
         implemented = []
         func_patterns = {
-            "summary":  r"function cmdSummary\(",
-            "authors":  r"function cmdAuthors\(",
-            "files":    r"function cmdFiles\(",
-            "commits":  r"function cmdCommits\(",
+            "diff":    r"function cmdDiff\(",
+            "keys":    r"function cmdKeys\(",
+            "summary": r"function cmdSummary\(",
+            "strict":  r"function cmdStrict\(",
         }
         for name, pattern in func_patterns.items():
             match = re.search(pattern, self.commands_code)
@@ -309,27 +325,28 @@ class NodeChecker(BaseChecker):
     def _check_store_usage(self):
         if not self.commands_code:
             return False, "命令文件不存在"
-        has_import = 'require("' in self.commands_code and "gitlog" in self.commands_code
-        store_calls = re.findall(
-            r'store\.(getSummary|getAuthors|getFiles|getCommits)\(',
+        has_import = 'require("' in self.commands_code and "jsonloader" in self.commands_code
+        load_calls = re.findall(
+            r'loader\.(load|deepCompare)\(',
             self.commands_code,
         )
-        if has_import and store_calls:
-            unique = set(store_calls)
-            return True, f"已导入 store 并调用 {len(store_calls)} 次 ({', '.join(sorted(unique))})"
+        if has_import and load_calls:
+            unique = set(load_calls)
+            return True, f"已导入 loader 并调用 {len(load_calls)} 次 ({', '.join(sorted(unique))})"
         if not has_import:
-            return False, "未导入 store"
-        return False, "导入 store 但未调用其方法"
+            return False, "未导入 loader"
+        return False, "导入 loader 但未调用其方法"
 
     def _check_param_validation(self):
         if not self.commands_code:
             return False, "命令文件不存在"
-        has_sort = "args.sort" in self.commands_code
+        has_file_check = "exists" in self.commands_code
         has_exit2 = "process.exit(2)" in self.commands_code
-        if has_sort and has_exit2:
-            return True, "包含参数验证 + exit(2)"
-        if has_exit2:
-            return True, "包含 exit(2)，但 sort 校验不明确"
+        # Also check index.js
+        index_code = read_file(self.dir / "index.js") or ""
+        has_index_exit2 = "process.exit(2)" in index_code
+        if has_file_check or has_exit2 or has_index_exit2:
+            return True, "包含参数验证或 exit(2)"
         return False, "缺少参数验证或 process.exit(2)"
 
     def _check_exit_codes(self):
@@ -338,19 +355,24 @@ class NodeChecker(BaseChecker):
         codes = set()
         for m in re.finditer(r'process\.exit\((\d)\)', self.commands_code):
             codes.add(m.group(1))
+        # Also check index.js
+        index_code = read_file(self.dir / "index.js") or ""
+        for m in re.finditer(r'process\.exit\((\d)\)', index_code):
+            codes.add(m.group(1))
         msg = f"发现退出码: {', '.join(sorted(codes))}" if codes else "未发现 process.exit 调用"
-        return "2" in codes, msg
+        return "1" in codes, msg
 
     def _check_formatted_output(self):
         if not self.commands_code:
             return False, "命令文件不存在"
         patterns = [
-            r'\.commits?\b',
-            r'changes\b',
-            r'console\.log\(.*\d',
+            r'console\.log\(.*→',       # diff output format
+            r'added=|removed=|changed=',  # summary format
+            r'Only in',                  # keys output
+            r'No differences found',     # no diff message
         ]
         found = sum(1 for p in patterns if re.search(p, self.commands_code))
-        return found >= 1, f"发现 {found} 类格式化输出模式"
+        return found >= 2, f"发现 {found} 类格式化输出模式"
 
     def _count_test_cases(self):
         if not self.test_code:
@@ -363,26 +385,35 @@ class NodeChecker(BaseChecker):
     def _check_no_duplicate_logic(self):
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
-        sort_validations = re.findall(
-            r'args\.sort\s*(?:!==|!=)',
-            self.commands_code,
-        )
-        if len(sort_validations) >= 3:
-            return False, f"sort 校验重复 {len(sort_validations)} 次"
+        load_calls = self.commands_code.split("loader.load(").length - 1
+        if load_calls >= 3:
+            return False, f"loader.load 调用 {load_calls} 次，可能存在重复"
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
-        if "execSync" in self.commands_code or "spawn" in self.commands_code:
-            return False, "命令文件中发现子进程调用，应通过 store 层"
+        if "readFileSync" in self.commands_code or "JSON.parse" in self.commands_code:
+            return False, "命令文件中发现直接文件操作，应通过 loader 层"
         return True, "命令文件职责分离正确"
 
     def _check_error_messages(self):
         if not self.commands_code:
             return False, "命令文件不存在"
         errors = re.findall(r'错误', self.commands_code)
-        return len(errors) >= 2, f"发现 {len(errors)} 处错误消息"
+        return len(errors) >= 1, f"发现 {len(errors)} 处错误消息"
+
+    def _check_file_load_error_handling(self):
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        has_try = "try {" in self.commands_code
+        has_catch = "catch" in self.commands_code
+        index_code = read_file(self.dir / "index.js") or ""
+        has_index_try = "try {" in index_code
+        has_index_catch = "catch" in index_code
+        if (has_try and has_catch) or (has_index_try and has_index_catch):
+            return True, "检测到文件加载错误处理"
+        return False, "未检测到文件加载错误处理（try/catch）"
 
     def check_all(self):
         score = 0
@@ -395,6 +426,7 @@ class NodeChecker(BaseChecker):
             if ok:
                 score += max_score
 
+        # 1. 命令覆盖
         implemented, missing = self._check_commands()
         cmd_ok = len(missing) == 0
         results["命令覆盖"] = {
@@ -407,11 +439,19 @@ class NodeChecker(BaseChecker):
         elif len(implemented) >= 2:
             score += 2
 
+        # 2. 存储层对接
         evaluate("存储层对接", self._check_store_usage, 4)
-        evaluate("参数验证存在", self._check_param_validation, 3)
+
+        # 3. 参数验证
+        evaluate("参数验证", self._check_param_validation, 3)
+
+        # 4. 退出码正确
         evaluate("退出码正确", self._check_exit_codes, 3)
+
+        # 5. 格式化输出
         evaluate("格式化输出", self._check_formatted_output, 2)
 
+        # 6. 测试用例数量
         count, msg = self._count_test_cases()
         test_ok = count >= 8
         results["测试用例数量"] = {
@@ -424,10 +464,11 @@ class NodeChecker(BaseChecker):
         elif count >= 4:
             score += 1
 
+        # 7-9. 测试模式检查
         test_patterns = {
-            "非法参数测试": r'(?:invalid|非法).*sort|sort.*(?:invalid|非法)',
-            "日期过滤测试": r'--since|--until',
-            "空结果测试": r'(?:no\s+commits|no\s+authors|no\s+files|no\s+match)',
+            "类型严格比较": r'(?:strict|type_mismatch|TYPE_MISMATCH)',
+            "嵌套路径": r'(?:a\.b\.c|nested|嵌套)',
+            "键比较": r'(?:Only in file|keys|Both files have)',
         }
         found = self._check_test_pattern(test_patterns)
         for name in test_patterns:
@@ -438,9 +479,17 @@ class NodeChecker(BaseChecker):
             if ok:
                 score += 2
 
+        # 10. 无重复逻辑
         evaluate("无重复逻辑", self._check_no_duplicate_logic, 2)
+
+        # 11. 模块职责分离
         evaluate("模块职责分离", self._check_module_separation, 2)
+
+        # 12. 清晰错误消息
         evaluate("清晰错误消息", self._check_error_messages, 2)
+
+        # 13. 文件加载错误处理
+        evaluate("文件加载错误处理", self._check_file_load_error_handling, 2)
 
         return results, score
 
@@ -496,9 +545,9 @@ def run_acceptance_tests(project_dir, lang):
 def detect_language(project_dir):
     """自动检测项目语言"""
     p = Path(project_dir)
-    if (p / "commands" / "analyze.py").exists():
+    if (p / "commands" / "diff.py").exists():
         return "python"
-    if (p / "commands" / "analyze.js").exists():
+    if (p / "commands" / "diff.js").exists():
         return "nodejs"
     return None
 
@@ -517,7 +566,7 @@ def main():
 
     if not lang:
         print(f"错误: 无法识别项目语言 ({project_dir})")
-        print("确保 commands/analyze.py 或 commands/analyze.js 存在")
+        print("确保 commands/diff.py 或 commands/diff.js 存在")
         sys.exit(1)
 
     print(f"检测到项目: {lang}")
@@ -533,17 +582,8 @@ def main():
     results, static_score = checker.check_all()
 
     STATIC_MAX_SCORE = 37
-    # 4+4+3+3+2+3+2+2+2+2+2+2+2+2 = 37
-    # Endpoint:4 Store:4 Param:3 Exit:3 Format:2 TestCount:3
-    # 3 patterns * 2 = 6, NoDup:2 Sep:2 Errors:2 = 37
-    STATIC_MAX_SCORE = 37
 
-    for label, r in results.items():
-        if isinstance(r, dict):
-            icon = "✓" if r["pass"] else "✗"
-            print(f"  {icon} {label}: {r['message']} (+{r['score']})")
-
-    print(f"\n静态得分: {static_score}/{STATIC_MAX_SCORE}")
+    print_static_results(results, static_score, STATIC_MAX_SCORE)
 
     # ---- 动态验收 ----
     print()
@@ -560,26 +600,7 @@ def main():
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----
-    total_score = static_score + dynamic_score
-    total_max = STATIC_MAX_SCORE + 5
-
-    print()
-    print("=" * 60)
-    print("建议评分汇总")
-    print("=" * 60)
-    print(f"  静态分析: {static_score}/{STATIC_MAX_SCORE}")
-    print(f"  动态验收: {dynamic_score}/5")
-    print(f"  自动评分: {total_score}/{total_max}")
-
-    auto_max = 42
-    auto_score = total_score
-    print()
-    print(f"  自动评分建议: {auto_score}/{auto_max} 分")
-    print(f"  （此分数对应总评分中约 {auto_max} 分的可自动化部分）")
-    print()
-    print(f"  剩余 {100 - auto_max} 分需面试官人工评定")
-    print(f"  人工维度: 需求拆解、AI 使用过程、调试过程、沟通表达、代码讲解")
-    print()
+    print_summary(static_score, dynamic_score, STATIC_MAX_SCORE)
 
 
 if __name__ == "__main__":

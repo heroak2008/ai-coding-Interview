@@ -14,37 +14,32 @@
     pip install requests
 """
 
+import importlib.util
 import os
 import re
 import sys
 import json
 from pathlib import Path
 
+# ---- 导入共享评分框架 ----
+_ROOT = Path(__file__).resolve().parent.parent.parent
+_spec = importlib.util.spec_from_file_location(
+    "base_checker", _ROOT / "auto-judgement" / "base_checker.py"
+)
+_base = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_base)
+read_file = _base.read_file
+BaseChecker = _base.BaseChecker
+print_static_results = _base.print_static_results
+print_summary = _base.print_summary
+
 
 # ============================================================
-# 基础工具
+# 静态分析基类 — task-manager-api 专属
 # ============================================================
 
-def read_file(path):
-    try:
-        return Path(path).read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return None
-
-
-# ============================================================
-# 静态分析基类 — 语言无关的检查逻辑
-# ============================================================
-
-class BaseChecker:
-    def __init__(self, project_dir):
-        self.dir = Path(project_dir).resolve()
-        self.routes_path = None
-        self.routes_code = None
-        self.test_path = None
-        self.test_code = None
-
-    # ---- 端点覆盖检查 ----
+class TaskManagerBaseChecker(BaseChecker):
+    """task-manager-api 语言无关的检查逻辑"""
 
     ENDPOINTS = {
         "POST /tasks":        (201, "创建任务"),
@@ -55,72 +50,41 @@ class BaseChecker:
         "DELETE /tasks/:id":  (204, "删除任务"),
     }
 
+    def __init__(self, project_dir):
+        super().__init__(project_dir)
+        self.routes_path = None
+        self.routes_code = None
+
     def _check_endpoints(self):
         raise NotImplementedError
-
-    # ---- 存储层使用 ----
 
     def _check_store_usage(self):
         raise NotImplementedError
 
-    # ---- 错误格式 ----
-
     def _check_error_format(self):
         raise NotImplementedError
-
-    # ---- 状态码 ----
 
     def _check_status_codes(self):
         raise NotImplementedError
 
-    # ---- updatedAt 刷新 ----
-
     def _check_updated_at(self):
         raise NotImplementedError
-
-    # ---- 硬编码端口 ----
-
-    def _check_no_hardcoded_port(self):
-        code = self.routes_code or ""
-        pattern = r"(?:port|PORT)\s*[=:]\s*\d{4,5}"
-        hardcoded = re.findall(pattern, code)
-        if hardcoded:
-            return (False, f"发现硬编码端口: {hardcoded}")
-        return (True, "未在路由文件中发现硬编码端口")
-
-    # ---- 路由不直接操作数据结构 ----
 
     def _check_no_raw_data_ops(self):
         raise NotImplementedError
 
-    # ---- 重复逻辑 ----
-
     def _check_no_duplicate_logic(self):
         raise NotImplementedError
 
-    # ---- 测试数量 ----
-
     def _count_test_cases(self):
         raise NotImplementedError
-
-    # ---- 测试模式 ----
-
-    def _check_test_pattern(self, patterns, match_all=False):
-        """在测试代码中搜索指定模式。返回命中的模式列表。"""
-        if not self.test_code:
-            return []
-        found = []
-        for name, pat in patterns.items():
-            if re.search(pat, self.test_code):
-                found.append(name)
-        return found
 
 
 # ============================================================
 # Python / FastAPI 检查器
 # ============================================================
 
-class PythonChecker(BaseChecker):
+class PythonChecker(TaskManagerBaseChecker):
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.routes_path = self.dir / "routes" / "tasks.py"
@@ -313,7 +277,7 @@ class PythonChecker(BaseChecker):
 
         evaluate("无重复逻辑", self._check_no_duplicate_logic, 2)
         evaluate("路由不直接操作数据", self._check_no_raw_data_ops, 2)
-        evaluate("无硬编码端口", self._check_no_hardcoded_port, 2)
+        evaluate("无硬编码端口", lambda: self._check_no_hardcoded_port(self.routes_code), 2)
 
         return results, score
 
@@ -322,7 +286,7 @@ class PythonChecker(BaseChecker):
 # Node.js / Express 检查器
 # ============================================================
 
-class NodeChecker(BaseChecker):
+class NodeChecker(TaskManagerBaseChecker):
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.routes_path = self.dir / "routes" / "tasks.js"
@@ -501,7 +465,7 @@ class NodeChecker(BaseChecker):
 
         evaluate("无重复逻辑", self._check_no_duplicate_logic, 2)
         evaluate("路由不直接操作数据", self._check_no_raw_data_ops, 2)
-        evaluate("无硬编码端口", self._check_no_hardcoded_port, 2)
+        evaluate("无硬编码端口", lambda: self._check_no_hardcoded_port(self.routes_code), 2)
 
         return results, score
 
@@ -632,22 +596,9 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    static_max = sum(
-        v["score"] for v in results.values()
-        if isinstance(v, dict) and "score" in v
-    )
-    # 重新计算：总满分需计算各检查点的理论最高分
-    STATIC_MAX_SCORE = 37  # 4+4+3+3+2+3+2+2+2+2+2+2+2+2 = 37... let me recount
-    # Endpoint:4 Store:4 Error:3 Status:3 UpdatedAt:2 TestCount:3
-    # 3 test patterns * 2 = 6, NoDup:2 NoRawOps:2 NoHardcoded:2 = 37
     STATIC_MAX_SCORE = 37
 
-    for label, r in results.items():
-        if isinstance(r, dict):
-            icon = "✓" if r["pass"] else "✗"
-            print(f"  {icon} {label}: {r['message']} (+{r['score']})")
-
-    print(f"\n静态得分: {static_score}/{STATIC_MAX_SCORE}")
+    print_static_results(results, static_score, STATIC_MAX_SCORE)
 
     # ---- 动态验收 ----
     print()
@@ -665,27 +616,7 @@ def main():
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----
-    total_score = static_score + dynamic_score
-    total_max = STATIC_MAX_SCORE + 5  # 42
-
-    print()
-    print("=" * 60)
-    print("建议评分汇总")
-    print("=" * 60)
-    print(f"  静态分析: {static_score}/{STATIC_MAX_SCORE}")
-    print(f"  动态验收: {dynamic_score}/5")
-    print(f"  自动评分: {total_score}/{total_max}")
-
-    # 折算到 42 分制（自动评分占 100 分中的约 42 分）
-    auto_max = 42
-    auto_score = total_score
-    print()
-    print(f"  自动评分建议: {auto_score}/{auto_max} 分")
-    print(f"  （此分数对应总评分中约 {auto_max} 分的可自动化部分）")
-    print()
-    print(f"  剩余 {100 - auto_max} 分需面试官人工评定")
-    print(f"  人工维度: 需求拆解、AI 使用过程、调试过程、沟通表达、代码讲解")
-    print()
+    print_summary(static_score, dynamic_score, STATIC_MAX_SCORE)
 
 
 if __name__ == "__main__":

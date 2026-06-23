@@ -1,0 +1,9 @@
+{
+  "name": "csv-query",
+  "version": "1.0.0",
+  "description": "CSV query tool with SQL-like subcommands",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

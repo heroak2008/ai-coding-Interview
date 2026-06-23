@@ -11,11 +11,46 @@
 ├── README.md                    # 本文件
 ├── 面试官指南.md                  # 面试流程、追问题库 + 打分表（🖥️自动/👤人工）
 ├── .gitignore
+├── auto-judgement/                     # 共享评分框架（各考题引用）
+│   └── base_checker.py
 │
 ├── task-manager-api/            # 考题 1：任务管理 API
 │   ├── 题目说明.md
 │   ├── 进阶扩展.md
-│   ├── 评审脚本/
+│   ├── auto-judgement/
+│   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
+│   ├── 验收测试/
+│   │   ├── python/
+│   │   └── nodejs/
+│   ├── python/                  # FastAPI 预初始化项目
+│   └── nodejs/                  # Express 预初始化项目
+│
+├── git-analyzer/                # 考题 2：Git 仓库分析 CLI
+│   ├── 题目说明.md
+│   ├── 进阶扩展.md
+│   ├── auto-judgement/
+│   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
+│   ├── 验收测试/
+│   │   ├── python/
+│   │   └── nodejs/
+│   ├── python/                  # Python CLI 预初始化项目
+│   └── nodejs/                  # Node.js CLI 预初始化项目
+│
+├── csv-query/                   # 考题 3：CSV 查询 CLI 工具
+│   ├── 题目说明.md
+│   ├── 进阶扩展.md
+│   ├── auto-judgement/
+│   │   └── auto_score.py
+│   ├── 验收测试/
+│   │   ├── python/
+│   │   └── nodejs/
+│   ├── python/                  # Python CLI 预初始化项目
+│   └── nodejs/                  # Node.js CLI 预初始化项目
+│
+├── key-value-store/             # 考题 4：键值存储 REST API
+│   ├── 题目说明.md
+│   ├── 进阶扩展.md
+│   ├── auto-judgement/
 │   │   └── auto_score.py
 │   ├── 验收测试/
 │   │   ├── python/
@@ -23,10 +58,10 @@
 │   ├── python/                  # FastAPI 预初始化项目
 │   └── nodejs/                  # Express 预初始化项目
 │
-└── git-analyzer/                # 考题 2：Git 仓库分析 CLI
+└── json-diff/                   # 考题 5：JSON 深度比较 CLI 工具
     ├── 题目说明.md
     ├── 进阶扩展.md
-    ├── 评审脚本/
+    ├── auto-judgement/
     │   └── auto_score.py
     ├── 验收测试/
     │   ├── python/
@@ -41,6 +76,9 @@
 |---|---|---|---|---|
 | Task Manager API | `task-manager-api/` | REST API | 中等 | 30–50 min |
 | Git Analyzer | `git-analyzer/` | CLI 工具 | 中等 | 30–50 min |
+| CSV Query | `csv-query/` | CLI 工具 | 中等 | 30–50 min |
+| Key-Value Store | `key-value-store/` | REST API | 中等 | 30–50 min |
+| JSON Diff | `json-diff/` | CLI 工具 | 中等 | 30–50 min |
 
 ## 公共 vs 考题专属
 
@@ -67,7 +105,7 @@ npm install
 node index.js
 
 # === git-analyzer（CLI 工具）===
-# 在对面的 git 仓库目录中运行
+# 在任意 git 仓库目录中运行
 cd path/to/any/git/repo
 
 # Python
@@ -75,6 +113,32 @@ python E:\Code\leetcode\git-analyzer\python\main.py summary
 
 # Node.js
 node E:\Code\leetcode\git-analyzer\nodejs\index.js summary
+
+# === csv-query（CLI 工具）===
+# Python
+python E:\Code\leetcode\csv-query\python\main.py select --csv data.csv --columns name,age
+
+# Node.js
+node E:\Code\leetcode\csv-query\nodejs\index.js select --csv data.csv --columns name,age
+
+# === key-value-store（REST API）===
+# Python
+cd key-value-store/python
+.\setup.ps1
+.venv\Scripts\activate
+uvicorn main:app --reload --port 3000
+
+# Node.js
+cd key-value-store/nodejs
+npm install
+node index.js
+
+# === json-diff（CLI 工具）===
+# Python
+python E:\Code\leetcode\json-diff\python\main.py diff file1.json file2.json
+
+# Node.js
+node E:\Code\leetcode\json-diff\nodejs\index.js diff file1.json file2.json
 ```
 
 ## 验收测试
@@ -88,6 +152,18 @@ BASE_URL=http://localhost:3000 python acceptance_test.py
 
 # === git-analyzer ===
 cd git-analyzer/验收测试/python && pip install -r ../../python/requirements.txt
+python acceptance_test.py
+
+# === csv-query ===
+cd csv-query/验收测试/python && pip install -r requirements.txt
+python acceptance_test.py
+
+# === key-value-store ===
+cd key-value-store/验收测试/python && pip install -r requirements.txt
+BASE_URL=http://localhost:3000 python acceptance_test.py
+
+# === json-diff ===
+cd json-diff/验收测试/python && pip install -r requirements.txt
 python acceptance_test.py
 ```
 
