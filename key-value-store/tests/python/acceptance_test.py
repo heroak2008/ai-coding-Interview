@@ -94,7 +94,7 @@ def run():
     # ============================================================
     print(f"\n通过: {passed}/{total}")
     if passed == total:
-        print("所有基础验收测试通过。")
+        print("所有基础tests通过。")
     else:
         print("注意：以上仅为基础用例，请继续补充扩展测试。")
         sys.exit(1)
@@ -104,8 +104,8 @@ if __name__ == "__main__":
     try:
         run()
     except AssertionError as e:
-        print(f"\n验收测试失败。\n{e}")
+        print(f"\ntests失败。\n{e}")
         sys.exit(1)
     except requests.RequestException as e:
-        print(f"\n验收测试失败。\n请求异常: {e}")
+        print(f"\ntests失败。\n请求异常: {e}")
         sys.exit(1)

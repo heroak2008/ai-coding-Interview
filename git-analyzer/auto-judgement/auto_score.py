@@ -433,7 +433,7 @@ class NodeChecker(GitAnalyzerBaseChecker):
 
 
 # ============================================================
-# 动态验收测试
+# 动态tests
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
@@ -442,7 +442,7 @@ def run_acceptance_tests(project_dir, lang):
     passed = 0
     details = []
 
-    acceptance_dir = Path(__file__).resolve().parent.parent / "验收测试"
+    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -469,7 +469,7 @@ def run_acceptance_tests(project_dir, lang):
             if line.startswith("FAIL:"):
                 details.append(f"✗ {line[6:].strip()}")
     except Exception as e:
-        details.append(f"✗ 验收测试异常: {e}")
+        details.append(f"✗ tests异常: {e}")
 
     # 确保 passed 不超过 total
     passed = min(passed, total)

@@ -1,4 +1,4 @@
-"""git-analyzer 验收测试 (Python)
+"""git-analyzer tests (Python)
 
 在临时 git 仓库中运行 CLI 命令并验证输出。
 候选人需要将测试从 4 个扩展到 8+ 个。
@@ -94,7 +94,7 @@ def test_invalid_sort_exit_code():
 
 
 def run():
-    """运行所有验收测试。"""
+    """运行所有tests。"""
     print("Running acceptance tests for git-analyzer (Python)\n")
     passed = 0
     total = 0
@@ -119,7 +119,7 @@ def run():
         print("注意：以上仅为基础用例，请继续补充扩展测试。")
         sys.exit(1)
     else:
-        print("基础验收测试全部通过。")
+        print("基础tests全部通过。")
         print("注意：以上仅为基础用例，请继续补充扩展测试。")
 
 

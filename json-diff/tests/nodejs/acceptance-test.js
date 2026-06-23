@@ -1,5 +1,5 @@
 /**
- * json-diff 验收测试 (Node.js)
+ * json-diff tests (Node.js)
  *
  * 在临时 JSON 文件对上运行 CLI 命令并验证输出。
  * 候选人需要将测试从 4 个扩展到 8+ 个。
@@ -190,7 +190,7 @@ function run() {
     console.log("注意：以上仅为基础用例，请继续补充扩展测试。");
     process.exit(1);
   } else {
-    console.log("基础验收测试全部通过。");
+    console.log("基础tests全部通过。");
     console.log("注意：以上仅为基础用例，请继续补充扩展测试。");
   }
 }

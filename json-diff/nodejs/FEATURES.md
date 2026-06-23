@@ -86,6 +86,6 @@ val: type_mismatch — string: "1" → number: 1
 
 `tests/conftest.js` 提供了 `TempJSONPair` 类（创建包含指定数据的临时 JSON 文件对）。
 
-`验收测试/nodejs/` 目录中已提供 4 个基础验收测试。
+`tests/nodejs/` 目录中已提供 4 个基础tests。
 
 请在本项目中至少扩展至 **8 个以上测试用例**，覆盖边界场景。

@@ -98,12 +98,12 @@ async function run() {
   // - 删除后查询不到该任务
   // ============================================================
 
-  console.log("\n基础验收测试全部通过。");
+  console.log("\n基础tests全部通过。");
   console.log("注意：以上仅为基础用例，请继续补充扩展测试。");
 }
 
 run().catch((err) => {
-  console.error("\n验收测试失败。");
+  console.error("\ntests失败。");
   console.error(err.message);
 
   if (err.response) {

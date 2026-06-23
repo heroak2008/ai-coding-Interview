@@ -520,7 +520,7 @@ class NodeChecker(KeyValueStoreBaseChecker):
 
 
 # ============================================================
-# 动态验收测试
+# 动态tests
 # ============================================================
 
 import requests as req_lib

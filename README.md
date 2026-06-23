@@ -19,7 +19,7 @@
 │   ├── 进阶扩展.md
 │   ├── auto-judgement/
 │   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
-│   ├── 验收测试/
+│   ├── tests/
 │   │   ├── python/
 │   │   └── nodejs/
 │   ├── python/                  # FastAPI 预初始化项目
@@ -30,7 +30,7 @@
 │   ├── 进阶扩展.md
 │   ├── auto-judgement/
 │   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
-│   ├── 验收测试/
+│   ├── tests/
 │   │   ├── python/
 │   │   └── nodejs/
 │   ├── python/                  # Python CLI 预初始化项目
@@ -41,7 +41,7 @@
 │   ├── 进阶扩展.md
 │   ├── auto-judgement/
 │   │   └── auto_score.py
-│   ├── 验收测试/
+│   ├── tests/
 │   │   ├── python/
 │   │   └── nodejs/
 │   ├── python/                  # Python CLI 预初始化项目
@@ -52,7 +52,7 @@
 │   ├── 进阶扩展.md
 │   ├── auto-judgement/
 │   │   └── auto_score.py
-│   ├── 验收测试/
+│   ├── tests/
 │   │   ├── python/
 │   │   └── nodejs/
 │   ├── python/                  # FastAPI 预初始化项目
@@ -63,7 +63,7 @@
     ├── 进阶扩展.md
     ├── auto-judgement/
     │   └── auto_score.py
-    ├── 验收测试/
+    ├── tests/
     │   ├── python/
     │   └── nodejs/
     ├── python/                  # Python CLI 预初始化项目
@@ -141,29 +141,29 @@ python E:\Code\leetcode\json-diff\python\main.py diff file1.json file2.json
 node E:\Code\leetcode\json-diff\nodejs\index.js diff file1.json file2.json
 ```
 
-## 验收测试
+## tests
 
 ```bash
 # === task-manager-api ===
-cd task-manager-api/验收测试/nodejs && npm install
+cd task-manager-api/tests/nodejs && npm install
 BASE_URL=http://localhost:3000 node acceptance-test.js
-cd task-manager-api/验收测试/python && pip install -r requirements.txt
+cd task-manager-api/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 
 # === git-analyzer ===
-cd git-analyzer/验收测试/python && pip install -r ../../python/requirements.txt
+cd git-analyzer/tests/python && pip install -r ../../python/requirements.txt
 python acceptance_test.py
 
 # === csv-query ===
-cd csv-query/验收测试/python && pip install -r requirements.txt
+cd csv-query/tests/python && pip install -r requirements.txt
 python acceptance_test.py
 
 # === key-value-store ===
-cd key-value-store/验收测试/python && pip install -r requirements.txt
+cd key-value-store/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 
 # === json-diff ===
-cd json-diff/验收测试/python && pip install -r requirements.txt
+cd json-diff/tests/python && pip install -r requirements.txt
 python acceptance_test.py
 ```
 

@@ -81,6 +81,6 @@ Eve      22
 
 `tests/conftest.js` 提供了 `TempCSV` 类（创建包含 5 行测试数据的临时 CSV 文件）。
 
-`验收测试/nodejs/` 目录中已提供 4 个基础验收测试。
+`tests/nodejs/` 目录中已提供 4 个基础tests。
 
 请在本项目中至少扩展至 **8 个以上测试用例**，覆盖边界场景。

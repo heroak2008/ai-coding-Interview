@@ -102,7 +102,7 @@ async function run() {
   // ============================================================
   console.log(`\n通过: ${passed}/${total}`);
   if (passed === total) {
-    console.log("所有基础验收测试通过。");
+    console.log("所有基础tests通过。");
   } else {
     console.log("注意：以上仅为基础用例，请继续补充扩展测试。");
     process.exit(1);
@@ -110,7 +110,7 @@ async function run() {
 }
 
 run().catch((err) => {
-  console.error("\n验收测试失败。");
+  console.error("\ntests失败。");
   console.error(err.message);
 
   if (err.response) {

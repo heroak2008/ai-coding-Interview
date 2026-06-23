@@ -96,7 +96,7 @@ def run():
     # - 删除后查询不到该任务
     # ============================================================
 
-    print("\n基础验收测试全部通过。")
+    print("\n基础tests全部通过。")
     print("注意：以上仅为基础用例，请继续补充扩展测试。")
 
 
@@ -104,8 +104,8 @@ if __name__ == "__main__":
     try:
         run()
     except AssertionError as e:
-        print(f"\n验收测试失败。\n{e}")
+        print(f"\ntests失败。\n{e}")
         sys.exit(1)
     except requests.RequestException as e:
-        print(f"\n验收测试失败。\n请求异常: {e}")
+        print(f"\ntests失败。\n请求异常: {e}")
         sys.exit(1)

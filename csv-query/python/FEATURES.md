@@ -116,6 +116,6 @@ Column: city
 
 `tests/conftest.py` 提供了 `TempCSV` 上下文管理器（创建包含 5 行测试数据的临时 CSV）。
 
-`验收测试/python/` 目录中已提供 4 个基础验收测试。
+`tests/python/` 目录中已提供 4 个基础tests。
 
 请在本项目中至少扩展至 **8 个以上测试用例**，覆盖边界场景。
