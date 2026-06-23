@@ -74,11 +74,11 @@
 
 | 考题 | 目录 | 类型 | 难度 | 预计工时 |
 |---|---|---|---|---|
-| Task Manager API | `task-manager-api/` | REST API | 中等 | 30–50 min |
-| Git Analyzer | `git-analyzer/` | CLI 工具 | 中等 | 30–50 min |
-| CSV Query | `csv-query/` | CLI 工具 | 中等 | 30–50 min |
-| Key-Value Store | `key-value-store/` | REST API | 中等 | 30–50 min |
-| JSON Diff | `json-diff/` | CLI 工具 | 中等 | 30–50 min |
+| Task Manager API | `task-manager-api/` | REST API | 中等 | 30–45 min |
+| Git Analyzer | `git-analyzer/` | CLI 工具 | 中等 | 30–45 min |
+| CSV Query | `csv-query/` | CLI 工具 | 中等 | 30–45 min |
+| Key-Value Store | `key-value-store/` | REST API | 中等 | 30–45 min |
+| JSON Diff | `json-diff/` | CLI 工具 | 中等 | 30–45 min |
 
 ## 公共 vs 考题专属
 
