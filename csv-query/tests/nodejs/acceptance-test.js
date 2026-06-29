@@ -168,24 +168,7 @@ function testInvalidColumn() {
   }
 }
 
-// ================================================================
-// TODO: 候选人请在此扩展更多测试用例（目标 8+ 个）
-//
-// 建议补充：
-// - select 选择单列
-// - select 列顺序应按照 --columns 指定的顺序
-// - filter 多条件 AND (如 age>25,city=Beijing)
-// - filter 无匹配结果时输出 "No rows match the filter."
-// - filter 支持 >= 和 <= 操作符
-// - sort --order asc 升序
-// - sort 按字符串列排序（--by name）
-// - sort --order 非法值返回退出码 2
-// - stats 数值列输出 min/max/mean
-// - stats 文本列输出 value counts
-// - stats 不指定 --column 时统计所有列
-// - stats 非法列名返回退出码 2
-// - 文件不存在返回退出码 1
-// ================================================================
+// TODO: 候选人请在此扩展更多测试用例（目标 ≥ 8 个）
 
 
 function run() {

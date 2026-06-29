@@ -1,6 +1,4 @@
 """任务路由处理器
-
-TODO: 请参考 FEATURES.md 中的功能需求和存储层接口，补全以下路由。
 """
 
 from fastapi import APIRouter, HTTPException, Query
@@ -16,10 +14,7 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 # ================================================================
 @router.post("", status_code=201)
 async def create_task():
-    # TODO: 解析 CreateTaskRequest
-    # TODO: 校验 title 不为空
-    # TODO: 调用 store.create_task()
-    # TODO: 返回 201 + Task JSON
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -29,10 +24,7 @@ async def create_task():
 # ================================================================
 @router.get("")
 async def list_tasks():
-    # TODO: 读取查询参数 status
-    # TODO: 如果提供了 status，校验是否为合法值；非法则返回 400
-    # TODO: 调用 store.list_tasks()
-    # TODO: 返回 200 + 任务数组
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -41,9 +33,7 @@ async def list_tasks():
 # ================================================================
 @router.get("/{task_id}")
 async def get_task(task_id: str):
-    # TODO: 调用 store.get_task()
-    # TODO: 不存在返回 404
-    # TODO: 存在返回 200 + Task JSON
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -52,10 +42,7 @@ async def get_task(task_id: str):
 # ================================================================
 @router.patch("/{task_id}/status")
 async def update_status(task_id: str):
-    # TODO: 解析 UpdateStatusRequest
-    # TODO: 调用 store.update_status()
-    # TODO: 不存在返回 404
-    # TODO: 成功返回 200 + 更新后的 Task JSON
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -64,7 +51,5 @@ async def update_status(task_id: str):
 # ================================================================
 @router.delete("/{task_id}", status_code=204)
 async def delete_task(task_id: str):
-    # TODO: 调用 store.delete_task()
-    # TODO: 不存在返回 404
-    # TODO: 成功返回 204 No Content
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")

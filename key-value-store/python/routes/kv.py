@@ -1,6 +1,4 @@
 """键值路由处理器
-
-TODO: 请参考 FEATURES.md 中的功能需求和存储层接口，补全以下路由。
 """
 
 from fastapi import APIRouter, HTTPException, Query
@@ -16,8 +14,7 @@ router = APIRouter(prefix="/kv", tags=["kv"])
 # ================================================================
 @router.post("", status_code=201)
 async def set_key(req: SetRequest):
-    # TODO: 调用 store.set(req.key, req.value, req.ttl_seconds)
-    # TODO: 返回 201 + {"key": ..., "value": ..., "ttl_seconds": ..., "created_at": ...}
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -26,9 +23,7 @@ async def set_key(req: SetRequest):
 # ================================================================
 @router.get("/{key}")
 async def get_key(key: str):
-    # TODO: 调用 store.get(key)
-    # TODO: 如果值为 None，返回 404 {"error": "key not found"}
-    # TODO: 返回 200 + {"key": ..., "value": ..., "ttl_seconds": ..., "created_at": ...}
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -37,9 +32,7 @@ async def get_key(key: str):
 # ================================================================
 @router.delete("/{key}", status_code=204)
 async def delete_key(key: str):
-    # TODO: 调用 store.delete(key)
-    # TODO: 如果 key 不存在，返回 404 {"error": "key not found"}
-    # TODO: 删除成功返回 204（无响应体）
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -48,8 +41,7 @@ async def delete_key(key: str):
 # ================================================================
 @router.get("")
 async def list_keys(prefix: str | None = Query(default=None)):
-    # TODO: 调用 store.keys(prefix=prefix)
-    # TODO: 返回 200 + {"keys": [...], "count": N}
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
@@ -58,6 +50,5 @@ async def list_keys(prefix: str | None = Query(default=None)):
 # ================================================================
 @router.delete("", status_code=204)
 async def flush_all():
-    # TODO: 调用 store.flush()
-    # TODO: 返回 204（无响应体）
+    # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")

@@ -8,77 +8,16 @@
 ## 功能列表
 
 ### F1: diff — 深度差异对比 — `node index.js diff file1.json file2.json`
-
-- [ ] 调用 `loader.load(args.file1)` 和 `loader.load(args.file2)` 加载两个 JSON 文件
-- [ ] 调用 `loader.deepCompare(obj1, obj2, false)` 获取差异列表
-- [ ] 遍历 DiffEntry，输出格式：`"{path}: {type} — {old_value} → {new_value}"`
-- [ ] 若 entries 为空，输出 `"No differences found."`
-
-**存储层接口**：`loader.load(filepath) -> object`、`loader.deepCompare(obj1, obj2, strict=false) -> DiffEntry[]`
-
-**输出示例**：
-```
-a: added — null → 1
-b.c: changed — 2 → 99
-x: removed — "hello" → null
-```
-
----
+加载两个 JSON 文件，调用深度对比获取差异列表，按 `"{path}: {type} — {old_value} → {new_value}"` 格式输出；无差异时输出提示。
 
 ### F2: keys — 顶层键比较 — `node index.js keys file1.json file2.json`
-
-- [ ] 调用 `loader.load()` 加载两个文件
-- [ ] 比较两个 JSON 对象的顶层 key 集合
-- [ ] 使用 `"Only in {filename}: [key1, key2]"` 格式输出差异
-- [ ] 若顶层 key 完全相同，输出 `"Both files have the same keys."`
-
-**存储层接口**：`loader.load(filepath) -> object`
-
-**输出示例**：
-```
-Only in a.json: ["x", "z"]
-Only in b.json: ["w"]
-```
-
----
+加载两个文件，比较顶层 key 集合，以 `"Only in {filename}: [key1, key2]"` 格式输出差异；完全相同则输出提示。
 
 ### F3: summary — 差异统计摘要 — `node index.js summary file1.json file2.json`
-
-- [ ] 调用 `loader.load()` + `loader.deepCompare()`
-- [ ] 从 `DiffResult` 读取各类型计数
-- [ ] 输出格式：`"added={}, removed={}, changed={}, type_mismatches={}, total={}"`
-
-**存储层接口**：同 diff 命令，使用 `DiffResult` 的 count 属性
-
-**输出示例**：
-```
-added=2, removed=1, changed=3, type_mismatches=0, total=6
-```
-
----
+加载两个文件并深度对比，输出 added/removed/changed/type_mismatches/total 计数摘要。
 
 ### F4: strict — 类型严格对比 — `node index.js strict file1.json file2.json`
-
-- [ ] 调用 `loader.load()` + `loader.deepCompare(obj1, obj2, true)`
-- [ ] 格式同 diff 命令，type_mismatch 类型的差异也要输出
-- [ ] strict 模式下 `"1"` 与 `1` 视为类型不匹配
-
-**存储层接口**：`loader.deepCompare(obj1, obj2, strict=true) -> DiffEntry[]`
-
-**输出示例**：
-```
-val: type_mismatch — string: "1" → number: 1
-```
-
----
-
-## 退出码约定
-
-| 退出码 | 含义 |
-|--------|------|
-| 0 | 正常完成（即使存在差异） |
-| 1 | 运行时错误（文件不存在、JSON 解析失败、顶层非对象） |
-| 2 | 参数错误（非法参数值、参数数量不正确） |
+同 diff 命令，但启用严格模式（`strict=true`），类型不匹配（如 `"1"` vs `1`）也作为差异输出。
 
 ---
 
