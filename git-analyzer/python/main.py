@@ -19,6 +19,8 @@ subparsers.add_parser("summary", help="Show repository overview")
 # authors
 p = subparsers.add_parser("authors", help="List authors by commit count")
 p.add_argument("--sort", choices=["commits", "name"], default="commits")
+p.add_argument("--since", type=str, default=None)
+p.add_argument("--until", type=str, default=None)
 
 # files
 p = subparsers.add_parser("files", help="List most-changed files")
@@ -31,6 +33,7 @@ p.add_argument("--author", type=str, default=None)
 p.add_argument("--since", type=str, default=None)
 p.add_argument("--until", type=str, default=None)
 p.add_argument("--limit", type=int, default=20)
+p.add_argument("--grep", type=str, default=None)
 
 args = parser.parse_args()
 

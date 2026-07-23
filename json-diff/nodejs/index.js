@@ -8,12 +8,22 @@ const { cmdDiff, cmdKeys, cmdSummary, cmdStrict } = require("./commands/diff");
  * 简易参数解析。返回对象 { command, file1, file2 }。
  */
 function parseArgs(argv) {
-  const args = { command: null, file1: null, file2: null };
+  const args = { command: null, file1: null, file2: null, arrays: false, format: "text" };
   const positional = [];
 
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (!a.startsWith("--")) {
+    if (a === "--arrays") {
+      args.arrays = true; // F5: 数组元素级对比
+    } else if (a === "--deep") {
+      args.deep = true; // F7: 嵌套键路径比较
+    } else if (a === "--ignore-keys") {
+      args.ignoreKeys = argv[i + 1] || ""; // F8: 忽略指定键
+      i++;
+    } else if (a === "--format") {
+      args.format = argv[i + 1] || "text"; // F6: summary 结构化输出
+      i++;
+    } else if (!a.startsWith("--")) {
       positional.push(a);
     }
   }

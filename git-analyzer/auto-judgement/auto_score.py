@@ -90,6 +90,14 @@ class PythonChecker(GitAnalyzerBaseChecker):
         self.commands_path = self.dir / "commands" / "analyze.py"
         self.commands_code = read_file(self.commands_path)
         self.test_path = self.dir / "tests" / "test_analyze.py"
+        if not self.test_path.exists():
+            # 候选人可能用其他文件名，或直接扩展项目外 tests/python/acceptance_test.py
+            candidates = sorted((self.dir / "tests").glob("test_*.py"))
+            parent_acceptance = self.dir.parent / "tests" / "python" / "acceptance_test.py"
+            if candidates:
+                self.test_path = candidates[0]
+            elif parent_acceptance.exists():
+                self.test_path = parent_acceptance
         self.test_code = read_file(self.test_path)
 
     def _check_commands(self):
@@ -167,7 +175,7 @@ class PythonChecker(GitAnalyzerBaseChecker):
     def _count_test_cases(self):
         if not self.test_code:
             return 0, "测试文件不存在"
-        cases = re.findall(r'^def test_\w+', self.test_code, re.MULTILINE)
+        cases = re.findall(r'^\s*def test_\w+', self.test_code, re.MULTILINE)  # \s* 兼容类方法缩进
         return len(cases), f"发现 {len(cases)} 个测试函数"
 
     def _check_no_duplicate_logic(self):
@@ -257,7 +265,46 @@ class PythonChecker(GitAnalyzerBaseChecker):
         evaluate("模块职责分离", self._check_module_separation, 2)
         evaluate("清晰错误消息", self._check_error_messages, 2)
 
+        # F7: commits --grep 消息过滤 (2pts)
+        evaluate("F7 消息过滤", self._check_grep_filter, 2)
+        # F8: authors 时间窗聚合 (3pts)
+        evaluate("F8 时间窗作者聚合", self._check_authors_window, 3)
+
         return results, score
+
+    def _check_grep_filter(self):
+        """F7: commits --grep 消息子串过滤（命令层实现）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "main.py") or ""
+        has_flag = "--grep" in main_code or "grep" in self.commands_code
+        has_filter = bool(re.search(
+            r'(?:\.lower\(\)|\.upper\(\)|\.includes|\.includes\(|in\s+\w+\.message|message.*find)',
+            self.commands_code
+        ))
+        if has_flag and has_filter:
+            return True, "--grep 参数 + 消息过滤逻辑均已实现"
+        if has_flag:
+            return False, "有 --grep 参数但未发现消息过滤逻辑"
+        return False, "未实现 commits --grep 消息过滤"
+
+    def _check_authors_window(self):
+        """F8: authors --since/--until 需用 get_commits 自行聚合。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "main.py") or ""
+        has_flag = "--since" in main_code
+        # cmd_authors 函数体内使用 get_commits（而非仅 get_authors）
+        m = re.search(r'def cmd_authors\(.*?\n(.*?)(?=\ndef |\Z)', self.commands_code, re.DOTALL)
+        body = m.group(1) if m else ""
+        has_aggregation = "get_commits(" in body and bool(
+            re.search(r'(?:count|\+ ?1|len\(|append)', body)
+        )
+        if has_flag and has_aggregation:
+            return True, "authors 时间窗通过 get_commits 聚合实现"
+        if "get_commits(" in body:
+            return True, "authors 时间窗通过 get_commits 聚合实现"
+        return False, "authors 时间窗未使用 get_commits 聚合（get_authors 不支持时间过滤）"
 
 
 # ============================================================
@@ -429,7 +476,46 @@ class NodeChecker(GitAnalyzerBaseChecker):
         evaluate("模块职责分离", self._check_module_separation, 2)
         evaluate("清晰错误消息", self._check_error_messages, 2)
 
+        # F7: commits --grep 消息过滤 (2pts)
+        evaluate("F7 消息过滤", self._check_grep_filter, 2)
+        # F8: authors 时间窗聚合 (3pts)
+        evaluate("F8 时间窗作者聚合", self._check_authors_window, 3)
+
         return results, score
+
+    def _check_grep_filter(self):
+        """F7: commits --grep 消息子串过滤（命令层实现）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "main.py") or ""
+        has_flag = "--grep" in main_code or "grep" in self.commands_code
+        has_filter = bool(re.search(
+            r'(?:\.lower\(\)|\.upper\(\)|\.includes|\.includes\(|in\s+\w+\.message|message.*find)',
+            self.commands_code
+        ))
+        if has_flag and has_filter:
+            return True, "--grep 参数 + 消息过滤逻辑均已实现"
+        if has_flag:
+            return False, "有 --grep 参数但未发现消息过滤逻辑"
+        return False, "未实现 commits --grep 消息过滤"
+
+    def _check_authors_window(self):
+        """F8: authors --since/--until 需用 getCommits 自行聚合。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "index.js") or ""
+        has_flag = "--since" in main_code
+        # cmdAuthors 函数体内使用 getCommits（而非仅 getAuthors）
+        m = re.search(r'cmdAuthors.*?\{(.*?)(?=\n(?:async )?function cmd|\Z)', self.commands_code, re.DOTALL)
+        body = m.group(1) if m else self.commands_code
+        has_aggregation = "getCommits(" in body and bool(
+            re.search(r'(?:count|\+ ?1|length|push|\+\+)', body)
+        )
+        if has_flag and has_aggregation:
+            return True, "authors 时间窗通过 getCommits 聚合实现"
+        if "getCommits(" in body:
+            return True, "authors 时间窗通过 getCommits 聚合实现"
+        return False, "authors 时间窗未使用 getCommits 聚合（getAuthors 不支持时间过滤）"
 
 
 # ============================================================
@@ -442,7 +528,10 @@ def run_acceptance_tests(project_dir, lang):
     passed = 0
     details = []
 
-    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
+    # 优先使用被评项目同级 tests/（含候选人扩展后的验收脚本），否则回退题库 tests/
+    candidate_tests = Path(project_dir).resolve().parent / "tests"
+    repo_tests = Path(__file__).resolve().parent.parent / "tests"
+    acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -519,7 +608,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 37
+    STATIC_MAX_SCORE = 42  # 37 基础项 + F7(2) + F8(3)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 

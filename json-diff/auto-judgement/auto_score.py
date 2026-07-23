@@ -93,6 +93,14 @@ class PythonChecker(JsonDiffBaseChecker):
         self.commands_path = self.dir / "commands" / "diff.py"
         self.commands_code = read_file(self.commands_path)
         self.test_path = self.dir / "tests" / "test_diff.py"
+        if not self.test_path.exists():
+            # 候选人可能用其他文件名，或直接扩展项目外 tests/python/acceptance_test.py
+            candidates = sorted((self.dir / "tests").glob("test_*.py"))
+            parent_acceptance = self.dir.parent / "tests" / "python" / "acceptance_test.py"
+            if candidates:
+                self.test_path = candidates[0]
+            elif parent_acceptance.exists():
+                self.test_path = parent_acceptance
         self.test_code = read_file(self.test_path)
 
     def _check_commands(self):
@@ -140,6 +148,11 @@ class PythonChecker(JsonDiffBaseChecker):
         has_exit2 = "sys.exit(2)" in self.commands_code
         if has_file_check or has_exit2:
             return True, "包含参数验证或 exit(2)"
+        # 预置架构将错误处理集中在 main.py（try/except FileNotFoundError/ValueError），
+        # 命令函数通过 loader 异常向上传递即视为利用了集中式校验
+        main_code = read_file(self.dir / "main.py") or ""
+        if "FileNotFoundError" in main_code and "loader.load(" in self.commands_code:
+            return True, "利用 main.py 集中式错误处理（loader 异常上抛）"
         return False, "缺少参数验证或 sys.exit(2)"
 
     def _check_exit_codes(self):
@@ -171,15 +184,16 @@ class PythonChecker(JsonDiffBaseChecker):
     def _count_test_cases(self):
         if not self.test_code:
             return 0, "测试文件不存在"
-        cases = re.findall(r'^def test_\w+', self.test_code, re.MULTILINE)
+        cases = re.findall(r'^\s*def test_\w+', self.test_code, re.MULTILINE)  # \s* 兼容类方法缩进
         return len(cases), f"发现 {len(cases)} 个测试函数"
 
     def _check_no_duplicate_logic(self):
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
         # Check if loader.load calls are repeated unnecessarily
+        # 4 个命令各加载 2 个文件属正常用法（8 次），超过才算重复
         load_calls = self.commands_code.count("loader.load(")
-        if load_calls >= 3:
+        if load_calls > 8:
             return False, f"loader.load 调用 {load_calls} 次，可能存在重复"
         return True, "未发现明显重复逻辑"
 
@@ -286,7 +300,74 @@ class PythonChecker(JsonDiffBaseChecker):
         # 13. 文件加载错误处理
         evaluate("文件加载错误处理", self._check_file_load_error_handling, 2)
 
+        # 14. F5: 数组元素级对比 (3pts)
+        evaluate("F5 数组元素级对比", self._check_arrays_mode, 3)
+
+        # 15. F6: summary --format json (2pts)
+        evaluate("F6 结构化输出", self._check_format_json, 2)
+
+        # 16. F7: keys --deep 嵌套键路径 (3pts)
+        evaluate("F7 嵌套键路径比较", self._check_deep_keys, 3)
+
+        # 17. F8: diff --ignore-keys (2pts)
+        evaluate("F8 忽略指定键", self._check_ignore_keys, 2)
+
         return results, score
+
+    def _check_ignore_keys(self):
+        """F8: diff --ignore-keys 忽略指定键（嵌套生效）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        if "ignore" not in self.commands_code.lower():
+            return False, "未实现 --ignore-keys"
+        if re.search(r'ignore.*(?:split|,\s*\])|\.split\(', self.commands_code):
+            return True, "已实现 --ignore-keys 忽略逻辑"
+        return True, "检测到 ignore 相关实现"
+
+    def _check_arrays_mode(self):
+        """F5: --arrays 数组元素级对比。需要参数注册 + 命令层下标递归逻辑。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "main.py") or ""
+        has_flag = "--arrays" in main_code or "arrays" in self.commands_code
+        has_index_logic = bool(re.search(
+            r'(?:enumerate\s*\(|\[\s*\d+\s*\]|range\s*\(\s*len|\[i\]|\[\s*\{)',
+            self.commands_code
+        ))
+        if has_flag and has_index_logic:
+            return True, "--arrays 参数 + 下标递归逻辑均已实现"
+        if has_flag:
+            return False, "有 --arrays 参数但未发现数组下标递归逻辑"
+        return False, "未实现 --arrays 数组元素级对比"
+
+    def _check_format_json(self):
+        """F6: summary --format json 结构化输出。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "main.py") or ""
+        has_flag = "--format" in main_code or "format" in self.commands_code
+        has_json_output = "json.dumps" in self.commands_code or "json.dumps" in main_code
+        if has_flag and has_json_output:
+            return True, "--format json 参数 + JSON 序列化输出均已实现"
+        if has_json_output:
+            return True, "已实现 JSON 序列化输出"
+        return False, "未实现 summary --format json 结构化输出"
+
+    def _check_deep_keys(self):
+        """F7: keys --deep 嵌套键路径比较。需要参数注册 + 递归键路径收集逻辑。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "main.py") or ""
+        has_flag = "--deep" in main_code or "deep" in self.commands_code
+        has_path_logic = bool(re.search(
+            r'(?:f["\'].*\{.*\}\.|["\']\.["\']|prefix.*key|path.*key)',
+            self.commands_code
+        )) and ("items()" in self.commands_code or "isinstance" in self.commands_code)
+        if has_flag and has_path_logic:
+            return True, "--deep 参数 + 嵌套键路径递归逻辑均已实现"
+        if has_flag:
+            return False, "有 --deep 参数但未发现嵌套键路径收集逻辑"
+        return False, "未实现 keys --deep 嵌套键路径比较"
 
 
 # ============================================================
@@ -491,7 +572,74 @@ class NodeChecker(JsonDiffBaseChecker):
         # 13. 文件加载错误处理
         evaluate("文件加载错误处理", self._check_file_load_error_handling, 2)
 
+        # 14. F5: 数组元素级对比 (3pts)
+        evaluate("F5 数组元素级对比", self._check_arrays_mode, 3)
+
+        # 15. F6: summary --format json (2pts)
+        evaluate("F6 结构化输出", self._check_format_json, 2)
+
+        # 16. F7: keys --deep 嵌套键路径 (3pts)
+        evaluate("F7 嵌套键路径比较", self._check_deep_keys, 3)
+
+        # 17. F8: diff --ignore-keys (2pts)
+        evaluate("F8 忽略指定键", self._check_ignore_keys, 2)
+
         return results, score
+
+    def _check_ignore_keys(self):
+        """F8: diff --ignore-keys 忽略指定键（嵌套生效）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        if "ignore" not in self.commands_code.lower():
+            return False, "未实现 --ignore-keys"
+        if re.search(r'ignore.*(?:split|,\s*\])|\.split\(', self.commands_code):
+            return True, "已实现 --ignore-keys 忽略逻辑"
+        return True, "检测到 ignore 相关实现"
+
+    def _check_arrays_mode(self):
+        """F5: --arrays 数组元素级对比。需要参数注册 + 命令层下标递归逻辑。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "index.js") or ""
+        has_flag = "--arrays" in main_code or "arrays" in self.commands_code
+        has_index_logic = bool(re.search(
+            r'(?:forEach|\[\s*\d+\s*\]|for\s*\(.{0,20}length|\[i\]|\[\s*\{)',
+            self.commands_code
+        ))
+        if has_flag and has_index_logic:
+            return True, "--arrays 参数 + 下标递归逻辑均已实现"
+        if has_flag:
+            return False, "有 --arrays 参数但未发现数组下标递归逻辑"
+        return False, "未实现 --arrays 数组元素级对比"
+
+    def _check_format_json(self):
+        """F6: summary --format json 结构化输出。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "index.js") or ""
+        has_flag = "--format" in main_code or "format" in self.commands_code
+        has_json_output = "JSON.stringify" in self.commands_code or "JSON.stringify" in main_code
+        if has_flag and has_json_output:
+            return True, "--format json 参数 + JSON 序列化输出均已实现"
+        if has_json_output:
+            return True, "已实现 JSON 序列化输出"
+        return False, "未实现 summary --format json 结构化输出"
+
+    def _check_deep_keys(self):
+        """F7: keys --deep 嵌套键路径比较。需要参数注册 + 递归键路径收集逻辑。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        main_code = read_file(self.dir / "index.js") or ""
+        has_flag = "--deep" in main_code or "deep" in self.commands_code
+        has_path_logic = bool(re.search(
+            r'(?:`\$\{.*\}\.|"\."|\'\.\'|prefix.*key|path.*key)',
+            self.commands_code
+        )) and ("Object.keys" in self.commands_code or "Object.entries" in self.commands_code)
+        if has_flag and has_path_logic:
+            return True, "--deep 参数 + 嵌套键路径递归逻辑均已实现"
+        if has_flag:
+            return False, "有 --deep 参数但未发现嵌套键路径收集逻辑"
+        return False, "未实现 keys --deep 嵌套键路径比较"
 
 
 # ============================================================
@@ -504,7 +652,12 @@ def run_acceptance_tests(project_dir, lang):
     passed = 0
     details = []
 
-    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
+    # 优先使用被评项目同级 tests/ 目录（内含候选人扩展后的验收脚本），
+    # 否则回退到脚本所在题库目录的 tests/（原地评分场景）。
+    # 注意：必须用被评项目的验收脚本，否则会错误地测试题库原始桩代码。
+    candidate_tests = Path(project_dir).resolve().parent / "tests"
+    repo_tests = Path(__file__).resolve().parent.parent / "tests"
+    acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -581,7 +734,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 37
+    STATIC_MAX_SCORE = 47  # 37 基础项 + F5(3) + F6(2) + F7(3) + F8(2)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 

@@ -48,6 +48,22 @@ class TaskStore:
         task.updated_at = datetime.now(timezone.utc)
         return task
 
+    def update_task(self, task_id: str, title: str | None = None,
+                    description: str | None = None) -> Task | None:
+        """更新任务内容（title / description，传 None 的字段保持不变）。
+
+        返回更新后的任务，不存在返回 None。updated_at 自动刷新。
+        """
+        task = self._tasks.get(task_id)
+        if task is None:
+            return None
+        if title is not None:
+            task.title = title
+        if description is not None:
+            task.description = description
+        task.updated_at = datetime.now(timezone.utc)
+        return task
+
     def delete_task(self, task_id: str) -> bool:
         """删除任务。返回 True 表示删除成功，False 表示任务不存在。"""
         if task_id in self._tasks:

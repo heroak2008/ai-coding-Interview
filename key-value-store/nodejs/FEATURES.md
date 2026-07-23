@@ -22,6 +22,12 @@
 ### F5: 清空所有键 — `DELETE /kv`
 清除所有键值数据，返回 204。
 
+### F6: 更新键值 — `PATCH /kv/{key}`
+仅更新 `value` 或 `ttl_seconds`（请求体 JSON，字段不传则保持不变），更新后 `created_at` 刷新为新时间；键不存在返回 404（含 `error` 字段）；请求体两个字段都不传时返回 400。
+
+### F7: 批量设置 — `POST /kv/batch`
+请求体为 JSON 数组，每项含 `key`/`value`/可选 `ttl_seconds`；逐项校验（空 key、非法 ttl），**部分失败不影响其他项**；返回 200 及每项结果数组（成功项含完整 KVItem，失败项含 key 和 error）。空数组返回 400。
+
 ---
 
 ## 测试扩展

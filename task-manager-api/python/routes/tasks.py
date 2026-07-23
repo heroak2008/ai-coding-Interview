@@ -47,7 +47,16 @@ async def update_status(task_id: str):
 
 
 # ================================================================
-# F6: DELETE /tasks/{id} — 删除任务
+# F6: PATCH /tasks/{id} — 更新任务内容（title/description）
+# ================================================================
+@router.patch("/{task_id}")
+async def update_task(task_id: str):
+    # TODO: implement
+    raise HTTPException(status_code=501, detail="not implemented")
+
+
+# ================================================================
+# F5: DELETE /tasks/{id} — 删除任务
 # ================================================================
 @router.delete("/{task_id}", status_code=204)
 async def delete_task(task_id: str):

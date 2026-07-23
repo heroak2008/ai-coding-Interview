@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from commands.query import cmd_filter, cmd_select, cmd_sort, cmd_stats
+from commands.query import cmd_filter, cmd_group, cmd_select, cmd_sort, cmd_stats
 
 
 parser = argparse.ArgumentParser(
@@ -38,6 +38,13 @@ p.add_argument("--csv", type=str, required=True, help="Path to CSV file")
 p.add_argument("--column", type=str, default=None,
                help="Column to analyze (omit for all columns)")
 
+# group
+p = subparsers.add_parser("group", help="Group rows by column with aggregation")
+p.add_argument("--csv", type=str, required=True, help="Path to CSV file")
+p.add_argument("--by", type=str, required=True, help="Column name to group by")
+p.add_argument("--agg", type=str, default=None,
+               help="Numeric column to aggregate (mean/min/max per group)")
+
 args = parser.parse_args()
 
 try:
@@ -49,6 +56,8 @@ try:
         cmd_sort(args)
     elif args.command == "stats":
         cmd_stats(args)
+    elif args.command == "group":
+        cmd_group(args)
     else:
         parser.print_help()
 except RuntimeError as e:

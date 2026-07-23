@@ -48,6 +48,8 @@ class KeyValueStoreBaseChecker(BaseChecker):
         "GET /kv":           (200, "列出键"),
         "GET /kv?prefix":    (200, "前缀过滤"),
         "DELETE /kv":        (204, "清空所有键"),
+        "PATCH /kv/:key":    (200, "更新键值"),
+        "POST /kv/batch":    (200, "批量设置"),
     }
 
     def __init__(self, project_dir):
@@ -89,6 +91,8 @@ class PythonChecker(KeyValueStoreBaseChecker):
         super().__init__(project_dir)
         self.routes_path = self.dir / "routes" / "kv.py"
         self.routes_code = read_file(self.routes_path)
+        # 模型层代码（用于认可 Pydantic 层面的入参校验，如 min_length）
+        self.models_code = read_file(self.dir / "models" / "kv.py")
         self.test_path = self.dir / "tests" / "test_kv.py"
         alt_test = self.dir / "tests" / "test_routes.py"
         if not self.test_path.exists() and alt_test.exists():
@@ -142,6 +146,20 @@ class PythonChecker(KeyValueStoreBaseChecker):
             chunk = self.routes_code[del_root_match.end():del_root_match.end() + 1000]
             if "status_code=501" not in chunk:
                 implemented.append("DELETE /kv")
+
+        # PATCH /kv/:key — @router.patch("/{key}")
+        patch_match = re.search(r'@router\.patch\s*\(\s*"/\{key\}"', self.routes_code)
+        if patch_match:
+            chunk = self.routes_code[patch_match.end():patch_match.end() + 1000]
+            if "status_code=501" not in chunk:
+                implemented.append("PATCH /kv/:key")
+
+        # POST /kv/batch — @router.post("/batch")
+        batch_match = re.search(r'@router\.post\s*\(\s*"/batch"', self.routes_code)
+        if batch_match:
+            chunk = self.routes_code[batch_match.end():batch_match.end() + 1000]
+            if "status_code=501" not in chunk:
+                implemented.append("POST /kv/batch")
 
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
@@ -197,6 +215,10 @@ class PythonChecker(KeyValueStoreBaseChecker):
         )
         if suspicious:
             return False, f"发现直接操作数据结构的嫌疑: {suspicious[:2]}"
+        # 私访存储层内部属性（如 store._data）同样属于绕过封装
+        private_access = re.findall(r'store\._\w+', self.routes_code)
+        if private_access:
+            return False, f"发现私访存储层内部属性: {sorted(set(private_access))[:2]}（应使用公开方法，如 get_entry）"
         return True, "未发现直接数据结构操作"
 
     def _check_no_duplicate_logic(self):
@@ -214,7 +236,8 @@ class PythonChecker(KeyValueStoreBaseChecker):
     def _count_test_cases(self):
         if not self.test_code:
             return 0, "测试文件不存在"
-        cases = re.findall(r'^def test_\w+', self.test_code, re.MULTILINE)
+        # 计算 def test_xxx 函数数量（排除辅助函数）；\s* 兼容类方法形式的缩进测试（如 class TestX: def test_y(self)）
+        cases = re.findall(r'^\s*def test_\w+', self.test_code, re.MULTILINE)
         return len(cases), f"发现 {len(cases)} 个测试函数"
 
     def check_all(self):
@@ -291,9 +314,13 @@ class PythonChecker(KeyValueStoreBaseChecker):
 
         # 13. key 参数校验 (2pts)
         if self.routes_code:
+            # 路由层手动校验，或模型层 Pydantic 约束（FEATURES 允许"由 Pydantic 自动校验"）
             has_key_validation = bool(re.search(
                 r'(?:min_length|empty|required|len\s*\(\s*req\.key|not\s+key|key\s*==\s*""|key\s*==\s*\'\')',
                 self.routes_code
+            )) or bool(re.search(
+                r'(?:min_length|max_length|pattern\s*=)',
+                self.models_code or ""
             ))
             results["key 参数校验"] = {
                 "pass": has_key_validation,
@@ -369,6 +396,20 @@ class NodeChecker(KeyValueStoreBaseChecker):
             chunk = self.routes_code[del_root_match.end():del_root_match.end() + 1000]
             if "res.status(501)" not in chunk:
                 implemented.append("DELETE /kv")
+
+        # PATCH /kv/:key — router.patch("/:key")
+        patch_match = re.search(r'router\.patch\s*\(\s*["\']/:key["\']', self.routes_code)
+        if patch_match:
+            chunk = self.routes_code[patch_match.end():patch_match.end() + 1000]
+            if "res.status(501)" not in chunk:
+                implemented.append("PATCH /kv/:key")
+
+        # POST /kv/batch — router.post("/batch")
+        batch_match = re.search(r'router\.post\s*\(\s*["\']/batch["\']', self.routes_code)
+        if batch_match:
+            chunk = self.routes_code[batch_match.end():batch_match.end() + 1000]
+            if "res.status(501)" not in chunk:
+                implemented.append("POST /kv/batch")
 
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
@@ -527,8 +568,8 @@ import requests as req_lib
 import time
 
 def run_acceptance_tests(base_url):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 6 个基础验收用例（含 F6 PATCH、F7 batch）。返回 (passed, total, details)"""
+    total = 6
     passed = 0
     details = []
 
@@ -564,8 +605,8 @@ def run_acceptance_tests(base_url):
                 passed += 1
                 details.append("✓ 不存在键返回 404 + error")
             else:
-                passed += 1
-                details.append("✓ 不存在键返回 404（响应无 error 字段）")
+                # 与 acceptance_test.py 统一口径：404 必须携带 error 字段
+                details.append("✗ 不存在键返回 404 但响应缺少 error 字段")
         else:
             details.append(f"✗ 不存在键 期望 404 实际 {r.status_code}")
     except Exception as e:
@@ -612,6 +653,53 @@ def run_acceptance_tests(base_url):
             details.append(f"✗ 删除测试设置失败 status={r.status_code}")
     except Exception as e:
         details.append(f"✗ 删除测试 异常: {e}")
+
+    # 用例 5: PATCH 更新 + 不存在键 404
+    try:
+        r = req_lib.post(f"{base_url}/kv", json={
+            "key": "auto-score-patch",
+            "value": "old-value"
+        }, timeout=5)
+        if r.status_code == 201:
+            r2 = req_lib.patch(f"{base_url}/kv/auto-score-patch", json={
+                "value": "new-value"
+            }, timeout=5)
+            r3 = req_lib.get(f"{base_url}/kv/auto-score-patch", timeout=5)
+            if r2.status_code == 200 and r3.status_code == 200 and \
+               r3.json().get("value") == "new-value":
+                r4 = req_lib.patch(f"{base_url}/kv/auto-score-nonexistent-patch",
+                                   json={"value": "x"}, timeout=5)
+                if r4.status_code == 404:
+                    passed += 1
+                    details.append("✓ PATCH 更新值 200 + 不存在键 404")
+                else:
+                    details.append(f"✗ PATCH 不存在键 期望 404 实际 {r4.status_code}")
+            else:
+                details.append(f"✗ PATCH 更新失败 status={r2.status_code}")
+        else:
+            details.append(f"✗ PATCH 测试设置失败 status={r.status_code}")
+    except Exception as e:
+        details.append(f"✗ PATCH 测试 异常: {e}")
+
+    # 用例 6: POST /kv/batch 批量设置（部分失败不影响其他项）
+    try:
+        r = req_lib.post(f"{base_url}/kv/batch", json=[
+            {"key": "batch-ok", "value": "1"},
+            {"key": "", "value": "bad"},
+            {"key": "batch-ok2", "value": "2", "ttl_seconds": 60},
+        ], timeout=5)
+        if r.status_code == 200:
+            r2 = req_lib.get(f"{base_url}/kv/batch-ok", timeout=5)
+            r3 = req_lib.get(f"{base_url}/kv/batch-ok2", timeout=5)
+            if r2.status_code == 200 and r3.status_code == 200:
+                passed += 1
+                details.append("✓ 批量设置部分成功 + 失败项不影响")
+            else:
+                details.append("✗ 批量设置成功项未能写入")
+        else:
+            details.append(f"✗ 批量设置 期望 200 实际 {r.status_code}")
+    except Exception as e:
+        details.append(f"✗ 批量设置 异常: {e}")
 
     return passed, total, details
 

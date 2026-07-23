@@ -22,6 +22,12 @@
 ### F5: 删除任务 — `DELETE /tasks/{id}`
 任务存在时删除并返回 204，不存在返回 404。
 
+### F6: 更新任务内容 — `PATCH /tasks/{id}`
+请求体 JSON，仅更新 `title` 或 `description`（不传字段保持不变），存储层 `update_task` 已实现该逻辑；`title` 传空字符串返回 400（含 `error` 字段）；任务不存在返回 404；更新后 `updatedAt` 自动刷新。
+
+### F7: 列表排序 — `GET /tasks?sort=createdAt&order=asc|desc`
+`GET /tasks` 新增可选排序参数：`sort=createdAt|title`（非法值返回 400 含 `error` 字段），`order=asc|desc`（默认 asc，非法值 400）；与 `?status=` 过滤可组合使用。排序逻辑在路由层实现（存储层 list_tasks 不支持排序）。
+
 ---
 
 ## 测试扩展

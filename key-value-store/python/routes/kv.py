@@ -52,3 +52,21 @@ async def list_keys(prefix: str | None = Query(default=None)):
 async def flush_all():
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
+
+
+# ================================================================
+# F6: PATCH /kv/{key} — 更新值或 TTL（部分更新）
+# ================================================================
+@router.patch("/{key}")
+async def update_key(key: str):
+    # TODO: implement
+    raise HTTPException(status_code=501, detail="not implemented")
+
+
+# ================================================================
+# F7: POST /kv/batch — 批量设置
+# ================================================================
+@router.post("/batch")
+async def batch_set():
+    # TODO: implement
+    raise HTTPException(status_code=501, detail="not implemented")

@@ -42,9 +42,12 @@ class TempRepo {
         `# Module ${i}\nprint('hello')\n`
       );
       execSync("git add .", { stdio: "pipe" });
+      // --date 只设 author date；git log --since/--until 按 committer date
+      // 过滤，必须同时设置 GIT_COMMITTER_DATE，否则日期过滤测试行为不可预期
+      const date = `2025-03-0${i + 1}T10:00:00`;
       execSync(
-        `git commit -m "Add module_${i}.py" --date "2025-03-0${i + 1}T10:00:00"`,
-        { stdio: "pipe" }
+        `git commit -m "Add module_${i}.py" --date "${date}"`,
+        { stdio: "pipe", env: { ...process.env, GIT_COMMITTER_DATE: date } }
       );
     }
 
@@ -59,9 +62,10 @@ class TempRepo {
         `# Doc ${i}\nContent here\n`
       );
       execSync("git add .", { stdio: "pipe" });
+      const date = `2025-03-0${i + 4}T10:00:00`;
       execSync(
-        `git commit -m "Add doc_${i}.md" --date "2025-03-0${i + 4}T10:00:00"`,
-        { stdio: "pipe" }
+        `git commit -m "Add doc_${i}.md" --date "${date}"`,
+        { stdio: "pipe", env: { ...process.env, GIT_COMMITTER_DATE: date } }
       );
     }
 

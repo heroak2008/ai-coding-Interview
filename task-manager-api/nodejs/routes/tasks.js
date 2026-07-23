@@ -40,7 +40,15 @@ router.patch("/:id/status", (req, res) => {
 });
 
 // ============================================================
-// F6: DELETE /tasks/{id} — 删除任务
+// F6: PATCH /tasks/:id — 更新任务内容（title/description）
+// ============================================================
+router.patch("/:id", (req, res) => {
+  // TODO: implement
+  res.status(501).json({ error: "not implemented" });
+});
+
+// ============================================================
+// F5: DELETE /tasks/{id} — 删除任务
 // ============================================================
 router.delete("/:id", (req, res) => {
   // TODO: implement
