@@ -58,7 +58,40 @@
 │   ├── python/                  # FastAPI 预初始化项目
 │   └── nodejs/                  # Express 预初始化项目
 │
-└── json-diff/                   # 考题 5：JSON 深度比较 CLI 工具
+├── json-diff/                   # 考题 5：JSON 深度比较 CLI 工具
+│   ├── 题目说明.md
+│   ├── 进阶扩展.md
+│   ├── auto-judgement/
+│   │   └── auto_score.py
+│   ├── tests/
+│   │   ├── python/
+│   │   └── nodejs/
+│   ├── python/                  # Python CLI 预初始化项目
+│   └── nodejs/                  # Node.js CLI 预初始化项目
+│
+├── todo-cli/                    # 考题 6：待办事项 CLI 工具（JSON 持久化）
+│   ├── 题目说明.md
+│   ├── 进阶扩展.md
+│   ├── auto-judgement/
+│   │   └── auto_score.py
+│   ├── tests/
+│   │   ├── python/
+│   │   └── nodejs/
+│   ├── python/                  # Python CLI 预初始化项目
+│   └── nodejs/                  # Node.js CLI 预初始化项目
+│
+├── log-analyzer/                # 考题 7：Web 访问日志分析 CLI 工具
+│   ├── 题目说明.md
+│   ├── 进阶扩展.md
+│   ├── auto-judgement/
+│   │   └── auto_score.py
+│   ├── tests/
+│   │   ├── python/
+│   │   └── nodejs/
+│   ├── python/                  # Python CLI 预初始化项目
+│   └── nodejs/                  # Node.js CLI 预初始化项目
+│
+└── url-shortener-api/           # 考题 8：URL 短链 REST API
     ├── 题目说明.md
     ├── 进阶扩展.md
     ├── auto-judgement/
@@ -66,8 +99,8 @@
     ├── tests/
     │   ├── python/
     │   └── nodejs/
-    ├── python/                  # Python CLI 预初始化项目
-    └── nodejs/                  # Node.js CLI 预初始化项目
+    ├── python/                  # FastAPI 预初始化项目
+    └── nodejs/                  # Express 预初始化项目
 ```
 
 ## 考题总览
@@ -79,6 +112,9 @@
 | CSV Query | `csv-query/` | CLI 工具 | 中等 | 30–45 min |
 | Key-Value Store | `key-value-store/` | REST API | 中等 | 30–45 min |
 | JSON Diff | `json-diff/` | CLI 工具 | 中等 | 30–45 min |
+| Log Analyzer | `log-analyzer/` | CLI 工具 | 中等 | 30–45 min |
+| Todo CLI | `todo-cli/` | CLI 工具 | 中等 | 30–45 min |
+| URL Shortener API | `url-shortener-api/` | REST API | 中等 | 30–45 min |
 
 ## 公共 vs 考题专属
 
@@ -139,6 +175,34 @@ python E:\Code\leetcode\json-diff\python\main.py diff file1.json file2.json
 
 # Node.js
 node E:\Code\leetcode\json-diff\nodejs\index.js diff file1.json file2.json
+
+# === todo-cli（CLI 工具）===
+# Python
+python E:\Code\leetcode\todo-cli\python\main.py add "买牛奶"
+python E:\Code\leetcode\todo-cli\python\main.py list
+
+# Node.js
+node E:\Code\leetcode\todo-cli\nodejs\index.js add "买牛奶"
+node E:\Code\leetcode\todo-cli\nodejs\index.js list
+
+# === log-analyzer（CLI 工具）===
+# Python
+python E:\Code\leetcode\log-analyzer\python\main.py summary access.log
+
+# Node.js
+node E:\Code\leetcode\log-analyzer\nodejs\index.js summary access.log
+
+# === url-shortener-api（REST API）===
+# Python
+cd url-shortener-api/python
+.\setup.ps1
+.venv\Scripts\activate
+uvicorn main:app --reload --port 3000
+
+# Node.js
+cd url-shortener-api/nodejs
+npm install
+node index.js
 ```
 
 ## tests
@@ -165,6 +229,18 @@ BASE_URL=http://localhost:3000 python acceptance_test.py
 # === json-diff ===
 cd json-diff/tests/python && pip install -r requirements.txt
 python acceptance_test.py
+
+# === todo-cli ===
+cd todo-cli/tests/python && pip install -r requirements.txt
+python acceptance_test.py
+
+# === log-analyzer ===
+cd log-analyzer/tests/python && pip install -r requirements.txt
+python acceptance_test.py
+
+# === url-shortener-api ===
+cd url-shortener-api/tests/python && pip install -r requirements.txt
+BASE_URL=http://localhost:3000 python acceptance_test.py
 ```
 
 验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。
