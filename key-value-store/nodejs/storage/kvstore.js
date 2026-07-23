@@ -52,6 +52,28 @@ class KVStore {
   }
 
   /**
+   * 获取完整条目（value / ttl_seconds / created_at）。过期返回 null。
+   *
+   * 当路由层需要返回完整 KVItem 而不仅是 value 时，应使用本方法，
+   * 不要直接访问 _data 私有属性（耦合内部结构）。
+   * @param {string} key
+   * @returns {{value: string, ttl_seconds: number|null, created_at: string}|null}
+   */
+  getEntry(key) {
+    const entry = this._data.get(key);
+    if (!entry) return null;
+    if (this._isExpired(entry)) {
+      this._data.delete(key);
+      return null;
+    }
+    return {
+      value: entry.value,
+      ttl_seconds: entry.ttl_seconds,
+      created_at: entry.created_at,
+    };
+  }
+
+  /**
    * 删除键。返回 true 表示存在，false 表示不存在。
    * @param {string} key
    * @returns {boolean}

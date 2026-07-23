@@ -35,7 +35,9 @@ class BaseChecker:
             return []
         found = []
         for name, pat in patterns.items():
-            if re.search(pat, self.test_code):
+            # re.DOTALL：测试代码中“操作”和“断言”通常跨行（如先 delete 再 get），
+            # 不用 DOTALL 会造成大量漏报
+            if re.search(pat, self.test_code, re.DOTALL):
                 found.append(name)
         return found
 

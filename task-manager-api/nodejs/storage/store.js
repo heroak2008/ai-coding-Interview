@@ -42,6 +42,17 @@ class TaskStore {
     return task;
   }
 
+  /** 更新任务内容（title / description，传 undefined 的字段保持不变）。
+   *  返回更新后的任务，不存在返回 null。updatedAt 自动刷新。 */
+  updateTask(id, { title, description } = {}) {
+    const task = this._tasks.get(id);
+    if (!task) return null;
+    if (title !== undefined) task.title = title;
+    if (description !== undefined) task.description = description;
+    task.updatedAt = new Date().toISOString();
+    return task;
+  }
+
   /** 删除任务。返回 true 表示删除成功，false 表示不存在。 */
   deleteTask(id) {
     return this._tasks.delete(id);

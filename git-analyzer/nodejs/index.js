@@ -24,6 +24,8 @@ function parseArgs(argv) {
       args.limit = parseInt(argv[++i], 10);
     } else if (a === "--author" && i + 1 < argv.length) {
       args.author = argv[++i];
+    } else if (a === "--grep" && i + 1 < argv.length) {
+      args.grep = argv[++i];
     } else if (a === "--since" && i + 1 < argv.length) {
       args.since = argv[++i];
     } else if (a === "--until" && i + 1 < argv.length) {

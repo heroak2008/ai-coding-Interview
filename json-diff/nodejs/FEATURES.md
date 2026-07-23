@@ -19,6 +19,20 @@
 ### F4: strict — 类型严格对比 — `node index.js strict file1.json file2.json`
 同 diff 命令，但启用严格模式（`strict=true`），类型不匹配（如 `"1"` vs `1`）也作为差异输出。
 
+### F5: diff --arrays — 数组元素级对比 — `node index.js diff file1.json file2.json --arrays`
+`--arrays` 模式下，数组不再按原子值比较，而是按索引递归对比（数组元素为对象时继续深入）。
+差异路径使用下标格式，如 `tags[0]`、`users[1].name`；数组长度不一致时，多出的元素按 added/removed 报告。
+注意：存储层 `deepCompare` 只支持数组原子比较（见源码注释），数组递归逻辑需要你在命令层自行实现。
+
+### F6: summary --format json — 结构化输出 — `node index.js summary file1.json file2.json --format json`
+`--format json` 时，summary 以 JSON 格式输出统计结果，字段包含 file1、file2、added、removed、changed、type_mismatches、total；默认（text）保持原有逐行输出。
+
+### F7: keys --deep — 嵌套键路径比较 — `node index.js keys file1.json file2.json --deep`
+`--deep` 模式下递归收集两个文件的所有嵌套键路径（点号格式，如 `a.b.c`，数组不作为键展开），比较键路径集合的差异，以 `"Only in {filename}: [path1, path2]"` 格式输出；路径集合完全相同则输出提示。嵌套键路径的递归收集逻辑需要你在命令层自行实现。
+
+### F8: diff --ignore-keys — 忽略指定键 — `node index.js diff file1.json file2.json --ignore-keys k1,k2`
+`--ignore-keys` 接受逗号分隔的键名列表，diff 时忽略这些键（**嵌套路径上的同名键也生效**，如 `a.b.secret` 中的 `secret`）；可与 --arrays 组合使用。忽略逻辑需在命令层自行实现（存储层 deepCompare 不支持）。
+
 ---
 
 ## 测试扩展

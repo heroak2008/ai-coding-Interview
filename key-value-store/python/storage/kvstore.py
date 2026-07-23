@@ -40,6 +40,25 @@ class KVStore:
                 return None
             return entry["value"]
 
+    def get_entry(self, key: str) -> dict | None:
+        """获取完整条目（value / ttl_seconds / created_at），过期返回 None。
+
+        当路由层需要返回完整 KVItem 而不仅是 value 时，应使用本方法，
+        不要直接访问 _data 私有属性（会绕过锁并耦合内部结构）。
+        """
+        with self._lock:
+            entry = self._data.get(key)
+            if entry is None:
+                return None
+            if self._is_expired(entry):
+                del self._data[key]
+                return None
+            return {
+                "value": entry["value"],
+                "ttl_seconds": entry["ttl_seconds"],
+                "created_at": entry["created_at"],
+            }
+
     def delete(self, key: str) -> bool:
         """删除键。返回 True 表示存在，False 表示不存在。"""
         with self._lock:

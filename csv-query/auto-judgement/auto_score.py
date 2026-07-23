@@ -45,6 +45,7 @@ class CsvQueryBaseChecker(BaseChecker):
         ("filter", "filter 命令已实现"),
         ("sort",   "sort 命令已实现"),
         ("stats",  "stats 命令已实现"),
+        ("group",  "group 命令已实现"),
     ]
 
     def __init__(self, project_dir):
@@ -99,6 +100,13 @@ class PythonChecker(CsvQueryBaseChecker):
         self.commands_path = self.dir / "commands" / "query.py"
         self.commands_code = read_file(self.commands_path)
         self.test_path = self.dir / "tests" / "test_query.py"
+        if not self.test_path.exists():
+            candidates = sorted((self.dir / "tests").glob("test_*.py"))
+            parent_acceptance = self.dir.parent / "tests" / "python" / "acceptance_test.py"
+            if candidates:
+                self.test_path = candidates[0]
+            elif parent_acceptance.exists():
+                self.test_path = parent_acceptance
         self.test_code = read_file(self.test_path)
 
     def _check_commands(self):
@@ -111,6 +119,7 @@ class PythonChecker(CsvQueryBaseChecker):
             "filter": r"def cmd_filter\(",
             "sort":   r"def cmd_sort\(",
             "stats":  r"def cmd_stats\(",
+            "group":  r"def cmd_group\(",
         }
         for name, pattern in func_patterns.items():
             match = re.search(pattern, self.commands_code)
@@ -176,7 +185,7 @@ class PythonChecker(CsvQueryBaseChecker):
     def _count_test_cases(self):
         if not self.test_code:
             return 0, "测试文件不存在"
-        cases = re.findall(r'^def test_\w+', self.test_code, re.MULTILINE)
+        cases = re.findall(r'^\s*def test_\w+', self.test_code, re.MULTILINE)  # \s* 兼容类方法缩进
         return len(cases), f"发现 {len(cases)} 个测试函数"
 
     def _check_invalid_column_test(self):
@@ -277,7 +286,44 @@ class PythonChecker(CsvQueryBaseChecker):
         evaluate("模块职责分离", self._check_module_separation, 2)
         evaluate("清晰错误消息", self._check_error_messages, 2)
 
+        # F5: group 分组聚合 (3pts)
+        evaluate("F5 分组聚合", self._check_group_agg, 3)
+
+        # F6: filter != 操作符 (2pts)
+        evaluate("F6 != 操作符", self._check_neq_operator, 2)
+
         return results, score
+
+    def _check_neq_operator(self):
+        """F6: filter 支持 != 操作符（需注意解析顺序防截获）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        if "!=" not in self.commands_code:
+            return False, "未发现 != 操作符支持"
+        if not re.search(r'(?:def cmd_filter|function cmdFilter)\s*\(', self.commands_code):
+            return False, "filter 命令未实现"
+        if "!=" in self.commands_code:
+            return True, "filter 已支持 != 操作符"
+        return False, "!= 支持不在 filter 命令中"
+
+    def _check_group_agg(self):
+        """F5: group --by 分组 + 可选 --agg 聚合（命令层实现）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        m = re.search(r'(?:def cmd_group|function cmdGroup).*?(?=\n(?:def |function )|\Z)',
+                      self.commands_code, re.DOTALL)
+        body = m.group(0) if m else ""
+        if not body or "TODO: implement" in body:
+            return False, "group 命令未实现"
+        has_grouping = bool(re.search(
+            r'(?:defaultdict|setdefault|\.get\(.*\[\]|group.*append|for .* in .*rows|Map\(\))', body
+        ))
+        has_agg = bool(re.search(r'(?:mean|sum|len|min|max)', body))
+        if has_grouping and has_agg:
+            return True, "分组与聚合逻辑均已实现"
+        if has_grouping:
+            return True, "分组逻辑已实现"
+        return False, "未发现分组聚合逻辑"
 
 
 # ============================================================
@@ -301,6 +347,7 @@ class NodeChecker(CsvQueryBaseChecker):
             "filter": r"function cmdFilter\(",
             "sort":   r"function cmdSort\(",
             "stats":  r"function cmdStats\(",
+            "group":  r"function cmdGroup\(",
         }
         for name, pattern in func_patterns.items():
             match = re.search(pattern, self.commands_code)
@@ -463,7 +510,44 @@ class NodeChecker(CsvQueryBaseChecker):
         evaluate("模块职责分离", self._check_module_separation, 2)
         evaluate("清晰错误消息", self._check_error_messages, 2)
 
+        # F5: group 分组聚合 (3pts)
+        evaluate("F5 分组聚合", self._check_group_agg, 3)
+
+        # F6: filter != 操作符 (2pts)
+        evaluate("F6 != 操作符", self._check_neq_operator, 2)
+
         return results, score
+
+    def _check_neq_operator(self):
+        """F6: filter 支持 != 操作符（需注意解析顺序防截获）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        if "!=" not in self.commands_code:
+            return False, "未发现 != 操作符支持"
+        if not re.search(r'(?:def cmd_filter|function cmdFilter)\s*\(', self.commands_code):
+            return False, "filter 命令未实现"
+        if "!=" in self.commands_code:
+            return True, "filter 已支持 != 操作符"
+        return False, "!= 支持不在 filter 命令中"
+
+    def _check_group_agg(self):
+        """F5: group --by 分组 + 可选 --agg 聚合（命令层实现）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        m = re.search(r'(?:def cmd_group|function cmdGroup).*?(?=\n(?:def |function )|\Z)',
+                      self.commands_code, re.DOTALL)
+        body = m.group(0) if m else ""
+        if not body or "TODO: implement" in body:
+            return False, "group 命令未实现"
+        has_grouping = bool(re.search(
+            r'(?:defaultdict|setdefault|\.get\(.*\[\]|group.*append|for .* in .*rows|Map\(\))', body
+        ))
+        has_agg = bool(re.search(r'(?:mean|sum|len|min|max)', body))
+        if has_grouping and has_agg:
+            return True, "分组与聚合逻辑均已实现"
+        if has_grouping:
+            return True, "分组逻辑已实现"
+        return False, "未发现分组聚合逻辑"
 
 
 # ============================================================
@@ -476,7 +560,10 @@ def run_acceptance_tests(project_dir, lang):
     passed = 0
     details = []
 
-    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
+    # 优先使用被评项目同级 tests/（含候选人扩展后的验收脚本），否则回退题库 tests/
+    candidate_tests = Path(project_dir).resolve().parent / "tests"
+    repo_tests = Path(__file__).resolve().parent.parent / "tests"
+    acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -550,7 +637,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 37
+    STATIC_MAX_SCORE = 42  # 37 基础项 + F5(3) + F6(2)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 

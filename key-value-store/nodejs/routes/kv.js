@@ -46,4 +46,20 @@ router.delete("/", (req, res) => {
   res.status(501).json({ error: "not implemented" });
 });
 
+// ============================================================
+// F6: PATCH /kv/:key — 更新值或 TTL（部分更新）
+// ============================================================
+router.patch("/:key", (req, res) => {
+  // TODO: implement
+  res.status(501).json({ error: "not implemented" });
+});
+
+// ============================================================
+// F7: POST /kv/batch — 批量设置
+// ============================================================
+router.post("/batch", (req, res) => {
+  // TODO: implement
+  res.status(501).json({ error: "not implemented" });
+});
+
 module.exports = router;

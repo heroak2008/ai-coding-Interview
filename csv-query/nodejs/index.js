@@ -7,6 +7,7 @@ const {
   cmdFilter,
   cmdSort,
   cmdStats,
+  cmdGroup,
 } = require("./commands/query");
 
 /**
@@ -26,6 +27,8 @@ function parseArgs(argv) {
       args.where = argv[++i];
     } else if (a === "--by" && i + 1 < argv.length) {
       args.by = argv[++i];
+    } else if (a === "--agg" && i + 1 < argv.length) {
+      args.agg = argv[++i];
     } else if (a === "--order" && i + 1 < argv.length) {
       args.order = argv[++i];
     } else if (a === "--column" && i + 1 < argv.length) {
@@ -54,6 +57,9 @@ try {
       break;
     case "stats":
       cmdStats(args);
+      break;
+    case "group":
+      cmdGroup(args);
       break;
     default:
       console.log("Usage: node index.js <select|filter|sort|stats> [options]");

@@ -47,6 +47,8 @@ class TaskManagerBaseChecker(BaseChecker):
         "GET /tasks?status":  (200, "按状态过滤"),
         "GET /tasks/:id":     (200, "获取单个"),
         "PATCH /tasks/:id/status": (200, "更新状态"),
+        "PATCH /tasks/:id":   (200, "更新内容"),
+        "GET /tasks?sort":   (200, "列表排序"),
         "DELETE /tasks/:id":  (204, "删除任务"),
     }
 
@@ -116,7 +118,10 @@ class PythonChecker(TaskManagerBaseChecker):
                 else:
                     continue  # 由 ?status 条目一起判断
             elif method == "patch":
-                pattern = rf'@router\.patch\s*\(\s*"/\{{\w+}}/status"\s*[,)]'
+                if "/status" in label:
+                    pattern = rf'@router\.patch\s*\(\s*"/\{{\w+}}/status"\s*[,)]'
+                else:
+                    pattern = rf'@router\.patch\s*\(\s*"/\{{\w+}}"\s*[,)]'
             elif method == "delete":
                 pattern = rf'@router\.delete\s*\(\s*"/\{{\w+}}"\s*[,)]'
             else:
@@ -143,6 +148,11 @@ class PythonChecker(TaskManagerBaseChecker):
                 ):
                     if "GET /tasks?status" not in implemented:
                         implemented.append("GET /tasks?status")
+                # F7: 同一路由函数体内处理 sort/order 查询参数即视为实现列表排序
+                if re.search(r'Query|request\.query_params', chunk) and re.search(
+                    r'sort|order', chunk
+                ):
+                    implemented.append("GET /tasks?sort")
 
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
@@ -187,6 +197,10 @@ class PythonChecker(TaskManagerBaseChecker):
         # PATCH 函数体内是否更新 updated_at（通过 store 或直接赋值）
         if "updated_at" in self.routes_code:
             return True, "路由中引用了 updated_at"
+        # 存储层 update_status 已自动刷新 updated_at（见 storage/store.py），
+        # 路由正确调用 store.update_status 即视为满足，符合分层设计
+        if re.search(r'store\.update_status\s*\(', self.routes_code):
+            return True, "通过 store.update_status 刷新 updated_at（存储层行为）"
         return False, "路由中未发现 updated_at 更新逻辑"
 
     def _check_no_raw_data_ops(self):
@@ -198,6 +212,10 @@ class PythonChecker(TaskManagerBaseChecker):
         )
         if suspicious:
             return False, f"发现直接操作数据结构的嫌疑: {suspicious[:2]}"
+        # 私访存储层内部属性（如 store._tasks）同样属于绕过封装
+        private_access = re.findall(r'store\._\w+', self.routes_code)
+        if private_access:
+            return False, f"发现私访存储层内部属性: {sorted(set(private_access))[:2]}（应使用公开方法）"
         return True, "未发现直接数据结构操作"
 
     def _check_no_duplicate_logic(self):
@@ -215,8 +233,8 @@ class PythonChecker(TaskManagerBaseChecker):
     def _count_test_cases(self):
         if not self.test_code:
             return 0, "测试文件不存在"
-        # 计算 def test_xxx 函数数量（排除辅助函数）
-        cases = re.findall(r'^def test_\w+', self.test_code, re.MULTILINE)
+        # 计算 def test_xxx 函数数量（排除辅助函数）；\s* 兼容类方法形式的缩进测试（如 class TestX: def test_y(self)）
+        cases = re.findall(r'^\s*def test_\w+', self.test_code, re.MULTILINE)
         return len(cases), f"发现 {len(cases)} 个测试函数"
 
     def check_all(self):
@@ -331,12 +349,24 @@ class NodeChecker(TaskManagerBaseChecker):
             chunk = self.routes_code[match.end():match.end() + 1000]
             if "res.status(501)" not in chunk:
                 implemented.append("PATCH /tasks/:id/status")
+        # PATCH /tasks/:id（更新内容）
+        match = re.search(r'router\.patch\s*\(\s*["\']/:id["\']', self.routes_code)
+        if match:
+            chunk = self.routes_code[match.end():match.end() + 1000]
+            if "res.status(501)" not in chunk:
+                implemented.append("PATCH /tasks/:id")
         # DELETE /tasks/:id
         match = re.search(r'router\.delete\s*\(\s*["\']/:id', self.routes_code)
         if match:
             chunk = self.routes_code[match.end():match.end() + 1000]
             if "res.status(501)" not in chunk:
                 implemented.append("DELETE /tasks/:id")
+        # GET /tasks?sort 与 GET /tasks 共享装饰器：函数体内处理 sort 查询参数即视为实现
+        if "GET /tasks" in implemented and re.search(
+            r'(?:sort|order)\s*[:=]\s*(?:str|None|"|\')|args\.(?:sort|order)|req\.query.*sort|request\.query_params.*sort|query\.(?:sort|order)',
+            self.routes_code or ""
+        ):
+            implemented.append("GET /tasks?sort")
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
 
@@ -477,8 +507,8 @@ class NodeChecker(TaskManagerBaseChecker):
 import requests as req_lib
 
 def run_acceptance_tests(base_url):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 5 个基础验收用例（含 F6 PATCH 更新内容）。返回 (passed, total, details)"""
+    total = 5
     passed = 0
     details = []
     task_id = None
@@ -513,8 +543,8 @@ def run_acceptance_tests(base_url):
                 passed += 1
                 details.append("✓ 空 title 返回 400 + error")
             else:
-                passed += 1  # 状态码对就计分
-                details.append("✓ 空 title 返回 400（响应无 error 字段）")
+                # 与 acceptance_test.py 统一口径：400 必须携带 error 字段
+                details.append("✗ 空 title 返回 400 但响应缺少 error 字段")
         else:
             details.append(f"✗ 空 title 期望 400 实际 {r.status_code}")
     except Exception as e:
@@ -549,6 +579,35 @@ def run_acceptance_tests(base_url):
                 details.append(f"✗ 删除任务 期望 204 实际 {r.status_code}")
         except Exception as e:
             details.append(f"✗ 删除任务 异常: {e}")
+
+    # 用例 5: PATCH 更新内容 + 不存在 ID 404
+    # 注意：用例 4 已删除 task_id，这里必须新建任务再 PATCH
+    try:
+        r = req_lib.post(f"{base_url}/tasks", json={
+            "title": "auto-score-patch-target", "description": "for patch test"
+        }, timeout=5)
+        patch_id = r.json().get("id") if r.status_code == 201 else None
+    except Exception as e:
+        patch_id = None
+        details.append(f"✗ PATCH 测试准备失败: {e}")
+    if patch_id:
+        try:
+            r = req_lib.patch(f"{base_url}/tasks/{patch_id}", json={
+                "title": "auto-scoring-task-updated"
+            }, timeout=5)
+            if r.status_code == 200 and r.json().get("title") == "auto-scoring-task-updated":
+                r2 = req_lib.patch(f"{base_url}/tasks/nonexistent-id-xyz", json={
+                    "title": "x"
+                }, timeout=5)
+                if r2.status_code == 404:
+                    passed += 1
+                    details.append("✓ PATCH 更新内容 200 + 不存在 ID 404")
+                else:
+                    details.append(f"✗ PATCH 不存在 ID 期望 404 实际 {r2.status_code}")
+            else:
+                details.append(f"✗ PATCH 更新内容 期望 200 实际 {r.status_code}")
+        except Exception as e:
+            details.append(f"✗ PATCH 更新内容 异常: {e}")
 
     return passed, total, details
 

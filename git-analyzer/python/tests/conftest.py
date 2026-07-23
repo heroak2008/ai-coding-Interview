@@ -49,12 +49,17 @@ class TempRepo:
             subprocess.run(
                 ["git", "add", "."], capture_output=True, check=True
             )
+            # --date 只设 author date；git log --since/--until 按 committer date
+            # 过滤，因此必须同时设置 GIT_COMMITTER_DATE，否则日期过滤测试
+            # 行为不可预期
+            date = f"2025-03-0{i+1}T10:00:00"
+            env = {**os.environ, "GIT_COMMITTER_DATE": date}
             subprocess.run(
                 [
                     "git", "commit", "-m", f"Add module_{i}.py",
-                    "--date", f"2025-03-0{i+1}T10:00:00",
+                    "--date", date,
                 ],
-                capture_output=True, check=True,
+                capture_output=True, check=True, env=env,
             )
 
         # Bob creates 2 commits on 2 files
@@ -73,12 +78,14 @@ class TempRepo:
             subprocess.run(
                 ["git", "add", "."], capture_output=True, check=True
             )
+            date = f"2025-03-0{i+4}T10:00:00"
+            env = {**os.environ, "GIT_COMMITTER_DATE": date}
             subprocess.run(
                 [
                     "git", "commit", "-m", f"Add doc_{i}.md",
-                    "--date", f"2025-03-0{i+4}T10:00:00",
+                    "--date", date,
                 ],
-                capture_output=True, check=True,
+                capture_output=True, check=True, env=env,
             )
 
         return self

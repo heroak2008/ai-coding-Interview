@@ -17,7 +17,13 @@
 加载 CSV 文件，按指定列排序（数值优先数值排序），验证列名和排序方向合法性，输出排序后的对齐表格。
 
 ### F4: stats — 列统计 — `python main.py stats --csv file [--column col]`
-加载 CSV 文件，对数值列输出 count/min/max/mean，对文本列输出 value counts 降序分布；可指定单列或全部列。
+加载 CSV 文件，对数值列输出 count/min/max/mean（**输出标签固定使用英文 `count`/`min`/`max`/`mean`**），对文本列输出 value counts 降序分布；可指定单列或全部列。
+
+### F5: group — 分组聚合 — `python main.py group --csv file --by col [--agg col2]`
+加载 CSV 文件，按 `--by` 列分组，输出每个分组的行数；指定 `--agg col2` 时，若 col2 为数值列，每组额外输出该列的 mean/min/max。校验 `--by` 和 `--agg` 列名存在性（非法列名 exit(2)）。分组与聚合逻辑需在命令层自行实现。
+
+### F6: filter 支持 `!=` 操作符 — `python main.py filter --csv file --where "col!=val"`
+`--where` 新增合法操作符 `!=`（不等于），与其他操作符（=、>、<、>=、<=）一样参与多条件 AND；注意解析顺序——必须先匹配 `!=`、`>=`、`<=` 再匹配 `=`、`<`、`>`，否则会被截获误判。数值优先数值比较规则不变。
 
 ---
 

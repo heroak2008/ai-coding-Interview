@@ -36,3 +36,11 @@ def cmd_sort(args):
 def cmd_stats(args):
     # TODO: implement
     print("TODO: implement stats command")
+
+
+# ================================================================
+# F5: group — 分组聚合
+# ================================================================
+def cmd_group(args):
+    # TODO: implement
+    print("TODO: implement group command")

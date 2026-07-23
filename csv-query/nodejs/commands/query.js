@@ -41,4 +41,13 @@ function cmdStats(args) {
 }
 
 
-module.exports = { cmdSelect, cmdFilter, cmdSort, cmdStats };
+// ================================================================
+// F5: group — 分组聚合
+// ================================================================
+function cmdGroup(args) {
+  // TODO: implement
+  console.log("TODO: implement group command");
+}
+
+
+module.exports = { cmdSelect, cmdFilter, cmdSort, cmdStats, cmdGroup };
