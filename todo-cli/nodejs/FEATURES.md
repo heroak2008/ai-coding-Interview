@@ -14,7 +14,10 @@
 通过存储层读取全部待办，按 `"[ ] #1 买牛奶 (medium)"` 格式逐行输出（未完成用 `[ ]`，已完成用 `[x]`，括号内为优先级）；列表为空时输出 `"No todos."`。
 
 ### F3: done — 标记完成 — `node index.js done 1`
-将指定 id 的待办标记为完成，按 `"Done #{id}: {title}"` 格式输出；id 不存在时输出错误并以退出码 1 结束（存储层会抛出 Error，错误处理见 `index.js`）。
+将指定 id 的待办标记为完成，按 `"Done #{id}: {title}"` 格式输出；id 不存在时输出错误并以退出码 1 结束。
+注意：**存储层不再提供 `markDone` 方法**（源码中有说明）。你需要自行实现：从存储层
+`load()` 获取列表 → 找到目标 → 改 `done=true` → `save()` 写回。漏掉 `save()`
+会导致 done 状态不持久化。
 
 ### F4: remove — 删除待办事项 — `node index.js remove 1`
 删除指定 id 的待办，按 `"Removed #{id}: {title}"` 格式输出；id 不存在时的行为同 F3。

@@ -1,10 +1,12 @@
 /**
- * 待办事项存储层
+ * 待办事项存储层：封装 JSON 数据文件的读写和部分 CRUD 操作。
  *
- * 封装 JSON 数据文件的读写和 CRUD 操作。已完整实现，无需修改。
+ * 注意：done 操作（标记待办完成）**不是**存储层的预置操作。
+ * 候选人在命令层需要：load → 找到目标 → done=true → save，
+ * 三步不能漏。漏 save 会导致 done 状态不持久化（一个经典陷阱）。
  *
  * 数据文件格式为 JSON 数组，每个元素为一个 TodoItem 对象。
- * 所有写操作（add/markDone/remove）都会立即持久化到文件。
+ * 所有写操作（add/remove）都会立即持久化到文件。
  */
 
 const fs = require("fs");
@@ -68,20 +70,11 @@ class TodoStore {
     return item;
   }
 
-  /**
-   * @param {number} id
+  /** @param {number} id
    * @returns {TodoItem}
-   */
-  markDone(id) {
-    const todoList = this.load();
-    const item = todoList.items.find(i => i.id === id);
-    if (!item) {
-      throw new Error(`Todo not found: #${id}`);
-    }
-    item.done = true;
-    this.save(todoList);
-    return item;
-  }
+   * @deprecated 已被故意移除。候选人如果试图调 store.markDone 会
+   *   得到 TypeError。正确的做法是命令层 load → 找到目标 → done=true → save。 */
+  // markDone(id) { ... }  — intentionally removed
 
   /**
    * @param {number} id

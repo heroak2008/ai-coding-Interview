@@ -5,10 +5,14 @@ from pathlib import Path
 from models.todo import TodoItem, TodoList
 
 class TodoStore:
-    """待办事项存储层：封装 JSON 数据文件的读写和 CRUD 操作。已完整实现，无需修改。
+    """待办事项存储层：封装 JSON 数据文件的读写和部分 CRUD 操作。
+
+    注意：done 操作（标记待办完成）**不是**存储层的预置操作。
+    候选人在命令层需要：load → 找到目标 → 改 done=True → save，
+    三步不能漏。漏 save 会导致 done 状态不持久化（一个经典陷阱）。
 
     数据文件格式为 JSON 数组，每个元素为一个 TodoItem 对象。
-    所有写操作（add/mark_done/remove）都会立即持久化到文件。
+    所有写操作（add/remove）都会立即持久化到文件。
     """
 
     def __init__(self, filepath: str = "todos.json"):
@@ -40,14 +44,11 @@ class TodoStore:
                 return item
         raise ValueError(f"Todo not found: #{item_id}")
 
-    def mark_done(self, item_id: int) -> TodoItem:
-        todo_list = self.load()
-        for item in todo_list.items:
-            if item.id == item_id:
-                item.done = True
-                self.save(todo_list)
-                return item
-        raise ValueError(f"Todo not found: #{item_id}")
+    # NOTE: mark_done 已被故意移除。候选人如果试图调 store.mark_done 会
+    # 得到 AttributeError。正确的做法是命令层自行 load → 改 → save。
+    # 原代码：
+    # def mark_done(self, item_id: int) -> TodoItem:
+    #     ...
 
     def remove(self, item_id: int) -> TodoItem:
         todo_list = self.load()

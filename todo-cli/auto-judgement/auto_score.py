@@ -131,7 +131,7 @@ class PythonChecker(TodoCliBaseChecker):
         has_import = "from storage.todostore import" in self.commands_code or \
                      "from storage import" in self.commands_code
         store_calls = re.findall(
-            r'store\.(load|save|add|find|mark_done|remove|list_all)\(',
+            r'store\.(load|save|add|find|remove|list_all)\(',
             self.commands_code,
         )
         if has_import and store_calls:
