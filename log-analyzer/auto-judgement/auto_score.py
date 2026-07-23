@@ -681,6 +681,26 @@ def run_acceptance_tests(project_dir, lang):
     except Exception as e:
         details.append(f"✗ tests异常: {e}")
 
+    # 候选人可能把自定义 runner 替换为 pytest 入口（todo-cli run-40 实际发生）：
+    # 此时没有任何 PASS:/FAIL: 行，回退用 pytest 跑同一脚本并解析 "N passed"。
+    if lang == "python" and passed == 0 and not any(d.startswith("✗") for d in details):
+        venv_py = Path(project_dir).resolve() / "venv" / "bin" / "python"
+        pytest_py = str(venv_py) if venv_py.exists() else sys.executable
+        try:
+            r2 = subprocess.run(
+                [pytest_py, "-m", "pytest", str(test_script), "-q", "--tb=no"],
+                capture_output=True, text=True, timeout=60, cwd=str(acceptance_dir),
+            )
+            out2 = r2.stdout + r2.stderr
+            m_pass = re.search(r"(\d+) passed", out2)
+            m_fail = re.search(r"(\d+) failed", out2)
+            n_pass = int(m_pass.group(1)) if m_pass else 0
+            n_fail = int(m_fail.group(1)) if m_fail else 0
+            details.append(f"（pytest 回退：{n_pass} passed, {n_fail} failed）")
+            passed = min(n_pass, total)
+        except Exception as e:
+            details.append(f"✗ pytest 回退异常: {e}")
+
     # 确保 passed 不超过 total
     passed = min(passed, total)
     return passed, total, details
