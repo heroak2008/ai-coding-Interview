@@ -607,8 +607,12 @@ def run_acceptance_tests(base_url):
                 "custom_code": "auto-conflict"
             }, timeout=5)
             if r2.status_code == 409:
-                passed += 1
-                details.append("✓ 自定义短码冲突返回 409")
+                # 与 404/400 用例口径一致：409 响应体也要求顶层 error 字段
+                if "error" in r2.json():
+                    passed += 1
+                    details.append("✓ 自定义短码冲突返回 409 + error 字段")
+                else:
+                    details.append("✗ 自定义短码冲突返回 409 但响应缺少 error 字段")
             else:
                 details.append(f"✗ 短码冲突 期望 409 实际 {r2.status_code}")
         else:
