@@ -131,14 +131,17 @@ class PythonChecker(TodoCliBaseChecker):
         has_import = "from storage.todostore import" in self.commands_code or \
                      "from storage import" in self.commands_code
         # 加难度后存储层只提供 load/save：CRUD 全部在命令层组合实现，
-        # 正确实现必然同时调用 load()（读）和 save()（写回）
-        load_calls = len(re.findall(r'store\.load\(', self.commands_code))
-        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
-        if has_import and load_calls and save_calls:
+        # 正确实现必然同时调用 load()（读）和 save()（写回）。
+        # 注意实例变量名不限定为 store（run-45 候选人用 s = TodoStore(...)），
+        # 命令层中 .save( 只会来自存储层；.load( 需排除 json.load/loads 的干扰
+        load_calls = len(re.findall(r'\.load\(', self.commands_code)) - \
+                     len(re.findall(r'json\.loads?\(', self.commands_code))
+        save_calls = len(re.findall(r'\.save\(', self.commands_code))
+        if has_import and load_calls > 0 and save_calls > 0:
             return True, f"已导入 TodoStore，load 调用 {load_calls} 次、save 调用 {save_calls} 次"
         if not has_import:
             return False, "未导入 TodoStore"
-        if load_calls and not save_calls:
+        if load_calls > 0 and save_calls == 0:
             return False, "只调用了 load()，未发现 save() —— 写操作无法持久化"
         return False, "导入 TodoStore 但未调用 load/save"
 
@@ -146,7 +149,7 @@ class PythonChecker(TodoCliBaseChecker):
         """加难度专项：add/done/remove 三个写命令都需 save() 写回，save 应 >= 3 次。"""
         if not self.commands_code:
             return False, "命令文件不存在"
-        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
+        save_calls = len(re.findall(r'\.save\(', self.commands_code))
         if save_calls >= 3:
             return True, f"store.save 调用 {save_calls} 次（覆盖 add/done/remove 写回）"
         if save_calls > 0:
@@ -222,7 +225,11 @@ class PythonChecker(TodoCliBaseChecker):
         if not self.commands_code:
             return False, "命令文件不存在"
         errors = re.findall(r'print\([^)]*错误', self.commands_code)
-        return len(errors) >= 1, f"发现 {len(errors)} 处错误消息"
+        # FEATURES 推荐 id 不存在时抛 ValueError 由 main.py 集中处理，
+        # 该模式与 print 错误消息等价认可（run-45 候选人即此模式）
+        raises = re.findall(r'raise ValueError', self.commands_code)
+        total = len(errors) + len(raises)
+        return total >= 1, f"发现 {len(errors)} 处错误消息 + {len(raises)} 处 ValueError 抛出"
 
     def _check_file_load_error_handling(self):
         if not self.commands_code:
@@ -434,14 +441,17 @@ class NodeChecker(TodoCliBaseChecker):
             return False, "命令文件不存在"
         has_import = 'require("' in self.commands_code and "todostore" in self.commands_code
         # 加难度后存储层只提供 load/save：CRUD 全部在命令层组合实现，
-        # 正确实现必然同时调用 load()（读）和 save()（写回）
-        load_calls = len(re.findall(r'store\.load\(', self.commands_code))
-        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
-        if has_import and load_calls and save_calls:
+        # 正确实现必然同时调用 load()（读）和 save()（写回）。
+        # 注意实例变量名不限定为 store（run-45 候选人用 s = TodoStore(...)），
+        # 命令层中 .save( 只会来自存储层；.load( 需排除 json.load/loads 的干扰
+        load_calls = len(re.findall(r'\.load\(', self.commands_code)) - \
+                     len(re.findall(r'json\.loads?\(', self.commands_code))
+        save_calls = len(re.findall(r'\.save\(', self.commands_code))
+        if has_import and load_calls > 0 and save_calls > 0:
             return True, f"已导入 TodoStore，load 调用 {load_calls} 次、save 调用 {save_calls} 次"
         if not has_import:
             return False, "未导入 TodoStore"
-        if load_calls and not save_calls:
+        if load_calls > 0 and save_calls == 0:
             return False, "只调用了 load()，未发现 save() —— 写操作无法持久化"
         return False, "导入 TodoStore 但未调用 load/save"
 
@@ -449,7 +459,7 @@ class NodeChecker(TodoCliBaseChecker):
         """加难度专项：add/done/remove 三个写命令都需 save() 写回，save 应 >= 3 次。"""
         if not self.commands_code:
             return False, "命令文件不存在"
-        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
+        save_calls = len(re.findall(r'\.save\(', self.commands_code))
         if save_calls >= 3:
             return True, f"store.save 调用 {save_calls} 次（覆盖 add/done/remove 写回）"
         if save_calls > 0:
