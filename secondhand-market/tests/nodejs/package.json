@@ -1,0 +1,1 @@
+{"name":"secondhand-market-tests","version":"1.0.0","scripts":{"test":"node acceptance-test.js"}}

@@ -1,0 +1,5 @@
+com\interview\habit\commands\HabitCommands.class
+com\interview\habit\storage\HabitStore.class
+com\interview\habit\models\Habit.class
+com\interview\habit\models\CheckIn.class
+com\interview\habit\Main.class

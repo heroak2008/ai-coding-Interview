@@ -1,0 +1,1 @@
+{"name":"syllabus-parser-tests","version":"1.0.0","scripts":{"test":"node acceptance-test.js"}}

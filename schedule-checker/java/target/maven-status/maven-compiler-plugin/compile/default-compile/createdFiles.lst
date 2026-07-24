@@ -1,0 +1,5 @@
+com\interview\schedule\commands\ScheduleCommands.class
+com\interview\schedule\storage\ScheduleStore.class
+com\interview\schedule\Main.class
+com\interview\schedule\models\ConflictResult.class
+com\interview\schedule\models\Schedule.class

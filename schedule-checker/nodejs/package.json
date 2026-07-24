@@ -1,0 +1,1 @@
+{"name":"schedule-checker","version":"1.0.0","description":"Schedule conflict detection CLI tool","main":"index.js","scripts":{"test":"node --test"}}

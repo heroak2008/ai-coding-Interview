@@ -1,0 +1,5 @@
+com\interview\syllabus\models\Deadline.class
+com\interview\syllabus\commands\SyllabusCommands.class
+com\interview\syllabus\models\SyllabusInfo.class
+com\interview\syllabus\Main.class
+com\interview\syllabus\storage\SyllabusStore.class

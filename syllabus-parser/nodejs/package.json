@@ -1,0 +1,1 @@
+{"name":"syllabus-parser","version":"1.0.0","description":"Syllabus parser CLI tool","main":"index.js","scripts":{"test":"node --test"}}

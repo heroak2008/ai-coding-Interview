@@ -1,0 +1,1 @@
+{"name":"schedule-checker-tests","version":"1.0.0","scripts":{"test":"node acceptance-test.js"}}
