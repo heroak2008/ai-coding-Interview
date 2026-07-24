@@ -3,8 +3,13 @@
 本目录归档 AI 模拟面试的原始记录（transcript.md 逐字记录 + 各场评估报告），供人类面试官参考面试过程与题目打磨依据。
 
 ## 结构
-- `run-N/`：每场面试一个目录，含 transcript.md（逐字问答+时间戳）和评估报告
-- `_root/`：跨场次的校准总报告（难度校准、时长合规）
+- `<题目目录>/run-N/`：先按题目分目录（task-manager-api / key-value-store /
+  json-diff / git-analyzer / csv-query / todo-cli / log-analyzer /
+  url-shortener-api），再按场次归档。每场一个 run-N 目录，
+  含 transcript.md（逐字问答+时间戳）、题目说明.md（该场使用的题目版本快照）
+  和评估报告
+- `_root/`：跨场次的校准总报告（难度校准、时长合规、新题摸底）
+- run 编号全局递增、跨题目不复用，与 interview-session 工作目录中的编号一致
 
 ## 面试架构
 - 面试官：Hermes Agent（K3 模型）
