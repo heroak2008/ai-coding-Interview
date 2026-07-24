@@ -1,0 +1,10 @@
+{
+  "user": {
+    "name": "Alice",
+    "address": {
+      "city": "Beijing",
+      "zip": "100000"
+    }
+  },
+  "active": true
+}
