@@ -5,14 +5,17 @@ from pathlib import Path
 from models.todo import TodoItem, TodoList
 
 class TodoStore:
-    """待办事项存储层：封装 JSON 数据文件的读写和部分 CRUD 操作。
+    """待办事项存储层：仅负责 JSON 数据文件的读写。
 
-    注意：done 操作（标记待办完成）**不是**存储层的预置操作。
-    候选人在命令层需要：load → 找到目标 → 改 done=True → save，
-    三步不能漏。漏 save 会导致 done 状态不持久化（一个经典陷阱）。
+    本层只提供 load()/save() 两个原子操作，**不提供任何 CRUD 便捷方法**
+    （add/find/remove/list_all/mark_done 均不存在）。所有业务操作——
+    包括 id 分配（见 models 层 TodoList.next_id()）、查找、修改、删除——
+    都需要在命令层基于 load()/save() 组合实现。
+
+    注意：load() 每次都从文件全新读取，对其返回对象做任何修改都不会
+    自动持久化；修改后必须显式调用 save() 写回，否则改动丢失。
 
     数据文件格式为 JSON 数组，每个元素为一个 TodoItem 对象。
-    所有写操作（add/remove）都会立即持久化到文件。
     """
 
     def __init__(self, filepath: str = "todos.json"):
@@ -30,36 +33,3 @@ class TodoStore:
     def save(self, todo_list: TodoList) -> None:
         with open(self.filepath, "w", encoding="utf-8") as f:
             json.dump([asdict(item) for item in todo_list.items], f, ensure_ascii=False, indent=2)
-
-    def add(self, title: str, priority: str = "medium") -> TodoItem:
-        todo_list = self.load()
-        item = TodoItem(id=todo_list.next_id(), title=title, priority=priority)
-        todo_list.items.append(item)
-        self.save(todo_list)
-        return item
-
-    def find(self, item_id: int) -> TodoItem:
-        for item in self.load().items:
-            if item.id == item_id:
-                return item
-        raise ValueError(f"Todo not found: #{item_id}")
-
-    # NOTE: mark_done 已被故意移除。候选人如果试图调 store.mark_done 会
-    # 得到 AttributeError。正确的做法是命令层自行 load → 改 → save。
-    # 原代码：
-    # def mark_done(self, item_id: int) -> TodoItem:
-    #     ...
-
-    def remove(self, item_id: int) -> TodoItem:
-        todo_list = self.load()
-        for i, item in enumerate(todo_list.items):
-            if item.id == item_id:
-                removed = todo_list.items.pop(i)
-                self.save(todo_list)
-                return removed
-        raise ValueError(f"Todo not found: #{item_id}")
-
-    def list_all(self) -> list[TodoItem]:
-        return self.load().items
-        # NOTE: list_all returns items in insertion order. Status filtering and
-        # priority sorting are not supported here — implement them in the command layer.

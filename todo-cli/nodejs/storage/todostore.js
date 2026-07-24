@@ -1,12 +1,15 @@
 /**
- * 待办事项存储层：封装 JSON 数据文件的读写和部分 CRUD 操作。
+ * 待办事项存储层：仅负责 JSON 数据文件的读写。
  *
- * 注意：done 操作（标记待办完成）**不是**存储层的预置操作。
- * 候选人在命令层需要：load → 找到目标 → done=true → save，
- * 三步不能漏。漏 save 会导致 done 状态不持久化（一个经典陷阱）。
+ * 本层只提供 load()/save() 两个原子操作，**不提供任何 CRUD 便捷方法**
+ * （add/find/remove/listAll/markDone 均不存在）。所有业务操作——
+ * 包括 id 分配（见 models 层 TodoList.nextId()）、查找、修改、删除——
+ * 都需要在命令层基于 load()/save() 组合实现。
+ *
+ * 注意：load() 每次都从文件全新读取，对其返回对象做任何修改都不会
+ * 自动持久化；修改后必须显式调用 save() 写回，否则改动丢失。
  *
  * 数据文件格式为 JSON 数组，每个元素为一个 TodoItem 对象。
- * 所有写操作（add/remove）都会立即持久化到文件。
  */
 
 const fs = require("fs");
@@ -43,61 +46,6 @@ class TodoStore {
   /** @param {TodoList} todoList */
   save(todoList) {
     fs.writeFileSync(this.filepath, JSON.stringify(todoList.items, null, 2), "utf-8");
-  }
-
-  /**
-   * @param {string} title
-   * @param {string} [priority="medium"]
-   * @returns {TodoItem}
-   */
-  add(title, priority = "medium") {
-    const todoList = this.load();
-    const item = new TodoItem(todoList.nextId(), title, false, priority);
-    todoList.items.push(item);
-    this.save(todoList);
-    return item;
-  }
-
-  /**
-   * @param {number} id
-   * @returns {TodoItem}
-   */
-  find(id) {
-    const item = this.load().items.find(i => i.id === id);
-    if (!item) {
-      throw new Error(`Todo not found: #${id}`);
-    }
-    return item;
-  }
-
-  /** @param {number} id
-   * @returns {TodoItem}
-   * @deprecated 已被故意移除。候选人如果试图调 store.markDone 会
-   *   得到 TypeError。正确的做法是命令层 load → 找到目标 → done=true → save。 */
-  // markDone(id) { ... }  — intentionally removed
-
-  /**
-   * @param {number} id
-   * @returns {TodoItem}
-   */
-  remove(id) {
-    const todoList = this.load();
-    const idx = todoList.items.findIndex(i => i.id === id);
-    if (idx === -1) {
-      throw new Error(`Todo not found: #${id}`);
-    }
-    const [removed] = todoList.items.splice(idx, 1);
-    this.save(todoList);
-    return removed;
-  }
-
-  /**
-   * @returns {TodoItem[]}
-   */
-  listAll() {
-    return this.load().items;
-    // NOTE: listAll returns items in insertion order. Status filtering and
-    // priority sorting are not supported here — implement them in the command layer.
   }
 }
 

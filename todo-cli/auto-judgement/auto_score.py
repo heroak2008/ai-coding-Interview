@@ -130,16 +130,28 @@ class PythonChecker(TodoCliBaseChecker):
             return False, "命令文件不存在"
         has_import = "from storage.todostore import" in self.commands_code or \
                      "from storage import" in self.commands_code
-        store_calls = re.findall(
-            r'store\.(load|save|add|find|remove|list_all)\(',
-            self.commands_code,
-        )
-        if has_import and store_calls:
-            unique = set(store_calls)
-            return True, f"已导入 TodoStore 并调用 {len(store_calls)} 次 ({', '.join(sorted(unique))})"
+        # 加难度后存储层只提供 load/save：CRUD 全部在命令层组合实现，
+        # 正确实现必然同时调用 load()（读）和 save()（写回）
+        load_calls = len(re.findall(r'store\.load\(', self.commands_code))
+        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
+        if has_import and load_calls and save_calls:
+            return True, f"已导入 TodoStore，load 调用 {load_calls} 次、save 调用 {save_calls} 次"
         if not has_import:
             return False, "未导入 TodoStore"
-        return False, "导入 TodoStore 但未调用其方法"
+        if load_calls and not save_calls:
+            return False, "只调用了 load()，未发现 save() —— 写操作无法持久化"
+        return False, "导入 TodoStore 但未调用 load/save"
+
+    def _check_persistence_writeback(self):
+        """加难度专项：add/done/remove 三个写命令都需 save() 写回，save 应 >= 3 次。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
+        if save_calls >= 3:
+            return True, f"store.save 调用 {save_calls} 次（覆盖 add/done/remove 写回）"
+        if save_calls > 0:
+            return False, f"store.save 仅调用 {save_calls} 次，可能遗漏了部分写命令的持久化"
+        return False, "未发现 store.save 调用 —— 写操作均未持久化"
 
     def _check_param_validation(self):
         if not self.commands_code:
@@ -251,6 +263,9 @@ class PythonChecker(TodoCliBaseChecker):
 
         # 2. 存储层对接
         evaluate("存储层对接", self._check_store_usage, 4)
+
+        # 2b. 持久化写回（加难度专项）
+        evaluate("持久化写回", self._check_persistence_writeback, 3)
 
         # 3. 参数验证
         evaluate("参数验证", self._check_param_validation, 3)
@@ -418,16 +433,28 @@ class NodeChecker(TodoCliBaseChecker):
         if not self.commands_code:
             return False, "命令文件不存在"
         has_import = 'require("' in self.commands_code and "todostore" in self.commands_code
-        store_calls = re.findall(
-            r'store\.(load|save|add|find|markDone|remove|listAll)\(',
-            self.commands_code,
-        )
-        if has_import and store_calls:
-            unique = set(store_calls)
-            return True, f"已导入 TodoStore 并调用 {len(store_calls)} 次 ({', '.join(sorted(unique))})"
+        # 加难度后存储层只提供 load/save：CRUD 全部在命令层组合实现，
+        # 正确实现必然同时调用 load()（读）和 save()（写回）
+        load_calls = len(re.findall(r'store\.load\(', self.commands_code))
+        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
+        if has_import and load_calls and save_calls:
+            return True, f"已导入 TodoStore，load 调用 {load_calls} 次、save 调用 {save_calls} 次"
         if not has_import:
             return False, "未导入 TodoStore"
-        return False, "导入 TodoStore 但未调用其方法"
+        if load_calls and not save_calls:
+            return False, "只调用了 load()，未发现 save() —— 写操作无法持久化"
+        return False, "导入 TodoStore 但未调用 load/save"
+
+    def _check_persistence_writeback(self):
+        """加难度专项：add/done/remove 三个写命令都需 save() 写回，save 应 >= 3 次。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        save_calls = len(re.findall(r'store\.save\(', self.commands_code))
+        if save_calls >= 3:
+            return True, f"store.save 调用 {save_calls} 次（覆盖 add/done/remove 写回）"
+        if save_calls > 0:
+            return False, f"store.save 仅调用 {save_calls} 次，可能遗漏了部分写命令的持久化"
+        return False, "未发现 store.save 调用 —— 写操作均未持久化"
 
     def _check_param_validation(self):
         if not self.commands_code:
@@ -534,6 +561,9 @@ class NodeChecker(TodoCliBaseChecker):
 
         # 2. 存储层对接
         evaluate("存储层对接", self._check_store_usage, 4)
+
+        # 2b. 持久化写回（加难度专项）
+        evaluate("持久化写回", self._check_persistence_writeback, 3)
 
         # 3. 参数验证
         evaluate("参数验证", self._check_param_validation, 3)
@@ -776,7 +806,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 47  # 37 基础项 + F5(3) + F6(2) + F7(3) + F8(2)
+    STATIC_MAX_SCORE = 50  # 37 基础项 + 持久化写回(3) + F5(3) + F6(2) + F7(3) + F8(2)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 
