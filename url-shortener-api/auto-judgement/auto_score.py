@@ -95,6 +95,11 @@ class PythonChecker(UrlShortenerBaseChecker):
         alt_test = self.dir / "tests" / "test_routes.py"
         if not self.test_path.exists() and alt_test.exists():
             self.test_path = alt_test
+        if not self.test_path.exists():
+            # 候选人可能用其他文件名（run-47 实为 test_api.py），glob 回退
+            candidates = sorted((self.dir / "tests").glob("test_*.py"))
+            if candidates:
+                self.test_path = candidates[0]
         self.test_code = read_file(self.test_path) if self.test_path.exists() else None
 
     def _check_endpoints(self):
@@ -336,6 +341,11 @@ class NodeChecker(UrlShortenerBaseChecker):
         alt_test = self.dir / "tests" / "acceptance.test.js"
         if not self.test_path.exists() and alt_test.exists():
             self.test_path = alt_test
+        if not self.test_path.exists():
+            # 候选人可能用其他文件名，glob 回退
+            candidates = sorted((self.dir / "tests").glob("*.test.js"))
+            if candidates:
+                self.test_path = candidates[0]
         self.test_code = read_file(self.test_path) if self.test_path.exists() else None
 
     def _check_endpoints(self):
