@@ -4,6 +4,14 @@ from pathlib import Path
 from models.log import LogEntry
 
 class LogParser:
+    """访问日志解析存储层。
+
+    目前仅支持 Combined Log Format。F9 要求支持 JSON Lines 格式
+    （每行一个 JSON 对象），需要候选人扩展本层：建议新增
+    parse_json_line()，并在 load() 中按内容自动探测格式后分发。
+    注意保持 Combined 格式的现有行为不回归。
+    """
+
     # Combined Log Format:
     # 127.0.0.1 - - [23/Jul/2026:10:15:01 +0800] "GET /index.html HTTP/1.1" 200 1024 "http://ref" "UA"
     LOG_PATTERN = re.compile(

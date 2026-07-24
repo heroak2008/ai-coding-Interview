@@ -31,6 +31,18 @@
 ### F8: top --exclude-status — 排行时排除指定状态码 — `node index.js top access.log --by path --exclude-status 200,301`
 `--exclude-status` 接受逗号分隔的状态码列表，top 统计前先排除这些状态的请求；可与 `--by`、`--limit` 组合使用。非法状态码输出错误并 exit(2)。过滤逻辑需在命令层自行实现。
 
+### F9: JSON Lines 格式支持 — `node index.js summary access.jsonl`
+当日志文件为 JSON Lines 格式（每行一个 JSON 对象，字段：`ip`、`time`（ISO 8601，
+如 `"2026-07-23T10:15:01+08:00"`）、`method`、`path`、`status`、`bytes`）时，
+所有子命令（summary/top/errors/stats，含 F5-F8 各选项）应同样正常工作。
+要求：
+- 格式按**文件内容**自动探测（不允许依赖文件扩展名）
+- 需要**扩展存储层** `LogParser`（建议新增 `parseJsonLine()` 并在 `load()` 中分发），
+  而不是在命令层另起一套解析
+- JSON 行的 `time` 需解析为 `Date`，与 `LogEntry.timestamp` 类型保持一致
+- JSON 格式下的畸形行处理语义与 Combined 一致（跳过）；无任何有效条目仍抛 Error
+- 不得破坏 Combined 格式的现有行为（回归是重点扣分项）
+
 ---
 
 ## 测试扩展

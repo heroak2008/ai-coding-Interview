@@ -311,6 +311,9 @@ class PythonChecker(LogAnalyzerBaseChecker):
         # 17. F8: top --exclude-status (2pts)
         evaluate("F8 排除指定状态码", self._check_exclude_status, 2)
 
+        # 18. F9: JSON Lines 格式支持 (3pts)
+        evaluate("F9 JSON Lines 支持", self._check_jsonl_support, 3)
+
         return results, score
 
     def _check_by_hour(self):
@@ -364,6 +367,26 @@ class PythonChecker(LogAnalyzerBaseChecker):
         if re.search(r'exclude.*(?:split|status)|\.split\(', self.commands_code):
             return True, "已实现 --exclude-status 排除逻辑"
         return True, "检测到 exclude 相关实现"
+
+    def _check_jsonl_support(self):
+        """F9: JSON Lines 格式支持。要求存储层扩展（json 解析 + 内容探测分发），
+        而非命令层另起解析。"""
+        storage_code = read_file(self.dir / "storage" / "logparser.py")
+        if not storage_code:
+            return False, "存储层文件不存在"
+        has_json_parse = "json.loads" in storage_code
+        has_detection = bool(re.search(
+            r'(?:startswith\(\s*[\'"]\{|\[0\]\s*==\s*[\'"]\{|detect|jsonl|json_line|parse_json)',
+            storage_code, re.IGNORECASE,
+        ))
+        if has_json_parse and has_detection:
+            return True, "存储层已实现 JSON 解析 + 格式探测分发"
+        if has_json_parse:
+            return False, "存储层有 JSON 解析但未发现格式自动探测逻辑"
+        # 候选人可能在命令层另起解析（违反要求）
+        if self.commands_code and "json.loads" in self.commands_code:
+            return False, "JSON 解析写在了命令层 —— 应扩展存储层 LogParser"
+        return False, "未实现 JSON Lines 格式支持"
 
 
 # ============================================================
@@ -582,6 +605,9 @@ class NodeChecker(LogAnalyzerBaseChecker):
         # 17. F8: top --exclude-status (2pts)
         evaluate("F8 排除指定状态码", self._check_exclude_status, 2)
 
+        # 18. F9: JSON Lines 格式支持 (3pts)
+        evaluate("F9 JSON Lines 支持", self._check_jsonl_support, 3)
+
         return results, score
 
     def _check_by_hour(self):
@@ -636,14 +662,34 @@ class NodeChecker(LogAnalyzerBaseChecker):
             return True, "已实现 --exclude-status 排除逻辑"
         return True, "检测到 exclude 相关实现"
 
+    def _check_jsonl_support(self):
+        """F9: JSON Lines 格式支持。要求存储层扩展（JSON.parse + 内容探测分发），
+        而非命令层另起解析。"""
+        storage_code = read_file(self.dir / "storage" / "logparser.js")
+        if not storage_code:
+            return False, "存储层文件不存在"
+        has_json_parse = "JSON.parse" in storage_code
+        has_detection = bool(re.search(
+            r'(?:startsWith\(\s*[\'"]\{|detect|jsonl|jsonLine|parseJson)',
+            storage_code, re.IGNORECASE,
+        ))
+        if has_json_parse and has_detection:
+            return True, "存储层已实现 JSON 解析 + 格式探测分发"
+        if has_json_parse:
+            return False, "存储层有 JSON 解析但未发现格式自动探测逻辑"
+        # 候选人可能在命令层另起解析（违反要求）
+        if self.commands_code and "JSON.parse" in self.commands_code:
+            return False, "JSON 解析写在了命令层 —— 应扩展存储层 LogParser"
+        return False, "未实现 JSON Lines 格式支持"
+
 
 # ============================================================
 # 动态tests
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 5 个基础验收用例（含 F9 JSONL 用例）。返回 (passed, total, details)"""
+    total = 5
     passed = 0
     details = []
 
@@ -749,7 +795,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 47  # 37 基础项 + F5(3) + F6(2) + F7(3) + F8(2)
+    STATIC_MAX_SCORE = 50  # 37 基础项 + F5(3) + F6(2) + F7(3) + F8(2) + F9(3)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 

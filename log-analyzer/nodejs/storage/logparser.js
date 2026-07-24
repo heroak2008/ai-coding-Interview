@@ -1,7 +1,10 @@
 /**
- * 访问日志解析存储层
+ * 访问日志解析存储层。
  *
- * 封装日志文件读取和 Combined Log Format 行解析。已完整实现，无需修改。
+ * 目前仅支持 Combined Log Format。F9 要求支持 JSON Lines 格式
+ * （每行一个 JSON 对象），需要候选人扩展本层：建议新增
+ * parseJsonLine()，并在 load() 中按内容自动探测格式后分发。
+ * 注意保持 Combined 格式的现有行为不回归。
  */
 
 const fs = require("fs");

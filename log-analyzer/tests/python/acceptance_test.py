@@ -18,7 +18,7 @@ MAIN_PY = PYTHON_DIR / "main.py"
 
 # 将项目 python 目录加入 path 以便导入 TempLogFile
 sys.path.insert(0, str(PYTHON_DIR))
-from tests.conftest import TempLogFile
+from tests.conftest import TempLogFile, SAMPLE_JSONL_LINES
 
 
 def run_cli(args: list[str]) -> subprocess.CompletedProcess:
@@ -76,6 +76,19 @@ def test_stats_distribution():
 
 # TODO: 候选人请在此扩展更多测试用例（目标 ≥ 8 个）
 
+# ================================================================
+# 用例 5: JSON Lines 格式（F9）— 自动识别并正常统计
+# ================================================================
+def test_jsonl_format_summary():
+    with TempLogFile(lines=SAMPLE_JSONL_LINES) as f:
+        result = run_cli(["summary", str(f.path)])
+        assert result.returncode == 0, f"JSONL 文件 summary 应返回 0，实际 {result.returncode}: {result.stderr}"
+        assert "5" in result.stdout, "JSONL 格式应统计出请求总数 5"
+        result = run_cli(["errors", str(f.path)])
+        assert result.returncode == 0, f"JSONL 文件 errors 应返回 0，实际 {result.returncode}"
+        assert "404" in result.stdout and "500" in result.stdout, "JSONL 格式应正确识别错误请求"
+        print("PASS: 用例 5 — JSON Lines 格式自动识别")
+
 
 def run():
     """运行所有tests。"""
@@ -88,6 +101,7 @@ def run():
         ("top by ip", test_top_by_ip),
         ("errors listed", test_errors_listed),
         ("stats distribution", test_stats_distribution),
+        ("jsonl format summary", test_jsonl_format_summary),
     ]:
         total += 1
         try:

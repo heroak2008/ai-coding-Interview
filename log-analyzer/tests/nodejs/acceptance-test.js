@@ -155,6 +155,39 @@ function testStatsDistribution() {
 
 // TODO: 候选人请在此扩展更多测试用例（目标 ≥ 8 个）
 
+// F9: JSON Lines 格式样例
+const SAMPLE_JSONL_LINES = [
+  '{"ip": "192.168.1.1", "time": "2026-07-23T10:15:01+08:00", "method": "GET", "path": "/index.html", "status": 200, "bytes": 1024}',
+  '{"ip": "192.168.1.1", "time": "2026-07-23T10:15:02+08:00", "method": "GET", "path": "/style.css", "status": 200, "bytes": 512}',
+  '{"ip": "10.0.0.2", "time": "2026-07-23T11:02:10+08:00", "method": "POST", "path": "/api/login", "status": 404, "bytes": 128}',
+  '{"ip": "10.0.0.3", "time": "2026-07-23T11:05:44+08:00", "method": "GET", "path": "/api/users", "status": 500, "bytes": 256}',
+  '{"ip": "192.168.1.1", "time": "2026-07-23T12:30:00+08:00", "method": "GET", "path": "/missing", "status": 404, "bytes": 64}',
+];
+
+// ============================================================
+// 用例 5: JSON Lines 格式（F9）— 自动识别并正常统计
+// ============================================================
+function testJsonlFormatSummary() {
+  const { tmpdir, file } = createTempLogFile(SAMPLE_JSONL_LINES);
+  try {
+    const result = runCLI(`summary "${file}"`);
+    if (result.exitCode !== 0) {
+      throw new Error(`JSONL 文件 summary 应返回 0，实际 ${result.exitCode}`);
+    }
+    if (!result.stdout.includes("5")) {
+      throw new Error("JSONL 格式应统计出请求总数 5");
+    }
+    const r2 = runCLI(`errors "${file}"`);
+    if (r2.exitCode !== 0 || !r2.stdout.includes("404") || !r2.stdout.includes("500")) {
+      throw new Error("JSONL 格式应正确识别错误请求");
+    }
+    console.log("PASS: 用例 5 — JSON Lines 格式自动识别");
+    return true;
+  } finally {
+    cleanup(tmpdir);
+  }
+}
+
 
 function run() {
   console.log("Running acceptance tests for log-analyzer (Node.js)\n");
@@ -164,6 +197,7 @@ function run() {
     { name: "top by ip", fn: testTopByIp },
     { name: "errors listed", fn: testErrorsListed },
     { name: "stats distribution", fn: testStatsDistribution },
+    { name: "jsonl format summary", fn: testJsonlFormatSummary },
   ];
 
   for (const { name, fn } of tests) {
