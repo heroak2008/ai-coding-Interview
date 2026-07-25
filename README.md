@@ -110,6 +110,28 @@
     ├── scripts/                 # PowerShell 一键运行、打包与评分脚本
     ├── tools/                   # 数据生成与候选包打包工具
     └── python/                  # 完整可运行的 Python 基线
+│
+└── proc-monitor/                # 考题 9：进程资源监控 CLI
+    ├── 题目说明.md
+    ├── 进阶扩展.md
+    ├── auto-judgement/
+    │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
+    ├── tests/
+    │   ├── python/
+    │   └── nodejs/
+    ├── python/                  # Python CLI 预初始化项目（含可注入采集层）
+    └── nodejs/                  # Node.js CLI 预初始化项目
+│
+└── cron-doctor/                 # 考题 10：crontab 校验与预测 CLI
+    ├── 题目说明.md
+    ├── 进阶扩展.md
+    ├── auto-judgement/
+    │   └── auto_score.py       # 引用根auto-judgement/base_checker.py（含禁库检查）
+    ├── tests/
+    │   ├── python/
+    │   └── nodejs/
+    ├── python/                  # Python CLI 预初始化项目
+    └── nodejs/                  # Node.js CLI 预初始化项目
 ```
 
 ## 考题总览
@@ -125,6 +147,8 @@
 | Todo CLI | `todo-cli/` | CLI 工具 | 中等 | 30–45 min |
 | URL Shortener API | `url-shortener-api/` | REST API | 中等 | 30–45 min |
 | HTTP Latency Monitor | `http-latency-monitor/` | CLI 逐级闯关 | L1 必做 → L2/L3 拔高 | 标准 30 min |
+| Proc Monitor | `proc-monitor/` | CLI 工具 | 中等 | 30–45 min |
+| Cron Doctor | `cron-doctor/` | CLI 工具 | 中等偏上 | 30–45 min |
 
 ## 公共 vs 考题专属
 
@@ -215,6 +239,30 @@ npm install
 node index.js
 # === http-latency-monitor（CLI 需求变更）===
 .\http-latency-monitor\scripts\check-baseline.ps1
+
+# === proc-monitor（CLI 工具）===
+# 验收脚本通过环境变量 PROC_MONITOR_FAKE=1 注入 FakeProcStore 固定指标，保证可复现
+# Python
+cd proc-monitor/python
+.\setup.ps1
+PROC_MONITOR_FAKE=1 python main.py inspect 1001          # Windows 用 $env:PROC_MONITOR_FAKE=1
+
+# Node.js
+cd proc-monitor/nodejs
+npm install
+PROC_MONITOR_FAKE=1 node index.js inspect 1001
+
+# === cron-doctor（CLI 工具）===
+# crontab 是静态文件 + --from 显式 UTC 参数，触发时间完全可复现，无需注入
+# Python
+cd cron-doctor/python
+.\setup.ps1
+python main.py next mycrontab 2 --from 2026-01-01T00:00:00Z --count 5
+
+# Node.js
+cd cron-doctor/nodejs
+npm install
+node index.js next mycrontab 2 --from 2026-01-01T00:00:00Z --count 5
 ```
 
 ## tests
@@ -255,6 +303,18 @@ cd url-shortener-api/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 # === http-latency-monitor（基线回归）===
 .\http-latency-monitor\scripts\check-baseline.ps1
+
+# === proc-monitor ===
+cd proc-monitor/tests/python && pip install -r requirements.txt
+python acceptance_test.py                      # 自动注入 PROC_MONITOR_FAKE=1
+cd proc-monitor/tests/nodejs && npm install
+node acceptance-test.js                         # 自动注入 PROC_MONITOR_FAKE=1
+
+# === cron-doctor ===
+cd cron-doctor/tests/python && pip install -r requirements.txt
+python acceptance_test.py                      # 用 TempCrontab 固定夹具 + --from 基准时间
+cd cron-doctor/tests/nodejs && npm install
+node acceptance-test.js
 ```
 
-前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。HTTP Latency Monitor 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。
+前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。HTTP Latency Monitor 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。proc-monitor 的采集层可注入（环境变量 `PROC_MONITOR_FAKE=1` 或 `set_test_store()`），验收脚本据此复现固定指标，不依赖真实进程。cron-doctor 的可复现性来自静态 crontab 夹具 + 显式 `--from` UTC 参数，触发时间完全确定；并禁用 croniter/cron-parser 等定时库（auto_score 静态强制）。

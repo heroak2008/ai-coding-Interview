@@ -1,0 +1,9 @@
+{
+  "name": "cron-doctor",
+  "version": "1.0.0",
+  "description": "crontab validator and trigger predictor",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
