@@ -101,6 +101,15 @@
     │   └── nodejs/
     ├── python/                  # FastAPI 预初始化项目
     └── nodejs/                  # Express 预初始化项目
+└── http-latency-monitor/        # 考题 6：HTTP 消息时延统计 CLI
+    ├── 题目说明.md
+    ├── 面试官指南.md
+    ├── change-requests/         # L1/L2/L3 按难度分级的需求变更单
+    ├── fixtures/                # 固定场景生成的脱敏 JSONL 数据
+    ├── auto-judgement/          # 黑盒行为评分器
+    ├── scripts/                 # PowerShell 一键运行、打包与评分脚本
+    ├── tools/                   # 数据生成与候选包打包工具
+    └── python/                  # 完整可运行的 Python 基线
 ```
 
 ## 考题总览
@@ -115,13 +124,14 @@
 | Log Analyzer | `log-analyzer/` | CLI 工具 | 中等 | 30–45 min |
 | Todo CLI | `todo-cli/` | CLI 工具 | 中等 | 30–45 min |
 | URL Shortener API | `url-shortener-api/` | REST API | 中等 | 30–45 min |
+| HTTP Latency Monitor | `http-latency-monitor/` | CLI 逐级闯关 | L1 必做 → L2/L3 拔高 | 标准 30 min |
 
 ## 公共 vs 考题专属
 
 | 类型 | 内容 | 位置 |
 |---|---|---|
 | 公共 | 面试流程、评分标准、追问、Checklist | 根目录 |
-| 考题专属 | 题目描述、预初始化代码、验收脚本、进阶扩展 | 各考题目录内 |
+| 考题专属 | 题目描述、预初始化代码、验收脚本、进阶扩展或分级需求变更单 | 各考题目录内 |
 
 新增考题只需在根目录下新建一个目录，其他考题不受影响。
 
@@ -203,6 +213,8 @@ uvicorn main:app --reload --port 3000
 cd url-shortener-api/nodejs
 npm install
 node index.js
+# === http-latency-monitor（CLI 需求变更）===
+.\http-latency-monitor\scripts\check-baseline.ps1
 ```
 
 ## tests
@@ -241,6 +253,8 @@ python acceptance_test.py
 # === url-shortener-api ===
 cd url-shortener-api/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
+# === http-latency-monitor（基线回归）===
+.\http-latency-monitor\scripts\check-baseline.ps1
 ```
 
-验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。
+前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。HTTP Latency Monitor 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。
