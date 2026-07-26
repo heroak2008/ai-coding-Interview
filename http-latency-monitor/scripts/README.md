@@ -21,9 +21,20 @@
 
 `score-candidate.ps1` 默认使用 `auto` 模式，从 baseline 开始逐级评分并输出最高完整通过级别。需要单独复核目标时，可增加 `-Level L1`、`-Level L2` 或 `-Level L3`。
 
-## 候选包内
+### 正确模拟候选人
 
-候选包只带两个脚本：
+题目源目录是面试官使用的题库母版，其中包含黑盒评分器和打包工具，不能直接作为候选人工作区。需要模拟候选人时，应把候选包生成到独立目录，并让 Agent **只打开这个目录**：
+
+```powershell
+.\scripts\prepare-candidate.ps1 -Output D:\interview\candidate-http-latency
+cd D:\interview\candidate-http-latency
+```
+
+候选包中不包含 `auto-judgement/`、`tools/` 或面试官资料。仅仅把当前目录切换到候选包还不够；如果 Agent 的工作区仍覆盖题库母版，它仍可能搜索到隐藏评分器。
+
+## 候选人侧
+
+候选包只带下面两个脚本：
 
 ```powershell
 .\scripts\check-baseline.ps1

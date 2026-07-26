@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE_SCRIPT_ROOT = ROOT / "tools" / "candidate-scripts"
+SCRIPT_ROOT = ROOT / "scripts"
 FIXTURE_FILES = (
     "baseline.jsonl",
     "grouped-statistics.jsonl",
@@ -44,7 +45,7 @@ def build_package(output: Path) -> None:
         script_output / "check-baseline.ps1",
     )
     shutil.copy2(
-        CANDIDATE_SCRIPT_ROOT / "run-change.ps1",
+        SCRIPT_ROOT / "run-change.ps1",
         script_output / "run-change.ps1",
     )
 
@@ -60,6 +61,10 @@ def main() -> int:
         parser.error(str(error))
 
     print(f"Created progressive candidate package: {args.output.resolve()}")
+    print(
+        "Open only this directory as the candidate Agent workspace; "
+        "do not use the source question repository."
+    )
     return 0
 
 
