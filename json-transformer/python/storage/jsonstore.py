@@ -41,12 +41,15 @@ class JsonStore:
                 return None
         return current
 
-    def parse_condition(self, where_str: str) -> list[tuple[str, str, str]]:
+    def parse_condition(self, where_str: str) -> list[tuple[str, str, Any]]:
         """解析过滤条件字符串。
         
         格式: "field=value,field!=value"
         返回: [(field, operator, value), ...]
         值类型自动推断：数字转为 int/float，否则保留字符串。
+        
+        注意：条件匹配逻辑（遍历数组、逐条判断）需在命令层实现，
+        存储层仅负责解析条件字符串。
         """
         conditions = []
         if not where_str:
@@ -56,10 +59,10 @@ class JsonStore:
             part = part.strip()
             if "!=" in part:
                 field, value = part.split("!=", 1)
-                conditions.append((field.strip(), "!=", self._infer_type(value.strip())))
+                conditions.append((field.strip(), "!=", self.infer_type(value.strip())))
             elif "=" in part:
                 field, value = part.split("=", 1)
-                conditions.append((field.strip(), "=", self._infer_type(value.strip())))
+                conditions.append((field.strip(), "=", self.infer_type(value.strip())))
         return conditions
 
     def flatten_object(self, obj: Any, options: FlattenOptions | None = None) -> dict:
@@ -89,8 +92,9 @@ class JsonStore:
                 result[key] = deepcopy(value)
         return result
 
-    def _infer_type(self, value: str) -> Any:
-        """自动推断值类型。"""
+    @staticmethod
+    def infer_type(value: str) -> Any:
+        """自动推断值类型。公开方法，命令层可直接调用。"""
         try:
             return int(value)
         except ValueError:
