@@ -87,7 +87,11 @@ class LogStore:
         return result
 
     def get_errors(self, pattern: str | None = None, limit: int | None = None) -> list[ErrorPattern]:
-        """提取错误模式。pattern 默认为 DEFAULT_ERROR_PATTERN。"""
+        """提取错误模式。pattern 默认为 DEFAULT_ERROR_PATTERN。
+        
+        注意：错误消息的模式归一化（normalize_message）需在命令层实现，
+        存储层仅返回匹配的原始消息列表。
+        """
         if pattern is None:
             pattern = DEFAULT_ERROR_PATTERN
 
@@ -97,66 +101,34 @@ class LogStore:
         regex = re.compile(pattern, re.IGNORECASE)
         matched = [e for e in valid_entries if regex.search(e.message)]
 
-        groups: dict[str, list[str]] = defaultdict(list)
-        for entry in matched:
-            key = self._normalize_message(entry.message)
-            groups[key].append(entry.message)
-
-        result = []
-        for key, messages in sorted(groups.items(), key=lambda x: -len(x[1])):
-            result.append(ErrorPattern(
-                pattern=key,
-                count=len(messages),
-                sample_messages=messages[:5],
-            ))
-
-        if limit is not None and limit > 0:
-            result = result[:limit]
-
-        return result
+        return matched
 
     def get_timeline(self, interval: str = "1h") -> list[TimeBucket]:
-        """生成时间线分布统计。interval: 1m/1h/1d。"""
+        """生成时间线分布统计。interval: 1m/1h/1d。
+        
+        注意：时间桶的分桶逻辑（floor_dt）需在命令层实现，
+        存储层仅返回有效条目列表。
+        """
         entries = self.load()
         valid_entries = [e for e in entries if e.valid]
+        return valid_entries
 
-        delta_map = {"1m": timedelta(minutes=1), "1h": timedelta(hours=1), "1d": timedelta(days=1)}
-        delta = delta_map.get(interval, timedelta(hours=1))
-
-        if not valid_entries:
-            return []
-
-        buckets: dict[str, int] = defaultdict(int)
-        for entry in valid_entries:
-            try:
-                dt = datetime.strptime(entry.timestamp, "%Y-%m-%d %H:%M:%S")
-            except ValueError:
-                continue
-            bucket_start = self._floor_dt(dt, delta)
-            key = bucket_start.strftime("%Y-%m-%d %H:%M:%S")
-            buckets[key] += 1
-
-        result = []
-        for key in sorted(buckets.keys()):
-            start_dt = datetime.strptime(key, "%Y-%m-%d %H:%M:%S")
-            end_dt = start_dt + delta
-            result.append(TimeBucket(
-                interval=interval,
-                start=key,
-                end=end_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                count=buckets[key],
-            ))
-
-        return result
-
-    def _normalize_message(self, message: str) -> str:
-        """将消息中的数字和UUID替换为占位符，用于模式聚合。"""
+    @staticmethod
+    def normalize_message(message: str) -> str:
+        """将消息中的数字和UUID替换为占位符，用于模式聚合。
+        
+        此方法已提供实现，命令层可直接调用。
+        """
         msg = re.sub(r'\b\d+\.?\d*\b', '<N>', message)
         msg = re.sub(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', '<UUID>', msg, flags=re.IGNORECASE)
         return msg
 
-    def _floor_dt(self, dt: datetime, delta: timedelta) -> datetime:
-        """将时间戳向下取整到最近的桶边界。"""
+    @staticmethod
+    def floor_dt(dt: datetime, delta: timedelta) -> datetime:
+        """将时间戳向下取整到最近的桶边界。
+        
+        此方法已提供实现，命令层可直接调用。
+        """
         total_seconds = int(delta.total_seconds())
         epoch = datetime(2000, 1, 1)
         elapsed = int((dt - epoch).total_seconds())
