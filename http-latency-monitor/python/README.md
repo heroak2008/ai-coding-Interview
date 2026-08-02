@@ -6,10 +6,10 @@
 
 只需要 Python 3.10+，无第三方运行依赖。
 
-在候选包根目录运行一键脚本：
+在候选包根目录运行累计公开验证：
 
 ```powershell
-.\scripts\check-baseline.ps1
+python .\scripts\verify_level.py --level baseline
 ```
 
 在 `python/` 目录执行的等价底层命令为：
@@ -48,7 +48,7 @@ python main.py analyze --input ..\fixtures\baseline.jsonl
 
 ## 测试
 
-候选包根目录的 `check-baseline.ps1` 已经同时运行本命令和基线 CLI。如需只运行单元测试，可在 `python/` 目录执行底层命令：
+候选包根目录的 `verify_level.py` 已经同时运行本命令和基线 CLI。如需只运行单元测试，可在 `python/` 目录执行底层命令：
 
 ```powershell
 python -m unittest discover -s tests -v

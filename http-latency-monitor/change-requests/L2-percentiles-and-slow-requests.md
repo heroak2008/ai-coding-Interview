@@ -16,7 +16,7 @@ python main.py analyze --input traffic.jsonl --slow-threshold-ms 100
 python main.py analyze --input traffic.jsonl --percentiles --slow-threshold-ms 100
 ```
 
-候选包中运行 `.\scripts\run-change.ps1 -Level L2`；脚本会先回跑 L1，再检查本级样例。
+候选包中运行 `python .\scripts\verify_level.py --level L2`；脚本会累计回跑基线和 L1，再检查本级公开样例。
 
 - `--percentiles`：布尔开关，在 `summary.latency` 中增加三个分位数字段。
 - `--slow-threshold-ms N`：`N` 必须是大于等于 0 的整数；非法值非零退出。
@@ -80,10 +80,3 @@ python main.py analyze --input traffic.jsonl --percentiles --slow-threshold-ms 1
 - [ ] 非法阈值非零退出
 - [ ] 不带新参数时所有基线测试通过
 - [ ] 为新增逻辑补充测试
-
-## 难度与时间
-
-- 难度：L2 / 进阶
-- 闯关目标：优秀候选人争取在面试第 25 分钟前完整通过
-- 定位：可选拔高；未完成不影响已经通过的 L1
-- 重点观察：把精确算法规格转成代码、边界意识、确定性输出与测试设计

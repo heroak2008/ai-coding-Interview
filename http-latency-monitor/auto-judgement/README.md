@@ -2,11 +2,10 @@
 
 评分器只执行题目约定的 CLI、动态写入临时 JSONL 并检查 JSON 输出，不读取或匹配考生源码。
 
-在题目根目录优先使用场景脚本：
+在题目根目录使用面试官评分入口：
 
 ```powershell
-.\scripts\check-baseline.ps1
-.\scripts\score-candidate.ps1
+python .\scripts\score_candidate.py --candidate-root <候选包目录>
 ```
 
 需要直接调用评分器时，仍可使用 `python auto-judgement/auto_score.py <目标 Python 目录> --level <级别>`。
@@ -29,6 +28,6 @@
 | `L2` | baseline + L1 + L2 | 20 |
 | `L3` / `auto` | baseline + L1 + L2 + L3 | 30 |
 
-`auto` 用于面试结束后的统一评分，输出 `Achieved level`。它只要求必做 L1 达标即可返回成功；L2/L3 未完成会保留部分得分，但不会降低已经通过的级别。显式 `L1/L2/L3` 模式只有达到对应目标才返回成功。
+`auto` 用于面试结束后的统一评分，输出 `Achieved level`。它只要求必做 L1 达标即可返回成功；L2/L3 未完成会保留部分得分，但不会降低已经通过的级别。显式 `L1/L2/L3` 模式只有达到对应目标才返回成功。完整操作流程见 `../面试官指南.md`。
 
 达到当前模式的通过条件时进程退出 `0`，未达到时退出 `1`，目标目录或运行时配置错误时退出 `2`。行为组内有一个断言失败，该组不得分。正式面试可在仓库外补充遵循同一题面契约但使用不同数值的隐藏测试。

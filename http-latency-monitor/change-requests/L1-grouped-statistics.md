@@ -1,6 +1,6 @@
 # L1 需求变更单：基础分组统计
 
-> 第一关，所有候选人必做。只有 L1 样例、自测和基线回归全部通过后，才能继续 L2。
+> 第一关，所有候选人必做。只有 L1 公开验证、自测和基线回归全部通过后，才能继续 L2。
 
 ## 背景
 
@@ -14,7 +14,7 @@
 python main.py analyze --input traffic.jsonl --group-by apiName
 ```
 
-候选包中直接运行 `.\scripts\run-change.ps1`，脚本会分别验证 `apiName` 和 `target` 样例。
+候选包中运行 `python .\scripts\verify_level.py --level L1`，脚本会累计回跑基线，并验证 `apiName` 和 `target` 公开样例。
 
 `--group-by` 只允许以下值，大小写敏感：
 
@@ -64,10 +64,3 @@ python main.py analyze --input traffic.jsonl --group-by apiName
 - [ ] 非法分组键非零退出
 - [ ] 不带新参数时所有基线测试通过
 - [ ] 为新增逻辑补充测试
-
-## 难度与时间
-
-- 难度：L1 / 基础
-- 闯关目标：建议在面试第 18 分钟前完整通过
-- 定位：必做门槛；未通过 L1 不进入 L2
-- 重点观察：快速理解既有事务模型、复用聚合逻辑、参数校验和回归意识

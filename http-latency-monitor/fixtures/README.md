@@ -8,11 +8,11 @@
 2. 每次面试输入一致，测试可稳定复现；
 3. 不携带真实用户、网络和认证信息。
 
-`../tools/generate_fixture.py` 内置同样的固定场景，只向标准输出打印 JSONL。例如：
+`../scripts/internal/generate_fixture.py` 内置同样的固定场景，只向标准输出打印 JSONL。例如：
 
 ```bash
-python ../tools/generate_fixture.py --scenario baseline
-python ../tools/generate_fixture.py --scenario disorder
+python ../scripts/internal/generate_fixture.py --scenario baseline
+python ../scripts/internal/generate_fixture.py --scenario disorder
 ```
 
 ## 文件用途
@@ -20,13 +20,13 @@ python ../tools/generate_fixture.py --scenario disorder
 | 文件 | 用途 | 关键预期 |
 |---|---|---|
 | `baseline.jsonl` | 基线演示 | 30 条消息；12 completed、4 unmatched、2 invalid；min=20、max=400、avg=150 |
-| `grouped-statistics.jsonl` | L1 手工验证 | 包含多个 `apiName` 和 `target` |
-| `slow-response.jsonl` | L2 手工验证 | 时延为 10、20、30、40、50、100、100ms |
-| `disorder-timeout.jsonl` | L3 手工验证 | 乱序、重复 ID、迟到响应、未到期请求 |
+| `grouped-statistics.jsonl` | L1 公开验证 | 包含多个 `apiName` 和 `target` |
+| `slow-response.jsonl` | L2 公开验证 | 时延为 10、20、30、40、50、100、100ms |
+| `disorder-timeout.jsonl` | L3 公开验证 | 乱序、重复 ID、迟到响应、未到期请求 |
 
 `disorder-timeout.jsonl` 配合 `--timeout-ms 5000 --now-ms 10000` 使用，预期 2 completed、1 timedOut、1 unmatched、1 ignoredDuplicates、1 lateResponses。
 
-这些文件用于理解题意，不是完整测试集。黑盒评分器会动态生成相同契约、不同值的数据。
+这些文件由候选包中的 `scripts/verify_level.py` 用于公开验证，但不是完整测试集。黑盒评分器会动态生成相同契约、不同值的数据。
 
 ## 从实验室抓包扩展数据
 
