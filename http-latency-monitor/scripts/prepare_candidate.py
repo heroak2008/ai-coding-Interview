@@ -98,6 +98,14 @@ def validate_package(package_root: Path) -> None:
     )
 
 
+def clean_runtime_artifacts(package_root: Path) -> None:
+    """移除生成阶段自检产生的缓存，保持候选包整洁。"""
+    for cache_directory in package_root.rglob("__pycache__"):
+        shutil.rmtree(cache_directory)
+    for bytecode_file in package_root.rglob("*.pyc"):
+        bytecode_file.unlink()
+
+
 def prepare_package(output: Path) -> None:
     output = output.resolve()
     if output.exists():
@@ -111,6 +119,7 @@ def prepare_package(output: Path) -> None:
         staging = Path(temp_directory) / "package"
         build_package(staging)
         validate_package(staging)
+        clean_runtime_artifacts(staging)
         shutil.move(str(staging), str(output))
 
 
