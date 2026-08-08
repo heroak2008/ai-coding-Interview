@@ -1,0 +1,9 @@
+{
+  "name": "git-analyzer",
+  "version": "1.0.0",
+  "description": "Git repository analyzer CLI",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

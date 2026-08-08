@@ -1,0 +1,9 @@
+{
+  "name": "log-analyzer",
+  "version": "1.0.0",
+  "description": "Web access log analysis CLI tool",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

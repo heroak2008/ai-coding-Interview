@@ -1,0 +1,25 @@
+/** URL Shortener API — 应用入口 */
+
+const express = require("express");
+const linksRouter = require("./routes/links");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+
+// 健康检查端点 — 确认服务正常运行
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+// 短链路由（重定向接口 /:code 挂载在根路径）
+app.use("/", linksRouter);
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`URL Shortener API running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

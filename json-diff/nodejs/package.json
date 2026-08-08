@@ -1,0 +1,9 @@
+{
+  "name": "json-diff",
+  "version": "1.0.0",
+  "description": "Deep JSON comparison CLI tool",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

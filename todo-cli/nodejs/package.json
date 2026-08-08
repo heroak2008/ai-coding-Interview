@@ -1,0 +1,9 @@
+{
+  "name": "todo-cli",
+  "version": "1.0.0",
+  "description": "Todo list CLI with JSON file persistence",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
