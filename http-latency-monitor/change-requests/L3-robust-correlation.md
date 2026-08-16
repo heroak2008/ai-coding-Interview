@@ -14,7 +14,7 @@
 python main.py analyze --input traffic.jsonl --timeout-ms 5000 --now-ms 10000
 ```
 
-候选包中运行 `.\scripts\run-change.ps1 -Level L3`；脚本会依次回跑 L1、L2，再检查本级乱序样例和确定性时间参数。
+候选包中运行 `python .\scripts\verify_level.py --level L3`；脚本会累计回跑基线、L1 和 L2，再检查本级乱序样例和确定性时间参数。
 
 - `--timeout-ms`：大于等于 0 的整数。
 - `--now-ms`：大于等于 0 的整数，表示本次分析使用的确定性“当前时间”。
@@ -96,10 +96,3 @@ python main.py analyze --input traffic.jsonl --timeout-ms 5000 --now-ms 10000
 - [ ] 使用注入时钟，测试无真实等待
 - [ ] 不带新参数时所有基线测试通过
 - [ ] 为新增逻辑补充测试
-
-## 难度与时间
-
-- 难度：L3 / 挑战
-- 闯关目标：L2 提前完成后利用剩余时间挑战；标准 30 分钟内不要求普遍完成
-- 定位：高潜筛选项；完整通过是很强的正向信号
-- 重点观察：状态与时间语义建模、幂等性、边界条件、可测试性和回归控制

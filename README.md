@@ -103,12 +103,11 @@
     └── nodejs/                  # Express 预初始化项目
 └── http-latency-monitor/        # 考题 6：HTTP 消息时延统计 CLI
     ├── 题目说明.md
-    ├── 面试官指南.md
+    ├── 面试官指南.md             # 本题面试前、面试中、面试后唯一完整流程
     ├── change-requests/         # L1/L2/L3 按难度分级的需求变更单
     ├── fixtures/                # 固定场景生成的脱敏 JSONL 数据
     ├── auto-judgement/          # 黑盒行为评分器
-    ├── scripts/                 # PowerShell 一键运行、打包与评分脚本
-    ├── tools/                   # 数据生成与候选包打包工具
+    ├── scripts/                 # 面试前 prepare、面试后 score 及内部模板
     └── python/                  # 完整可运行的 Python 基线
 ```
 
@@ -125,6 +124,8 @@
 | Todo CLI | `todo-cli/` | CLI 工具 | 中等 | 30–45 min |
 | URL Shortener API | `url-shortener-api/` | REST API | 中等 | 30–45 min |
 | HTTP Latency Monitor | `http-latency-monitor/` | CLI 逐级闯关 | L1 必做 → L2/L3 拔高 | 标准 30 min |
+
+HTTP Latency Monitor 的面试官操作统一见 [`http-latency-monitor/面试官指南.md`](http-latency-monitor/面试官指南.md)，不要直接把题库母版交给候选人。
 
 ## 公共 vs 考题专属
 
@@ -213,8 +214,6 @@ uvicorn main:app --reload --port 3000
 cd url-shortener-api/nodejs
 npm install
 node index.js
-# === http-latency-monitor（CLI 需求变更）===
-.\http-latency-monitor\scripts\check-baseline.ps1
 ```
 
 ## tests
@@ -253,8 +252,6 @@ python acceptance_test.py
 # === url-shortener-api ===
 cd url-shortener-api/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
-# === http-latency-monitor（基线回归）===
-.\http-latency-monitor\scripts\check-baseline.ps1
 ```
 
-前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。HTTP Latency Monitor 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。
+前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。HTTP Latency Monitor 使用独立候选包和累计行为评分器，具体命令见本题面试官指南。

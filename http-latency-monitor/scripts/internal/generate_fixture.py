@@ -1,4 +1,4 @@
-"""Print deterministic HTTP message fixtures as JSONL.
+"""Print deterministic HTTP message fixtures as JSONL for maintainer use.
 
 This helper deliberately writes only to stdout. Redirect it to a file when a
 fixture needs to be regenerated.
