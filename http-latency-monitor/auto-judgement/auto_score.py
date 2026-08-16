@@ -661,12 +661,113 @@ def l3_stable_order_unmatched_and_no_sleep(runner: CliRunner) -> None:
     )
 
 
+
+
+def baseline_zero_latency(runner: CliRunner) -> None:
+    output, _ = runner.run(pair("zero", 1000, 0, 204))
+    check_core_counts(output, completed=1, unmatched=0, invalid=0)
+    item = transactions(output)[0]
+    equal(item["latencyMs"], 0, "zero latency transaction")
+    equal(latency(output), {"minMs": 0, "maxMs": 0, "avgMs": 0.0}, "zero latency stats")
+
+
+def baseline_all_invalid(runner: CliRunner) -> None:
+    records: list[dict[str, Any] | str] = [
+        "{not-json",
+        {"messageId": "", "requestId": "r1", "type": "request", "timestampMs": 100},
+        {"messageId": "m1", "requestId": "r1", "type": "response", "timestampMs": 100},
+        [],
+    ]
+    output, _ = runner.run(records)
+    check_core_counts(output, completed=0, unmatched=0, invalid=4)
+    equal(
+        latency(output),
+        {"minMs": None, "maxMs": None, "avgMs": None},
+        "all invalid latency",
+    )
+
 BASELINE_CASES: list[tuple[str, Callable[[CliRunner], None]]] = [
     ("baseline statistics and unmatched records", baseline_statistics),
     ("baseline transaction schema and HTTP failures", baseline_transaction_schema),
     ("baseline invalid input and early response", baseline_invalid_and_early_response),
     ("baseline empty input", baseline_empty),
+    ("baseline zero latency", baseline_zero_latency),
+    ("baseline all invalid input", baseline_all_invalid),
 ]
+
+
+
+def l1_invalid_group_key_stderr(runner: CliRunner) -> None:
+    invocation = runner.invoke([], ["--group-by", "method"])
+    require_cli_error(invocation, "invalid group key must exit non-zero")
+    require(
+        "method" in invocation.process.stderr.lower()
+        or "group" in invocation.process.stderr.lower(),
+        "stderr should mention the invalid group key",
+    )
+
+
+def l1_empty_groups_with_unmatched(runner: CliRunner) -> None:
+    records = [
+        request("pending", 1000, api_name="only-request"),
+        response("orphan", 1100),
+    ]
+    output, _ = runner.run(records, ["--group-by", "apiName"])
+    groups = groups_by_key(output, "apiName")
+    equal(groups, {}, "only unmatched requests/responses produce no groups")
+    equal(summary(output).get("completed"), 0, "completed is zero")
+    equal(summary(output).get("unmatched"), 2, "unmatched counts both messages")
+
+
+def l2_zero_threshold(runner: CliRunner) -> None:
+    records = pair("a", 1000, 0) + pair("b", 2000, 5)
+    output, _ = runner.run(records, ["--slow-threshold-ms", "0"])
+    check_report_schema(output, top_level_extra={"slowRequests"})
+    value = slow_requests(output)
+    equal(value.get("thresholdMs"), 0, "zero threshold preserved")
+    equal(value.get("count"), 2, "zero threshold includes all completed transactions")
+    equal(len(value["items"]), 2, "items includes all when count <= 5")
+
+
+def l2_single_sample_percentiles(runner: CliRunner) -> None:
+    output, _ = runner.run(pair("single", 1000, 42), ["--percentiles"])
+    check_report_schema(output, latency_extra={"p50Ms", "p95Ms", "p99Ms"})
+    equal(latency(output).get("p50Ms"), 42, "single sample p50")
+    equal(latency(output).get("p95Ms"), 42, "single sample p95")
+    equal(latency(output).get("p99Ms"), 42, "single sample p99")
+
+
+def l3_duplicate_with_first_invalid(runner: CliRunner) -> None:
+    """An invalid record with a messageId must not block a later valid record with the same id."""
+    records = [
+        {"messageId": "dup", "requestId": "r1", "type": "response", "timestampMs": 100},
+        request("r1", 1000, message_id="dup"),
+        response("r1", 1100, 200, message_id="dup-s"),
+    ]
+    output, _ = runner.run(records, ["--timeout-ms", "5000", "--now-ms", "10000"])
+    check_l3_summary(
+        output,
+        completed=1,
+        timed_out=0,
+        unmatched=0,
+        invalid=1,
+        duplicates=0,
+        late=0,
+    )
+
+
+def l3_orphan_response_only(runner: CliRunner) -> None:
+    records = [response("only", 1000, 200)]
+    output, _ = runner.run(records, ["--timeout-ms", "5000", "--now-ms", "10000"])
+    check_l3_summary(
+        output,
+        completed=0,
+        timed_out=0,
+        unmatched=1,
+        invalid=0,
+        duplicates=0,
+        late=0,
+    )
 
 LEVEL_CASES: dict[str, list[tuple[str, Callable[[CliRunner], None]]]] = {
     "L1": [
@@ -674,18 +775,24 @@ LEVEL_CASES: dict[str, list[tuple[str, Callable[[CliRunner], None]]]] = {
         ("L1 group by target", l1_target),
         ("L1 completed transactions only", l1_completed_transactions_only),
         ("L1 empty groups and invalid key", l1_empty_and_invalid_key),
+        ("L1 invalid group key explains on stderr", l1_invalid_group_key_stderr),
+        ("L1 empty groups with only unmatched records", l1_empty_groups_with_unmatched),
     ],
     "L2": [
         ("L2 nearest-rank percentiles", l2_percentiles),
         ("L2 inclusive slow threshold", l2_threshold_inclusive),
         ("L2 top five and deterministic ties", l2_top_five),
         ("L2 empty, single sample, and invalid threshold", l2_boundaries),
+        ("L2 zero slow threshold", l2_zero_threshold),
+        ("L2 single sample percentiles", l2_single_sample_percentiles),
     ],
     "L3": [
         ("L3 out-of-order correlation and message dedup", l3_out_of_order_and_dedup),
         ("L3 timeout and late response", l3_timeout_and_late_response),
         ("L3 inclusive boundaries and unique result", l3_boundaries_and_unique_result),
         ("L3 stable output, unmatched records, and fake clock", l3_stable_order_unmatched_and_no_sleep),
+        ("L3 duplicate id with first record invalid", l3_duplicate_with_first_invalid),
+        ("L3 orphan response only", l3_orphan_response_only),
     ],
 }
 
@@ -734,7 +841,7 @@ def main() -> int:
 
     if args.level == "baseline":
         stage_names = ["baseline"]
-        max_score = 10.0
+        max_score = len(BASELINE_CASES) * 2.5
     elif args.level == "auto":
         stage_names = ["baseline", *LEVEL_ORDER]
         max_score = 30.0
@@ -755,11 +862,13 @@ def main() -> int:
         stage_cases = (
             BASELINE_CASES if stage_name == "baseline" else LEVEL_CASES[stage_name]
         )
-        weight = (
-            2.5
-            if args.level == "baseline"
-            else STAGE_WEIGHTS[stage_name]
-        )
+        if args.level == "baseline":
+            weight = 2.5
+        elif args.level == "auto":
+            stage_totals = {"baseline": 4.0, "L1": 6.0, "L2": 10.0, "L3": 10.0}
+            weight = stage_totals[stage_name] / len(stage_cases)
+        else:
+            weight = STAGE_WEIGHTS[stage_name]
         stage_max = len(stage_cases) * weight
 
         if not prerequisites_passed:
