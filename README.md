@@ -1,257 +1,118 @@
-# AI Coding 机试题库
+# Python 客户端-服务端通信工具 - AI Coding 试题
 
-> 本仓库包含用于面试的 AI Coding 机试题，每道题包含预初始化项目和专属验收工具。
+> 做题时间：30分钟  
+> 语言：Python（仅使用标准库，不依赖第三方库）  
+> 工具：候选人可使用AI编程助手进行多轮对话
 
 ---
+
+## 项目简介
+
+本项目实现一个基于内存缓冲区的客户端-服务端通信工具。使用 `collections.deque` 模拟TCP连接的双向数据流，支持消息序列化、通道通信、心跳检测和消息分片等功能。
 
 ## 目录结构
 
 ```
-.
-├── README.md                    # 本文件
-├── 面试官指南.md                  # 面试流程、追问题库 + 打分表（🖥️自动/👤人工）
-├── .gitignore
-├── auto-judgement/                     # 共享评分框架（各考题引用）
-│   └── base_checker.py
-│
-├── task-manager-api/            # 考题 1：任务管理 API
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # FastAPI 预初始化项目
-│   └── nodejs/                  # Express 预初始化项目
-│
-├── git-analyzer/                # 考题 2：Git 仓库分析 CLI
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── csv-query/                   # 考题 3：CSV 查询 CLI 工具
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── key-value-store/             # 考题 4：键值存储 REST API
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # FastAPI 预初始化项目
-│   └── nodejs/                  # Express 预初始化项目
-│
-├── json-diff/                   # 考题 5：JSON 深度比较 CLI 工具
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── todo-cli/                    # 考题 6：待办事项 CLI 工具（JSON 持久化）
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── log-analyzer/                # 考题 7：Web 访问日志分析 CLI 工具
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-└── url-shortener-api/           # 考题 8：URL 短链 REST API
-    ├── 题目说明.md
-    ├── 进阶扩展.md
-    ├── auto-judgement/
-    │   └── auto_score.py
-    ├── tests/
-    │   ├── python/
-    │   └── nodejs/
-    ├── python/                  # FastAPI 预初始化项目
-    └── nodejs/                  # Express 预初始化项目
-└── http-latency-monitor/        # 考题 6：HTTP 消息时延统计 CLI
-    ├── 题目说明.md
-    ├── 面试官指南.md             # 本题面试前、面试中、面试后唯一完整流程
-    ├── change-requests/         # L1/L2/L3 按难度分级的需求变更单
-    ├── fixtures/                # 固定场景生成的脱敏 JSONL 数据
-    ├── auto-judgement/          # 黑盒行为评分器
-    ├── scripts/                 # 面试前 prepare、面试后 score 及内部模板
-    └── python/                  # 完整可运行的 Python 基线
+python-comm-interview/
+├── README.md            # 本文件
+├── 基础.md              # 4道基础题说明
+├── 扩展.md              # 2道扩展题说明
+├── 打分列表.md           # 评分标准
+├── src/
+│   ├── __init__.py      # 包初始化
+│   ├── protocol.py      # 基础题1: 消息序列化/反序列化 [TODO]
+│   ├── channel.py       # 基础题2: 通道读写 [TODO]
+│   ├── client.py        # 基础题3: 客户端 [TODO]
+│   ├── server.py        # 基础题4: 服务端 [TODO]
+│   ├── heartbeat.py     # 扩展题1: 心跳机制 [TODO]
+│   └── fragment.py      # 扩展题2: 消息分片 [TODO]
+└── tests/
+    ├── __init__.py      # 包初始化
+    ├── test_basic.py    # 基础测试（21项）
+    └── test_extended.py # 扩展测试（14项）
 ```
 
-## 考题总览
+## 题目概览
 
-| 考题 | 目录 | 类型 | 难度 | 预计工时 |
-|---|---|---|---|---|
-| Task Manager API | `task-manager-api/` | REST API | 中等 | 30–45 min |
-| Git Analyzer | `git-analyzer/` | CLI 工具 | 中等 | 30–45 min |
-| CSV Query | `csv-query/` | CLI 工具 | 中等 | 30–45 min |
-| Key-Value Store | `key-value-store/` | REST API | 中等 | 30–45 min |
-| JSON Diff | `json-diff/` | CLI 工具 | 中等 | 30–45 min |
-| Log Analyzer | `log-analyzer/` | CLI 工具 | 中等 | 30–45 min |
-| Todo CLI | `todo-cli/` | CLI 工具 | 中等 | 30–45 min |
-| URL Shortener API | `url-shortener-api/` | REST API | 中等 | 30–45 min |
-| HTTP Latency Monitor | `http-latency-monitor/` | CLI 逐级闯关 | L1 必做 → L2/L3 拔高 | 标准 30 min |
+### 基础题（100分，4题×25分）
 
-HTTP Latency Monitor 的面试官操作统一见 [`http-latency-monitor/面试官指南.md`](http-latency-monitor/面试官指南.md)，不要直接把题库母版交给候选人。
+| 题号 | 文件 | 函数/类 | 说明 |
+|------|------|---------|------|
+| 1 | src/protocol.py | message_serialize/deserialize | 消息序列化与反序列化 |
+| 2 | src/channel.py | Channel.write/read/available | 双向通道读写 |
+| 3 | src/client.py | Client.connect/send/recv | 客户端通信 |
+| 4 | src/server.py | Server.accept/recv/send | 服务端通信 |
 
-## 公共 vs 考题专属
+### 扩展题（100分，2题×50分）
 
-| 类型 | 内容 | 位置 |
-|---|---|---|
-| 公共 | 面试流程、评分标准、追问、Checklist | 根目录 |
-| 考题专属 | 题目描述、预初始化代码、验收脚本、进阶扩展或分级需求变更单 | 各考题目录内 |
+| 题号 | 文件 | 函数 | 说明 |
+|------|------|------|------|
+| 1 | src/heartbeat.py | client_send_heartbeat/server_check_timeout | 心跳检测与超时断开 |
+| 2 | src/fragment.py | message_fragment/reassemble | 消息分片与重组 |
 
-新增考题只需在根目录下新建一个目录，其他考题不受影响。
+## 架构说明
 
-## 快速启动
+### 通信模型
+
+```
+┌──────────┐    Channel     ┌──────────┐
+│  Client  │ ◄───────────► │  Server  │
+│          │   c2s / s2c   │          │
+└──────────┘                └──────────┘
+
+Channel 包含两个独立缓冲区:
+  c2s_buf: 客户端写入 → 服务端读取 (deque)
+  s2c_buf: 服务端写入 → 客户端读取 (deque)
+```
+
+### 消息格式
+
+```
+偏移    字段      大小
+[0-3]   type      4字节 (MessageType, struct.pack 'i')
+[4-7]   id        4字节 (int, struct.pack 'i')
+[8-11]  length    4字节 (int, struct.pack 'i')
+[12...] payload   length字节 (bytes)
+```
+
+### 消息类型
+
+| 类型 | 值 | 说明 |
+|------|-----|------|
+| MSG_REQUEST | 1 | 请求消息 |
+| MSG_RESPONSE | 2 | 响应消息 |
+| MSG_HEARTBEAT | 3 | 心跳消息 |
+| MSG_FRAGMENT | 4 | 分片消息 |
+
+## 运行测试
 
 ```bash
-# === task-manager-api（REST API）===
-# Python
-cd task-manager-api/python
-.\setup.ps1
-.venv\Scripts\activate
-uvicorn main:app --reload --port 3000
+# 运行基础测试
+python -m unittest tests.test_basic -v
 
-# Node.js
-cd task-manager-api/nodejs
-npm install
-node index.js
+# 运行扩展测试
+python -m unittest tests.test_extended -v
 
-# === git-analyzer（CLI 工具）===
-# 在任意 git 仓库目录中运行
-cd path/to/any/git/repo
-
-# Python
-python E:\Code\leetcode\git-analyzer\python\main.py summary
-
-# Node.js
-node E:\Code\leetcode\git-analyzer\nodejs\index.js summary
-
-# === csv-query（CLI 工具）===
-# Python
-python E:\Code\leetcode\csv-query\python\main.py select --csv data.csv --columns name,age
-
-# Node.js
-node E:\Code\leetcode\csv-query\nodejs\index.js select --csv data.csv --columns name,age
-
-# === key-value-store（REST API）===
-# Python
-cd key-value-store/python
-.\setup.ps1
-.venv\Scripts\activate
-uvicorn main:app --reload --port 3000
-
-# Node.js
-cd key-value-store/nodejs
-npm install
-node index.js
-
-# === json-diff（CLI 工具）===
-# Python
-python E:\Code\leetcode\json-diff\python\main.py diff file1.json file2.json
-
-# Node.js
-node E:\Code\leetcode\json-diff\nodejs\index.js diff file1.json file2.json
-
-# === todo-cli（CLI 工具）===
-# Python
-python E:\Code\leetcode\todo-cli\python\main.py add "买牛奶"
-python E:\Code\leetcode\todo-cli\python\main.py list
-
-# Node.js
-node E:\Code\leetcode\todo-cli\nodejs\index.js add "买牛奶"
-node E:\Code\leetcode\todo-cli\nodejs\index.js list
-
-# === log-analyzer（CLI 工具）===
-# Python
-python E:\Code\leetcode\log-analyzer\python\main.py summary access.log
-
-# Node.js
-node E:\Code\leetcode\log-analyzer\nodejs\index.js summary access.log
-
-# === url-shortener-api（REST API）===
-# Python
-cd url-shortener-api/python
-.\setup.ps1
-.venv\Scripts\activate
-uvicorn main:app --reload --port 3000
-
-# Node.js
-cd url-shortener-api/nodejs
-npm install
-node index.js
+# 运行全部测试
+python -m unittest discover -s tests -v
 ```
 
-## tests
+## 评分标准
 
-```bash
-# === task-manager-api ===
-cd task-manager-api/tests/nodejs && npm install
-BASE_URL=http://localhost:3000 node acceptance-test.js
-cd task-manager-api/tests/python && pip install -r requirements.txt
-BASE_URL=http://localhost:3000 python acceptance_test.py
+详见 [打分列表.md](打分列表.md)。
 
-# === git-analyzer ===
-cd git-analyzer/tests/python && pip install -r ../../python/requirements.txt
-python acceptance_test.py
+| 等级 | 分数范围 | 说明 |
+|------|----------|------|
+| A | 180-200 | 全部或几乎全部通过 |
+| B | 150-179 | 基础全通过，扩展大部分通过 |
+| C | 120-149 | 基础大部分通过 |
+| D | <120 | 基础未全部通过 |
 
-# === csv-query ===
-cd csv-query/tests/python && pip install -r requirements.txt
-python acceptance_test.py
+## 注意事项
 
-# === key-value-store ===
-cd key-value-store/tests/python && pip install -r requirements.txt
-BASE_URL=http://localhost:3000 python acceptance_test.py
-
-# === json-diff ===
-cd json-diff/tests/python && pip install -r requirements.txt
-python acceptance_test.py
-
-# === todo-cli ===
-cd todo-cli/tests/python && pip install -r requirements.txt
-python acceptance_test.py
-
-# === log-analyzer ===
-cd log-analyzer/tests/python && pip install -r requirements.txt
-python acceptance_test.py
-
-# === url-shortener-api ===
-cd url-shortener-api/tests/python && pip install -r requirements.txt
-BASE_URL=http://localhost:3000 python acceptance_test.py
-```
-
-前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。HTTP Latency Monitor 使用独立候选包和累计行为评分器，具体命令见本题面试官指南。
+1. 仅使用Python标准库（`struct`, `enum`, `dataclasses`, `collections`, `time`, `unittest`），不依赖第三方库
+2. 使用 `struct` 模块进行二进制序列化（`struct.pack/unpack`）
+3. 使用 `collections.deque` 作为通道缓冲区
+4. 使用 `dataclass` 和 `Enum` 简化数据结构定义
+5. 题目逐层递进，建议按顺序完成
+6. 扩展题依赖基础题的实现
