@@ -1,0 +1,5 @@
+    [2024-01-15T10:30:00] INFO [app] Application started
+    [2024-01-15T10:30:01] WARN [db] Connection timeout
+    [2024-01-15T10:30:02] ERROR [auth] Login failed for user admin
+    [2024-01-15T10:30:03] INFO [app] Request processed
+    [2024-01-15T10:30:04] DEBUG [cache] Cache miss for key user:123
