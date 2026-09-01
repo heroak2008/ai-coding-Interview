@@ -13,12 +13,12 @@ from pathlib import Path
 # 计算项目根路径
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent.parent
-PYTHON_DIR = PROJECT_DIR / "python"
+PYTHON_DIR = Path(
+    os.environ.get("CANDIDATE_PROJECT_DIR", PROJECT_DIR / "python")
+).resolve()
 MAIN_PY = PYTHON_DIR / "main.py"
 
-# 将项目 python 目录加入 path 以便导入 TempJSONPair
-sys.path.insert(0, str(PYTHON_DIR))
-from tests.conftest import TempJSONPair
+from fixtures import TempJSONPair
 
 
 def run_cli(args: list[str]) -> subprocess.CompletedProcess:

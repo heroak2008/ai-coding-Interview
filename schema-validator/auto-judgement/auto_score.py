@@ -16,8 +16,10 @@
 import importlib.util
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 # ---- 导入共享评分框架 ----
@@ -263,16 +265,22 @@ class PythonChecker(SchemaValidatorBaseChecker):
 
     def _run_acceptance_tests(self):
         """运行 Python 验收测试。"""
-        acceptance_path = self.dir.parent / "tests" / "python" / "acceptance_test.py"
-        if not acceptance_path.exists():
-            acceptance_path = self.test_path
+        acceptance_path = (
+            Path(__file__).resolve().parent.parent
+            / "tests"
+            / "python"
+            / "acceptance_test.py"
+        )
         if not acceptance_path or not acceptance_path.exists():
             return 0, 0, "验收测试文件不存在"
         try:
+            env = os.environ.copy()
+            env["CANDIDATE_PROJECT_DIR"] = str(self.dir)
             result = subprocess.run(
                 [sys.executable, str(acceptance_path)],
                 capture_output=True, text=True, timeout=60,
                 cwd=str(acceptance_path.parent),
+                env=env,
             )
             output = result.stdout + result.stderr
         except subprocess.TimeoutExpired:
@@ -520,17 +528,45 @@ class GoChecker(SchemaValidatorBaseChecker):
 
     def _run_acceptance_tests(self):
         """运行 Go 验收测试。"""
-        acceptance_path = self.dir.parent / "tests" / "go" / "acceptance_test.go"
+        acceptance_path = (
+            Path(__file__).resolve().parent.parent
+            / "tests"
+            / "go"
+            / "acceptance_test.go"
+        )
         if not acceptance_path.exists():
             return 0, 0, "验收测试文件不存在"
-        test_dir = str(acceptance_path.parent)
         try:
-            result = subprocess.run(
-                ["go", "test", "-v", "-count=1", "-run", "Test", "."],
-                capture_output=True, text=True, timeout=120,
-                cwd=test_dir,
-            )
-            output = result.stdout + result.stderr
+            with tempfile.TemporaryDirectory(prefix="schema-validator-tests-") as temp:
+                test_dir = Path(temp)
+                shutil.copy2(acceptance_path, test_dir / "acceptance_test.go")
+                candidate_module = self.dir.as_posix()
+                (test_dir / "go.mod").write_text(
+                    "module schema-validator-tests\n\n"
+                    "go 1.21\n\n"
+                    "require schema-validator v0.0.0-00010101000000-000000000000\n",
+                    encoding="utf-8",
+                )
+                subprocess.run(
+                    [
+                        "go",
+                        "mod",
+                        "edit",
+                        f"-replace=schema-validator={candidate_module}",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                    cwd=str(test_dir),
+                )
+                result = subprocess.run(
+                    ["go", "test", "-v", "-count=1", "-run", "Test", "."],
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                    cwd=str(test_dir),
+                )
+                output = result.stdout + result.stderr
         except subprocess.TimeoutExpired:
             return 0, 0, "验收测试执行超时"
         except FileNotFoundError:
@@ -636,7 +672,7 @@ if __name__ == "__main__":
     passed, total, msg = checker._run_acceptance_tests()
     print(f"\n动态验收: {msg}")
     if total > 0:
-        dynamic_score = round(passed / total * dynamic_max)
+        dynamic_score = round(passed / total * dynamic_max, 1)
     else:
         dynamic_score = 0
     print(f"  动态得分: {dynamic_score}/{dynamic_max} (通过 {passed}/{total} 用例)")

@@ -11,7 +11,9 @@ const os = require("os");
 const path = require("path");
 
 const PROJECT_DIR = path.resolve(__dirname, "..", "..");
-const NODEJS_DIR = path.join(PROJECT_DIR, "nodejs");
+const NODEJS_DIR = process.env.CANDIDATE_PROJECT_DIR
+  ? path.resolve(process.env.CANDIDATE_PROJECT_DIR)
+  : path.join(PROJECT_DIR, "nodejs");
 const INDEX_JS = path.join(NODEJS_DIR, "index.js");
 
 let passed = 0;

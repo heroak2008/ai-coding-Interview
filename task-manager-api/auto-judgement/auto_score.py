@@ -10,6 +10,8 @@
     python auto_score.py ../python
     python auto_score.py ../nodejs --port 8080
 
+默认自动分配临时端口并负责启动、健康检查和关闭候选服务。
+
 要求:
     pip install requests
 """
@@ -32,6 +34,7 @@ read_file = _base.read_file
 BaseChecker = _base.BaseChecker
 print_static_results = _base.print_static_results
 print_summary = _base.print_summary
+start_project_server = _base.start_project_server
 
 
 # ============================================================
@@ -632,7 +635,7 @@ def main():
         sys.exit(1)
 
     project_dir = sys.argv[1]
-    port = "3000"
+    port = None
     for i, arg in enumerate(sys.argv[2:], 2):
         if arg == "--port" and i + 1 < len(sys.argv):
             port = sys.argv[i + 1]
@@ -662,16 +665,19 @@ def main():
     # ---- 动态验收 ----
     print()
     print("=" * 60)
-    print("动态验收 (需要服务已启动)")
+    print("动态验收 (自动启动隔离服务)")
     print("=" * 60)
 
-    base_url = f"http://localhost:{port}"
-    passed, total, details = run_acceptance_tests(base_url)
+    try:
+        with start_project_server(project_dir, lang, port) as base_url:
+            passed, total, details = run_acceptance_tests(base_url)
+    except (OSError, RuntimeError, TimeoutError, ValueError) as error:
+        passed, total, details = 0, 5, [f"✗ 无法启动候选服务: {error}"]
 
     for d in details:
         print(f"  {d}")
 
-    dynamic_score = int(passed / total * 5) if total > 0 else 0
+    dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----

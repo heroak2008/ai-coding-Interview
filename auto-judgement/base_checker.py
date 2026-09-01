@@ -8,8 +8,28 @@
     print_summary()            — 打印建议评分汇总
 """
 
+import contextlib
+import os
 import re
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
+
+
+def _configure_utf8_output():
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
+_configure_utf8_output()
 
 
 def read_file(path):
@@ -51,6 +71,218 @@ class BaseChecker:
         return (True, "未发现硬编码端口")
 
 
+def _find_free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        return listener.getsockname()[1]
+
+
+class _WindowsJob:
+    """Own a Windows process tree and kill all members when closed."""
+
+    KILL_ON_JOB_CLOSE = 0x00002000
+    EXTENDED_LIMIT_INFORMATION = 9
+
+    def __init__(self, process):
+        import ctypes
+        from ctypes import wintypes
+
+        class IoCounters(ctypes.Structure):
+            _fields_ = [
+                ("ReadOperationCount", ctypes.c_ulonglong),
+                ("WriteOperationCount", ctypes.c_ulonglong),
+                ("OtherOperationCount", ctypes.c_ulonglong),
+                ("ReadTransferCount", ctypes.c_ulonglong),
+                ("WriteTransferCount", ctypes.c_ulonglong),
+                ("OtherTransferCount", ctypes.c_ulonglong),
+            ]
+
+        class BasicLimitInformation(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_longlong),
+                ("PerJobUserTimeLimit", ctypes.c_longlong),
+                ("LimitFlags", wintypes.DWORD),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", wintypes.DWORD),
+                ("SchedulingClass", wintypes.DWORD),
+            ]
+
+        class ExtendedLimitInformation(ctypes.Structure):
+            _fields_ = [
+                ("BasicLimitInformation", BasicLimitInformation),
+                ("IoInfo", IoCounters),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            ]
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.SetInformationJobObject.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+        ]
+        kernel32.SetInformationJobObject.restype = wintypes.BOOL
+        kernel32.AssignProcessToJobObject.argtypes = [
+            wintypes.HANDLE,
+            wintypes.HANDLE,
+        ]
+        kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+
+        self._kernel32 = kernel32
+        self._handle = kernel32.CreateJobObjectW(None, None)
+        if not self._handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+
+        information = ExtendedLimitInformation()
+        information.BasicLimitInformation.LimitFlags = self.KILL_ON_JOB_CLOSE
+        if not kernel32.SetInformationJobObject(
+            self._handle,
+            self.EXTENDED_LIMIT_INFORMATION,
+            ctypes.byref(information),
+            ctypes.sizeof(information),
+        ):
+            self.close()
+            raise ctypes.WinError(ctypes.get_last_error())
+        if not kernel32.AssignProcessToJobObject(
+            self._handle,
+            wintypes.HANDLE(process._handle),
+        ):
+            self.close()
+            raise ctypes.WinError(ctypes.get_last_error())
+
+    def close(self):
+        if self._handle:
+            self._kernel32.CloseHandle(self._handle)
+            self._handle = None
+
+
+def _process_group_exists(process_id):
+    try:
+        os.killpg(process_id, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def _stop_process(process, windows_job=None):
+    if os.name == "nt":
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                pass
+        if windows_job:
+            windows_job.close()
+        if process.poll() is None:
+            process.kill()
+            process.wait(timeout=5)
+        return
+
+    if _process_group_exists(process.pid):
+        os.killpg(process.pid, signal.SIGTERM)
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline and _process_group_exists(process.pid):
+            time.sleep(0.1)
+        if _process_group_exists(process.pid):
+            os.killpg(process.pid, signal.SIGKILL)
+    if process.poll() is None:
+        process.wait(timeout=5)
+
+
+def _read_server_output(log_file):
+    log_file.flush()
+    log_file.seek(0)
+    return log_file.read()
+
+
+@contextlib.contextmanager
+def start_project_server(project_dir, language, port=None, timeout=15):
+    """Start an API candidate on an isolated port and stop it afterwards."""
+    project_path = Path(project_dir).resolve()
+    selected_port = int(port) if port is not None else _find_free_port()
+    environment = os.environ.copy()
+
+    if language == "python":
+        command = [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(selected_port),
+        ]
+    elif language == "nodejs":
+        command = ["node", "index.js"]
+        environment["PORT"] = str(selected_port)
+    else:
+        raise ValueError(f"不支持的服务语言: {language}")
+
+    log_file = tempfile.TemporaryFile(
+        mode="w+",
+        encoding="utf-8",
+        errors="replace",
+    )
+    try:
+        process = subprocess.Popen(
+            command,
+            cwd=str(project_path),
+            env=environment,
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            start_new_session=os.name != "nt",
+        )
+    except Exception:
+        log_file.close()
+        raise
+    try:
+        windows_job = _WindowsJob(process) if os.name == "nt" else None
+    except Exception:
+        process.kill()
+        process.wait(timeout=5)
+        log_file.close()
+        raise
+    base_url = f"http://127.0.0.1:{selected_port}"
+    deadline = time.monotonic() + timeout
+
+    try:
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                output = _read_server_output(log_file)
+                raise RuntimeError(
+                    f"候选服务启动失败（退出码 {process.returncode}）\n{output}"
+                )
+            try:
+                with urllib.request.urlopen(
+                    f"{base_url}/health",
+                    timeout=1,
+                ) as response:
+                    if response.status == 200:
+                        yield base_url
+                        return
+            except (OSError, urllib.error.URLError):
+                time.sleep(0.2)
+        raise TimeoutError(f"候选服务在 {timeout} 秒内未通过健康检查")
+    finally:
+        _stop_process(process, windows_job)
+        log_file.close()
+
+
 def print_static_results(results, static_score, static_max):
     """逐项打印静态分析结果，含图标和得分。"""
     for label, r in results.items():
@@ -62,9 +294,14 @@ def print_static_results(results, static_score, static_max):
 
 def print_summary(static_score, dynamic_score,
                   static_max, dynamic_max=5, auto_max=42):
-    """打印建议评分汇总。"""
+    """打印原始检查结果，并统一折算到自动评分权重。"""
     total_score = static_score + dynamic_score
     total_max = static_max + dynamic_max
+    normalized_score = (
+        round(total_score / total_max * auto_max, 1)
+        if total_max > 0
+        else 0.0
+    )
 
     print()
     print("=" * 60)
@@ -72,11 +309,12 @@ def print_summary(static_score, dynamic_score,
     print("=" * 60)
     print(f"  静态分析: {static_score}/{static_max}")
     print(f"  动态验收: {dynamic_score}/{dynamic_max}")
-    print(f"  自动评分: {total_score}/{total_max}")
+    print(f"  原始检查分: {total_score}/{total_max}")
     print()
-    print(f"  自动评分建议: {total_score}/{auto_max} 分")
+    print(f"  自动评分建议: {normalized_score}/{auto_max} 分")
     print(f"  （此分数对应总评分中约 {auto_max} 分的可自动化部分）")
     print()
     print(f"  剩余 {100 - auto_max} 分需面试官人工评定")
     print(f"  人工维度: 需求拆解、AI 使用过程、调试过程、沟通表达、代码讲解")
     print()
+    return normalized_score

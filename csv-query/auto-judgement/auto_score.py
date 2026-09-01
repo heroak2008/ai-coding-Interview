@@ -560,10 +560,8 @@ def run_acceptance_tests(project_dir, lang):
     passed = 0
     details = []
 
-    # 优先使用被评项目同级 tests/（含候选人扩展后的验收脚本），否则回退题库 tests/
-    candidate_tests = Path(project_dir).resolve().parent / "tests"
-    repo_tests = Path(__file__).resolve().parent.parent / "tests"
-    acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
+    # 功能分只能来自题库侧验收脚本，不能执行候选人可修改的测试文件。
+    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -572,12 +570,15 @@ def run_acceptance_tests(project_dir, lang):
         cmd = ["node", str(test_script)]
 
     try:
+        env = os.environ.copy()
+        env["CANDIDATE_PROJECT_DIR"] = str(Path(project_dir).resolve())
         result = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
             timeout=30,
             cwd=str(acceptance_dir),
+            env=env,
         )
         output = result.stdout + result.stderr
         for line in output.split("\n"):
@@ -652,7 +653,7 @@ def main():
     for d in details:
         print(f"  {d}")
 
-    dynamic_score = int(passed / total * 5) if total > 0 else 0
+    dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----

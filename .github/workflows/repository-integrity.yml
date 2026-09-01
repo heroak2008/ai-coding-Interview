@@ -1,0 +1,59 @@
+name: Repository integrity
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  metadata-and-python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/validate_repository.py
+      - run: python -m compileall -q .
+
+  node-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find . -type f -name '*.js' -not -path '*/node_modules/*' -print0)
+
+  go-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project:
+          - incremental-parser/go
+          - schema-validator/go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.21"
+      - working-directory: ${{ matrix.project }}
+        run: go test ./...
+
+  c-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project:
+          - Comm-Interview/c-comm-interview
+          - Diff-Interview/c-diff-interview
+    steps:
+      - uses: actions/checkout@v4
+      - working-directory: ${{ matrix.project }}
+        run: make all

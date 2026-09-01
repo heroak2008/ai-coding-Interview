@@ -12,11 +12,18 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent.parent
-PYTHON_DIR = PROJECT_DIR / "python"
+PYTHON_DIR = Path(
+    os.environ.get("CANDIDATE_PROJECT_DIR", PROJECT_DIR / "python")
+).resolve()
 MAIN_PY = PYTHON_DIR / "main.py"
 
-sys.path.insert(0, str(PYTHON_DIR))
-from tests.conftest import TempLogFile, SAMPLE_PLAIN_LINES, SAMPLE_JSON_LINES, SAMPLE_KV_LINES, SAMPLE_MIXED_LINES
+from fixtures import (
+    SAMPLE_JSON_LINES,
+    SAMPLE_KV_LINES,
+    SAMPLE_MIXED_LINES,
+    SAMPLE_PLAIN_LINES,
+    TempLogFile,
+)
 
 
 def run_cli(args: list[str]) -> subprocess.CompletedProcess:

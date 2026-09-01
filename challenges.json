@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "challenges": [
+    {
+      "id": "task-manager-api",
+      "path": "task-manager-api",
+      "type": "rest-api",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "key-value-store",
+      "path": "key-value-store",
+      "type": "rest-api",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "url-shortener-api",
+      "path": "url-shortener-api",
+      "type": "rest-api",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "git-analyzer",
+      "path": "git-analyzer",
+      "type": "cli",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "csv-query",
+      "path": "csv-query",
+      "type": "cli",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "json-diff",
+      "path": "json-diff",
+      "type": "cli",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "todo-cli",
+      "path": "todo-cli",
+      "type": "cli",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "log-analyzer",
+      "path": "log-analyzer",
+      "type": "cli",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "http-latency-monitor",
+      "path": "http-latency-monitor",
+      "type": "incremental-cli",
+      "languages": ["python"],
+      "scoring": "isolated-level-black-box"
+    },
+    {
+      "id": "incremental-parser",
+      "path": "incremental-parser",
+      "type": "parser-cli",
+      "languages": ["python", "go"],
+      "scoring": "static-and-hidden-acceptance"
+    },
+    {
+      "id": "schema-validator",
+      "path": "schema-validator",
+      "type": "sdk",
+      "languages": ["python", "go"],
+      "scoring": "static-and-hidden-acceptance"
+    },
+    {
+      "id": "communication-tool",
+      "path": "Comm-Interview",
+      "type": "communication",
+      "languages": ["c-comm-interview", "python-comm-interview"],
+      "scoring": "test-suite"
+    },
+    {
+      "id": "diff-tool",
+      "path": "Diff-Interview",
+      "type": "algorithm",
+      "languages": ["c-diff-interview", "python-diff-interview"],
+      "scoring": "test-suite"
+    }
+  ]
+}

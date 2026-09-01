@@ -4,6 +4,6 @@
   "private": true,
   "description": "Basic acceptance tests for Task Manager API",
   "dependencies": {
-    "axios": "^1.7.0"
+    "axios": "1.20.0"
   }
 }
