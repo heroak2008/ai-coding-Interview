@@ -1,0 +1,15 @@
+{
+  "agent_host": "0.0.0.0",
+  "agent_port": 8191,
+  "user_id": "XXX",
+  "house_api_base": "http://7.225.29.223:8080",
+  "model_port": 8888,
+  "model_path": "/v1/chat/completions",
+  "house_api_timeout": 4,
+  "model_timeout": 60,
+  "max_houses": 5,
+  "fetch_page_size": 10000,
+  "prompt_token_budget": 950,
+  "log_dir": "logs",
+  "round_log": "logs/rounds.jsonl"
+}
