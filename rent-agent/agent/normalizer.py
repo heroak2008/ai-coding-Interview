@@ -5,7 +5,7 @@ import ast
 import re
 from agent import config as cfgmod
 class Normalizer(object):
-    def **init**(self):
+    def __init__(self):
         self.defs = cfgmod.load_slots()
     # ---------- delta 合并 ----------
     def merge(self, slots, delta):

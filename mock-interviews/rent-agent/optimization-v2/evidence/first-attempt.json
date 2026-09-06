@@ -1,0 +1,88 @@
+{
+  "started_utc": "2026-09-06T04:21:06.127219+00:00",
+  "commands": [
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\rent-agent\\auto-judgement\\tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_array_extraction_mutant_is_rejected (test_hardening.HiddenCoverageTests.test_array_extraction_mutant_is_rejected) ... ok\ntest_hardcoded_config_mutant_is_rejected (test_hardening.HiddenCoverageTests.test_hardcoded_config_mutant_is_rejected) ... ok\ntest_no_cropping_mutant_is_rejected (test_hardening.HiddenCoverageTests.test_no_cropping_mutant_is_rejected) ... ok\ntest_reference_passes_all_fourteen_expanded_groups (test_hardening.HiddenCoverageTests.test_reference_passes_all_fourteen_expanded_groups) ... ok\ntest_copy_failure_removes_only_new_output (test_scaffold.CandidatePackageTests.test_copy_failure_removes_only_new_output) ... ok\ntest_existing_output_is_never_overwritten (test_scaffold.CandidatePackageTests.test_existing_output_is_never_overwritten) ... ok\ntest_output_inside_mother_is_rejected (test_scaffold.CandidatePackageTests.test_output_inside_mother_is_rejected) ... ok\ntest_trusted_regression_survives_missing_candidate_tests (test_scaffold.CandidatePackageTests.test_trusted_regression_survives_missing_candidate_tests) ... ok\ntest_cheapest_platform_and_confirmation_use_same_price (test_scaffold.PriceConsistencyTests.test_cheapest_platform_and_confirmation_use_same_price) ... ok\ntest_current_listings_update_previous_comparison (test_scaffold.PriceConsistencyTests.test_current_listings_update_previous_comparison) ... ok\ntest_explicit_platform_does_not_report_cheapest_price (test_scaffold.PriceConsistencyTests.test_explicit_platform_does_not_report_cheapest_price) ... ok\ntest_failed_action_does_not_record_a_rental (test_scaffold.PriceConsistencyTests.test_failed_action_does_not_record_a_rental) ... ok\ntest_missing_selected_price_is_not_another_platforms_price (test_scaffold.PriceConsistencyTests.test_missing_selected_price_is_not_another_platforms_price) ... ok\ntest_same_platform_aggregate_price_can_be_used (test_scaffold.PriceConsistencyTests.test_same_platform_aggregate_price_can_be_used) ... ok\ntest_baseline_failure_keeps_independent_scores (test_scoring.ScoringTests.test_baseline_failure_keeps_independent_scores) ... ok\ntest_baseline_mode_remains_a_strict_unscored_gate (test_scoring.ScoringTests.test_baseline_mode_remains_a_strict_unscored_gate) ... ok\ntest_baseline_parses_partial_successes_even_with_nonzero_exit (test_scoring.ScoringTests.test_baseline_parses_partial_successes_even_with_nonzero_exit) ... ok\ntest_dynamic_pass_ratio_truncates (test_scoring.ScoringTests.test_dynamic_pass_ratio_truncates) ... ok\ntest_dynamic_score_uses_trusted_counts_not_candidate_counts (test_scoring.ScoringTests.test_dynamic_score_uses_trusted_counts_not_candidate_counts) ... ok\ntest_full_automatic_score_is_not_a_final_pass (test_scoring.ScoringTests.test_full_automatic_score_is_not_a_final_pass) ... ok\ntest_import_failure_still_reports_other_scores (test_scoring.ScoringTests.test_import_failure_still_reports_other_scores) ... ok\ntest_invalid_candidate_path_returns_configuration_error (test_scoring.ScoringTests.test_invalid_candidate_path_returns_configuration_error) ... ok\ntest_missing_empty_or_invalid_test_report_has_no_credit (test_scoring.ScoringTests.test_missing_empty_or_invalid_test_report_has_no_credit) ... ok\ntest_nonzero_exit_invalidates_apparent_full_success (test_scoring.ScoringTests.test_nonzero_exit_invalidates_apparent_full_success) ... ok\ntest_one_failed_group_deducts_only_its_own_points (test_scoring.ScoringTests.test_one_failed_group_deducts_only_its_own_points) ... ok\ntest_shared_summary_default_output_is_unchanged (test_scoring.ScoringTests.test_shared_summary_default_output_is_unchanged) ... ok\ntest_starter_test_functions_count_is_not_added_test_count (test_scoring.ScoringTests.test_starter_test_functions_count_is_not_added_test_count) ... ok\ntest_subprocess_timeout_is_reported_not_raised (test_scoring.ScoringTests.test_subprocess_timeout_is_reported_not_raised) ... ok\ntest_test_count_thresholds_match_other_questions (test_scoring.ScoringTests.test_test_count_thresholds_match_other_questions) ... ok\ntest_weights_total_42 (test_scoring.ScoringTests.test_weights_total_42) ... ok\ntest_zero_automatic_score_still_requires_manual_assessment (test_scoring.ScoringTests.test_zero_automatic_score_still_requires_manual_assessment) ... ok\ntest_counts_success_not_skips_failures_or_expected_failures (test_scoring.TestRunnerTests.test_counts_success_not_skips_failures_or_expected_failures) ... ok\n\n----------------------------------------------------------------------\nRan 32 tests in 1.624s\n\nOK\n"
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\auto-judgement\\tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_documented_77_example (test_manual_score.ManualScoreTests.test_documented_77_example) ... ok\ntest_half_credit_and_zero (test_manual_score.ManualScoreTests.test_half_credit_and_zero) ... ok\ntest_invalid_automatic_score (test_manual_score.ManualScoreTests.test_invalid_automatic_score) ... ok\ntest_invalid_manual_ratings_and_evidence (test_manual_score.ManualScoreTests.test_invalid_manual_ratings_and_evidence) ... ok\ntest_unknown_ids_or_fields_rejected (test_manual_score.ManualScoreTests.test_unknown_ids_or_fields_rejected) ... ok\ntest_unobserved_does_not_become_zero (test_manual_score.ManualScoreTests.test_unobserved_does_not_become_zero) ... ok\ntest_weights_and_full_score (test_manual_score.ManualScoreTests.test_weights_and_full_score) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\rent-agent\\scripts\\prepare_candidate.py",
+        "--output",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-747b37f6eeb44caf99d5b70d61d35d1e"
+      ],
+      "exit_code": 0,
+      "stdout": "[开始] 生成租房 Agent 候选包...\n[通过] 候选包公开基线\n[通过] 隐藏评分基线\n[成功] 候选包已生成：D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-747b37f6eeb44caf99d5b70d61d35d1e\n[提示] 只把该目录交给候选人；不要提供 auto-judgement。\n",
+      "stderr": ""
+    }
+  ],
+  "reference_hashes_before": {
+    "agent/parser.py": "a59f235f290c75f42f16d67cd40d6c4ecf8a070cc5f16bbd4c36d0edee3cc070",
+    "tests/test_model_contract.py": "2f7a3622263ac0dab3b7c1a246180901625ffd9b170bc12f915bf1e7219f47f8"
+  },
+  "candidate": "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-747b37f6eeb44caf99d5b70d61d35d1e",
+  "package_files": [
+    "agent\\__init__.py",
+    "agent\\composer.py",
+    "agent\\config.py",
+    "agent\\houses.py",
+    "agent\\main.py",
+    "agent\\normalizer.py",
+    "agent\\parser.py",
+    "agent\\pipeline.py",
+    "agent\\session.py",
+    "config\\config.json",
+    "config\\slots.json",
+    "config\\system_prompt.txt",
+    "scripts\\run_mock_conversation.py",
+    "scripts\\verify_level.py",
+    "tests\\__init__.py",
+    "tests\\e2e_scenario.py",
+    "tests\\fakes.py",
+    "tests\\mock_services.py",
+    "tests\\test_baseline.py",
+    "tests\\test_end_to_end.py",
+    "技术约定.md",
+    "进阶扩展.md",
+    "项目结构.md",
+    "题目说明.md"
+  ],
+  "result": "FAIL",
+  "error": "Get-Acl : The 'Get-Acl' command was found in the module 'Microsoft.PowerShell.Security', but the module could not be lo\naded. For more information, run 'Import-Module Microsoft.PowerShell.Security'.\nAt line:1 char:1\n+ Get-Acl -LiteralPath 'D:\\code\\ai_interview\\ai-coding-Interview\\.qa-re ...\n+ ~~~~~~~\n    + CategoryInfo          : ObjectNotFound: (Get-Acl:String) [], CommandNotFoundException\n    + FullyQualifiedErrorId : CouldNotAutoloadMatchingModule\n \n",
+  "temporary_candidate_removed": true,
+  "finished_utc": "2026-09-06T04:21:11.719759+00:00"
+}

@@ -61,7 +61,8 @@ def print_static_results(results, static_score, static_max):
 
 
 def print_summary(static_score, dynamic_score,
-                  static_max, dynamic_max=5, auto_max=42):
+                  static_max, dynamic_max=5, auto_max=42, *,
+                  static_label="静态分析"):
     """打印建议评分汇总。"""
     total_score = static_score + dynamic_score
     total_max = static_max + dynamic_max
@@ -70,7 +71,7 @@ def print_summary(static_score, dynamic_score,
     print("=" * 60)
     print("建议评分汇总")
     print("=" * 60)
-    print(f"  静态分析: {static_score}/{static_max}")
+    print(f"  {static_label}: {static_score}/{static_max}")
     print(f"  动态验收: {dynamic_score}/{dynamic_max}")
     print(f"  自动评分: {total_score}/{total_max}")
     print()

@@ -1,0 +1,169 @@
+{
+  "started_utc": "2026-09-06T04:21:40.519144+00:00",
+  "commands": [
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\rent-agent\\auto-judgement\\tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_array_extraction_mutant_is_rejected (test_hardening.HiddenCoverageTests.test_array_extraction_mutant_is_rejected) ... ok\ntest_hardcoded_config_mutant_is_rejected (test_hardening.HiddenCoverageTests.test_hardcoded_config_mutant_is_rejected) ... ok\ntest_no_cropping_mutant_is_rejected (test_hardening.HiddenCoverageTests.test_no_cropping_mutant_is_rejected) ... ok\ntest_reference_passes_all_fourteen_expanded_groups (test_hardening.HiddenCoverageTests.test_reference_passes_all_fourteen_expanded_groups) ... ok\ntest_copy_failure_removes_only_new_output (test_scaffold.CandidatePackageTests.test_copy_failure_removes_only_new_output) ... ok\ntest_existing_output_is_never_overwritten (test_scaffold.CandidatePackageTests.test_existing_output_is_never_overwritten) ... ok\ntest_output_inside_mother_is_rejected (test_scaffold.CandidatePackageTests.test_output_inside_mother_is_rejected) ... ok\ntest_trusted_regression_survives_missing_candidate_tests (test_scaffold.CandidatePackageTests.test_trusted_regression_survives_missing_candidate_tests) ... ok\ntest_cheapest_platform_and_confirmation_use_same_price (test_scaffold.PriceConsistencyTests.test_cheapest_platform_and_confirmation_use_same_price) ... ok\ntest_current_listings_update_previous_comparison (test_scaffold.PriceConsistencyTests.test_current_listings_update_previous_comparison) ... ok\ntest_explicit_platform_does_not_report_cheapest_price (test_scaffold.PriceConsistencyTests.test_explicit_platform_does_not_report_cheapest_price) ... ok\ntest_failed_action_does_not_record_a_rental (test_scaffold.PriceConsistencyTests.test_failed_action_does_not_record_a_rental) ... ok\ntest_missing_selected_price_is_not_another_platforms_price (test_scaffold.PriceConsistencyTests.test_missing_selected_price_is_not_another_platforms_price) ... ok\ntest_same_platform_aggregate_price_can_be_used (test_scaffold.PriceConsistencyTests.test_same_platform_aggregate_price_can_be_used) ... ok\ntest_baseline_failure_keeps_independent_scores (test_scoring.ScoringTests.test_baseline_failure_keeps_independent_scores) ... ok\ntest_baseline_mode_remains_a_strict_unscored_gate (test_scoring.ScoringTests.test_baseline_mode_remains_a_strict_unscored_gate) ... ok\ntest_baseline_parses_partial_successes_even_with_nonzero_exit (test_scoring.ScoringTests.test_baseline_parses_partial_successes_even_with_nonzero_exit) ... ok\ntest_dynamic_pass_ratio_truncates (test_scoring.ScoringTests.test_dynamic_pass_ratio_truncates) ... ok\ntest_dynamic_score_uses_trusted_counts_not_candidate_counts (test_scoring.ScoringTests.test_dynamic_score_uses_trusted_counts_not_candidate_counts) ... ok\ntest_full_automatic_score_is_not_a_final_pass (test_scoring.ScoringTests.test_full_automatic_score_is_not_a_final_pass) ... ok\ntest_import_failure_still_reports_other_scores (test_scoring.ScoringTests.test_import_failure_still_reports_other_scores) ... ok\ntest_invalid_candidate_path_returns_configuration_error (test_scoring.ScoringTests.test_invalid_candidate_path_returns_configuration_error) ... ok\ntest_missing_empty_or_invalid_test_report_has_no_credit (test_scoring.ScoringTests.test_missing_empty_or_invalid_test_report_has_no_credit) ... ok\ntest_nonzero_exit_invalidates_apparent_full_success (test_scoring.ScoringTests.test_nonzero_exit_invalidates_apparent_full_success) ... ok\ntest_one_failed_group_deducts_only_its_own_points (test_scoring.ScoringTests.test_one_failed_group_deducts_only_its_own_points) ... ok\ntest_shared_summary_default_output_is_unchanged (test_scoring.ScoringTests.test_shared_summary_default_output_is_unchanged) ... ok\ntest_starter_test_functions_count_is_not_added_test_count (test_scoring.ScoringTests.test_starter_test_functions_count_is_not_added_test_count) ... ok\ntest_subprocess_timeout_is_reported_not_raised (test_scoring.ScoringTests.test_subprocess_timeout_is_reported_not_raised) ... ok\ntest_test_count_thresholds_match_other_questions (test_scoring.ScoringTests.test_test_count_thresholds_match_other_questions) ... ok\ntest_weights_total_42 (test_scoring.ScoringTests.test_weights_total_42) ... ok\ntest_zero_automatic_score_still_requires_manual_assessment (test_scoring.ScoringTests.test_zero_automatic_score_still_requires_manual_assessment) ... ok\ntest_counts_success_not_skips_failures_or_expected_failures (test_scoring.TestRunnerTests.test_counts_success_not_skips_failures_or_expected_failures) ... ok\n\n----------------------------------------------------------------------\nRan 32 tests in 1.110s\n\nOK\n"
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\auto-judgement\\tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_documented_77_example (test_manual_score.ManualScoreTests.test_documented_77_example) ... ok\ntest_half_credit_and_zero (test_manual_score.ManualScoreTests.test_half_credit_and_zero) ... ok\ntest_invalid_automatic_score (test_manual_score.ManualScoreTests.test_invalid_automatic_score) ... ok\ntest_invalid_manual_ratings_and_evidence (test_manual_score.ManualScoreTests.test_invalid_manual_ratings_and_evidence) ... ok\ntest_unknown_ids_or_fields_rejected (test_manual_score.ManualScoreTests.test_unknown_ids_or_fields_rejected) ... ok\ntest_unobserved_does_not_become_zero (test_manual_score.ManualScoreTests.test_unobserved_does_not_become_zero) ... ok\ntest_weights_and_full_score (test_manual_score.ManualScoreTests.test_weights_and_full_score) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.001s\n\nOK\n"
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\rent-agent\\scripts\\prepare_candidate.py",
+        "--output",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef"
+      ],
+      "exit_code": 0,
+      "stdout": "[开始] 生成租房 Agent 候选包...\n[通过] 候选包公开基线\n[通过] 隐藏评分基线\n[成功] 候选包已生成：D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef\n[提示] 只把该目录交给候选人；不要提供 auto-judgement。\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef\\scripts\\verify_level.py",
+        "--level",
+        "task"
+      ],
+      "exit_code": 1,
+      "stdout": "[通过] 源码编译\n[通过] 公开基线测试\n",
+      "stderr": "[失败] schema 非法后应只重试一次，并接受第二次合法结果\n"
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\rent-agent\\scripts\\score_candidate.py",
+        "--candidate-root",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef"
+      ],
+      "exit_code": 0,
+      "stdout": "Baseline\n  PASS source compiles\n  PASS candidate-visible tests (5/5)\n  PASS interviewer-held regression (5/5)\n专项检查\n  FAIL canonical defaults                  0/3  accepted delta must contain only the seven canonical fields\n  FAIL unknown top-level rejection         0/2  unknown top-level field must trigger one retry\n  FAIL container type validation           0/3  invalid field type was accepted: {}\n  FAIL dynamic slot whitelist              0/3  unknown slot must invalidate the whole delta: {'intent': 'query', 'set': {'sql': 'drop table houses'}}\n  FAIL clear de-duplication                0/2  clear entries must be de-duplicated while preserving order\n  FAIL sort contract                       0/3  invalid sort was accepted: {'by': [], 'order': 'asc'}\n  PASS valid action references             2/2\n  FAIL invalid action rejection            0/3  invalid action was accepted: {}\n  PASS optional non-action payload         1/1\n  FAIL invalid JSON fallback               0/3  wrong invalid JSON reason\n  FAIL invalid schema fallback             0/3  invalid schema should retry only once\n  FAIL model unavailable fast fallback     0/3  wrong unavailable reason\n  FAIL final failure reason                0/1  fallback reason must reflect the final unusable response\n  FAIL token budget regression             0/2  budget retry followed by failure must not call a third time\n  PART candidate test count                1/3  found=5 (>=8: 3; >=4: 1)\n动态验收: 5/5 个面试官端回归测试通过\n\n============================================================\n建议评分汇总\n============================================================\n  专项检查: 4/37\n  动态验收: 5/5\n  自动评分: 9/42\n\n  自动评分建议: 9/42 分\n  （此分数对应总评分中约 42 分的可自动化部分）\n\n  剩余 58 分需面试官人工评定\n  人工维度: 需求拆解、AI 使用过程、调试过程、沟通表达、代码讲解\n\n最终分 = 自动评分建议 + 人工评分（满分 100）；按通用分层标准判定。\n本命令成功退出仅表示评分完成，不代表候选人通过。\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef\\scripts\\verify_level.py",
+        "--level",
+        "task"
+      ],
+      "exit_code": 0,
+      "stdout": "[通过] 源码编译\n[通过] 公开基线测试\n[通过] schema 非法后重试\n[通过] schema 非法降级元数据\n[通过] 模型不可达快速降级\n[完成] task 公开验证通过。\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\rent-agent\\scripts\\score_candidate.py",
+        "--candidate-root",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef"
+      ],
+      "exit_code": 0,
+      "stdout": "Baseline\n  PASS source compiles\n  PASS candidate-visible tests (23/23)\n  PASS interviewer-held regression (5/5)\n专项检查\n  PASS canonical defaults                  3/3\n  PASS unknown top-level rejection         2/2\n  PASS container type validation           3/3\n  PASS dynamic slot whitelist              3/3\n  PASS clear de-duplication                2/2\n  PASS sort contract                       3/3\n  PASS valid action references             2/2\n  PASS invalid action rejection            3/3\n  PASS optional non-action payload         1/1\n  PASS invalid JSON fallback               3/3\n  PASS invalid schema fallback             3/3\n  PASS model unavailable fast fallback     3/3\n  PASS final failure reason                1/1\n  PASS token budget regression             2/2\n  PASS candidate test count                3/3  found=23 (>=8: 3; >=4: 1)\n动态验收: 5/5 个面试官端回归测试通过\n\n============================================================\n建议评分汇总\n============================================================\n  专项检查: 37/37\n  动态验收: 5/5\n  自动评分: 42/42\n\n  自动评分建议: 42/42 分\n  （此分数对应总评分中约 42 分的可自动化部分）\n\n  剩余 58 分需面试官人工评定\n  人工维度: 需求拆解、AI 使用过程、调试过程、沟通表达、代码讲解\n\n最终分 = 自动评分建议 + 人工评分（满分 100）；按通用分层标准判定。\n本命令成功退出仅表示评分完成，不代表候选人通过。\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "C:\\Users\\fanta\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe",
+        "-X",
+        "utf8",
+        "-B",
+        "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef\\scripts\\run_mock_conversation.py"
+      ],
+      "exit_code": 0,
+      "stdout": "\n--- 第 1 轮 ---\n用户：帮我找海淀两居，预算9000以内，离地铁800米内，按租金从低到高。\nAgent：筛选条件：district=海淀; bedrooms=2; max_price=9000; max_subway_dist=800\n排序：price asc（按租金从低到高）\n共命中2套（已聚合全部平台，同一房源保留最低价），为您推荐前2套：\n1. HF_101｜清河家园(海淀)｜7600元/月｜2居｜68㎡｜距地铁500米｜精装｜有电梯｜民水民电\n2. HF_102｜西二旗铭科苑(海淀)｜8200元/月｜2居｜72㎡｜距地铁300米｜简装｜有电梯｜民水民电\n房源：HF_101, HF_102\n\n--- 第 2 轮 ---\n用户：把这两套的不同平台价格比一比。\nAgent：筛选条件：district=海淀; bedrooms=2; max_price=9000; max_subway_dist=800\n排序：price asc（按租金从低到高）\n多平台价格对比：\nHF_101：链家7500元/月｜安居客7600元/月｜58同城7700元/月｜最低链家7500元/月\nHF_102：链家8300元/月｜安居客8200元/月｜58同城8400元/月｜最低安居客8200元/月\n房源：HF_101, HF_102\n\n--- 第 3 轮 ---\n用户：那就用最便宜的平台租第一套。\nAgent：好的，已为您在链家锁定房源 HF_101（清河家园，7500元/月，距地铁500米）。\n房源：HF_101\n\n[完成] 三轮端到端对话成功\nLLM 调用：3 次（全部由本地 mock HTTP 服务响应）\n房源调用：init, query, listing:HF_101, listing:HF_102, listing:HF_101\n最终动作：rent HF_101\n",
+      "stderr": ""
+    }
+  ],
+  "reference_hashes_before": {
+    "agent/parser.py": "a59f235f290c75f42f16d67cd40d6c4ecf8a070cc5f16bbd4c36d0edee3cc070",
+    "tests/test_model_contract.py": "2f7a3622263ac0dab3b7c1a246180901625ffd9b170bc12f915bf1e7219f47f8"
+  },
+  "candidate": "D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef",
+  "package_files": [
+    "agent\\__init__.py",
+    "agent\\composer.py",
+    "agent\\config.py",
+    "agent\\houses.py",
+    "agent\\main.py",
+    "agent\\normalizer.py",
+    "agent\\parser.py",
+    "agent\\pipeline.py",
+    "agent\\session.py",
+    "config\\config.json",
+    "config\\slots.json",
+    "config\\system_prompt.txt",
+    "scripts\\run_mock_conversation.py",
+    "scripts\\verify_level.py",
+    "tests\\__init__.py",
+    "tests\\e2e_scenario.py",
+    "tests\\fakes.py",
+    "tests\\mock_services.py",
+    "tests\\test_baseline.py",
+    "tests\\test_end_to_end.py",
+    "技术约定.md",
+    "进阶扩展.md",
+    "项目结构.md",
+    "题目说明.md"
+  ],
+  "windows_acl": [
+    {
+      "Path": "Microsoft.PowerShell.Core\\FileSystem::D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef",
+      "AreAccessRulesProtected": false
+    },
+    {
+      "Path": "Microsoft.PowerShell.Core\\FileSystem::D:\\code\\ai_interview\\ai-coding-Interview\\.qa-rent-5d995976f45e4c838c43803699fbf4ef\\agent\\parser.py",
+      "AreAccessRulesProtected": false
+    }
+  ],
+  "reference_hashes_after": {
+    "agent/parser.py": "a59f235f290c75f42f16d67cd40d6c4ecf8a070cc5f16bbd4c36d0edee3cc070",
+    "tests/test_model_contract.py": "2f7a3622263ac0dab3b7c1a246180901625ffd9b170bc12f915bf1e7219f47f8"
+  },
+  "result": "PASS",
+  "temporary_candidate_removed": true,
+  "finished_utc": "2026-09-06T04:21:53.676861+00:00"
+}

@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Frozen simulation evidence must retain its original bytes and SHA-256 hashes.
+mock-interviews/rent-agent/run-49/** -text whitespace=cr-at-eol,-blank-at-eof

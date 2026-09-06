@@ -105,9 +105,10 @@ class Composer(object):
         return head + "\n没有更多了，以上共%d套就是全部符合条件的结果。" % total, ids
     # ---------- 动作轮 ----------
     def rent_reply(self, item, platform):
-        return "好的，已为您在%s锁定房源 %s（%s，%s元/月，距地铁%s米）。" % (
+        rent = "租金待确认" if item.get("price") is None else "%s元/月" % _fmt(item["price"])
+        return "好的，已为您在%s锁定房源 %s（%s，%s，距地铁%s米）。" % (
             platform, item.get("id"), item.get("community") or "未知小区",
-            _fmt(item.get("price")), _fmt(item.get("subway_distance")))
+            rent, _fmt(item.get("subway_distance")))
     def terminate_reply(self, item):
         return "好的，已为您办理退租 %s。" % item.get("id")
     def offline_reply(self, item):

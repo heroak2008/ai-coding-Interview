@@ -11,7 +11,7 @@ from agent.normalizer import compact_item
 log = logging.getLogger("agent")
 SORT_API = {"subway_distance": "subway", "price": "price", "area": "area"}
 # 内网房源 API 必须直连：系统注册表代理（华为内网 proxy）会把每次请求拖到恒定 5 秒，
-# 且链路不稳时间歇秒回空数据（total 正常但 items 空），是打榜大面积 0 命中的元凶
+# 且链路不稳时间歇秒回空数据（total 正常但 items 空），会造成查询大面积 0 命中
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 class HouseClient(object):
     def __init__(self, cfg):

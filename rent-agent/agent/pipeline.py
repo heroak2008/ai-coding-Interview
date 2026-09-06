@@ -282,7 +282,15 @@ class Pipeline(object):
                 item = dict(full) if full else {"id": rid}
         if not item or not item.get("id"):
             return self.composer.no_target_reply(), [], False
-        platform = self._pick_platform(action, item)
+        # 租房时使用同一份挂牌报价选择平台和生成确认，不能回显另一平台的聚合价。
+        rental_prices = None
+        if intent == "rent":
+            rental_prices = dict(item.get("prices") or {})
+            for listing in self.client.listing(item["id"]) or []:
+                listing_platform = listing.get("listing_platform") or listing.get("platform")
+                if listing_platform and listing.get("price") is not None:
+                    rental_prices[listing_platform] = listing["price"]
+        platform = self._pick_platform(action, item, rental_prices)
         rented_map = st.setdefault("rented_map", {})
         if intent == "terminate" and item["id"] in rented_map:
             platform = rented_map[item["id"]]  # 退租须用租入时的平台
@@ -298,7 +306,10 @@ class Pipeline(object):
         if intent == "rent":
             st.setdefault("rented", []).append(item["id"])
             rented_map[item["id"]] = platform
-            message = self.composer.rent_reply(item, platform)
+            quote = rental_prices.get(platform)
+            if quote is None and item.get("platform") == platform:
+                quote = item.get("price")
+            message = self.composer.rent_reply(dict(item, price=quote), platform)
         elif intent == "terminate":
             if item["id"] in (st.get("rented") or []):
                 st["rented"] = [r for r in st["rented"] if r != item["id"]]
@@ -307,10 +318,11 @@ class Pipeline(object):
         else:
             message = self.composer.offline_reply(item)
         return message, [item["id"]], False
-    def _pick_platform(self, action, item):
+    def _pick_platform(self, action, item, rental_prices=None):
         if action.get("platform") == "__cheapest__":
-            prices = {p: v for p, v in (item.get("prices") or {}).items() if v is not None}
-            if not prices and item.get("id"):
+            source = rental_prices if rental_prices is not None else (item.get("prices") or {})
+            prices = {p: v for p, v in source.items() if v is not None}
+            if not prices and rental_prices is None and item.get("id"):
                 for l in self.client.listing(item["id"]) or []:
                     plat = l.get("listing_platform") or l.get("platform")
                     if plat and l.get("price") is not None:

@@ -91,7 +91,7 @@
 │   ├── python/                  # Python CLI 预初始化项目
 │   └── nodejs/                  # Node.js CLI 预初始化项目
 │
-└── url-shortener-api/           # 考题 8：URL 短链 REST API
+├── url-shortener-api/           # 考题 8：URL 短链 REST API
     ├── 题目说明.md
     ├── 进阶扩展.md
     ├── auto-judgement/
@@ -101,7 +101,7 @@
     │   └── nodejs/
     ├── python/                  # FastAPI 预初始化项目
     └── nodejs/                  # Express 预初始化项目
-└── http-latency-monitor/        # 考题 6：HTTP 消息时延统计 CLI
+├── http-latency-monitor/        # 考题 9：HTTP 消息时延统计 CLI
     ├── 题目说明.md
     ├── 面试官指南.md             # 本题面试前、面试中、面试后唯一完整流程
     ├── change-requests/         # L1/L2/L3 按难度分级的需求变更单
@@ -109,6 +109,15 @@
     ├── auto-judgement/          # 黑盒行为评分器
     ├── scripts/                 # 面试前 prepare、面试后 score 及内部模板
     └── python/                  # 完整可运行的 Python 基线
+└── rent-agent/                  # 考题 10：租房 Agent 的 LLM 输出契约防线
+    ├── 题目说明.md
+    ├── 技术约定.md               # 内部 JSON 协议，与功能题面分离
+    ├── 面试官指南.md
+    ├── auto-judgement/          # 纯离线隐藏评分，LLM 使用 mock
+    ├── scripts/                 # 候选包生成与评分入口
+    ├── tests/                   # 候选人可见的 mock 与基线测试
+    ├── agent/                   # 租房 Agent 现有代码
+    └── config/                  # 槽位和 Prompt 配置
 ```
 
 ## 考题总览
@@ -124,8 +133,11 @@
 | Todo CLI | `todo-cli/` | CLI 工具 | 中等 | 30–45 min |
 | URL Shortener API | `url-shortener-api/` | REST API | 中等 | 30–45 min |
 | HTTP Latency Monitor | `http-latency-monitor/` | CLI 逐级闯关 | L1 必做 → L2/L3 拔高 | 标准 30 min |
+| Rent Agent LLM Contract | `rent-agent/` | Agent 可靠性改造 | 中等偏上 | 25–30 min |
 
 HTTP Latency Monitor 的面试官操作统一见 [`http-latency-monitor/面试官指南.md`](http-latency-monitor/面试官指南.md)，不要直接把题库母版交给候选人。
+
+Rent Agent 的模型和房源接口不作为面试环境依赖；公开/隐藏验证均使用 mock。操作流程见 [`rent-agent/面试官指南.md`](rent-agent/面试官指南.md)。
 
 ## 公共 vs 考题专属
 

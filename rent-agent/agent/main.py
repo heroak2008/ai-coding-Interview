@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""HTTP 服务入口：POST /api/v1/chat（判题器协议）+ GET /health。仅标准库。"""
+"""HTTP 服务入口：POST /api/v1/chat + GET /health。仅标准库。"""
 import json
 import logging
 import os
