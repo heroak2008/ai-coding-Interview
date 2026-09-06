@@ -1,0 +1,274 @@
+{
+  "rootHash": "ac03147cdeb49e5353c341515701b922c74d167fb360f6c64fea17ef5198b4a6",
+  "timestamp": 1785931837492,
+  "fileCount": 15,
+  "files": [
+    {
+      "path": "tests\\python\\acceptance_test.py",
+      "hash": "d85a5ba1b631766b18c863f15f079965b1794689be26eaac7ae1136ae299a81d",
+      "size": 3834,
+      "modified": 1785566726245.433
+    },
+    {
+      "path": "tests\\go\\acceptance_test.go",
+      "hash": "270e304fbef5e34fc6f4d7b337c18b0c2ca3ead24d6d9292bbf75d5a6424113c",
+      "size": 2928,
+      "modified": 1785566726242.4055
+    },
+    {
+      "path": "python\\main.py",
+      "hash": "3818e761cf644110da517e8dbf4546876a275f7ae214c85f43c3be545b453ff7",
+      "size": 1229,
+      "modified": 1785566726212.0352
+    },
+    {
+      "path": "python\\sv\\__init__.py",
+      "hash": "f79363e1a48286b52e7bf3683f6ba7a706825bd9f47bb88ec1bc88189159563d",
+      "size": 281,
+      "modified": 1785566726213.5469
+    },
+    {
+      "path": "python\\sv\\storage\\validator_engine.py",
+      "hash": "38aecb6a673737ea1d1db00fc70a8cb733f3717d5ae908181dc0df010dd644d6",
+      "size": 4464,
+      "modified": 1785566726225.6528
+    },
+    {
+      "path": "python\\sv\\storage\\_internal.py",
+      "hash": "dacfc9442695d4321333ed1b09e2a73c5093d9f2622fd0a94567d926b0865e76",
+      "size": 1828,
+      "modified": 1785566726227.1692
+    },
+    {
+      "path": "python\\sv\\storage\\__init__.py",
+      "hash": "766426588147f4408fc6282ff4911e61b4c9f573d574e53db3cb22d3e248e61f",
+      "size": 58,
+      "modified": 1785566726228.6863
+    },
+    {
+      "path": "python\\sv\\models\\schema.py",
+      "hash": "bf7b2a2ff89ee30828e3132e23d470b8b5b90b99e8b9d440e7821ed10aad09ad",
+      "size": 4610,
+      "modified": 1785577301722.625
+    },
+    {
+      "path": "python\\sv\\models\\validators.py",
+      "hash": "07eea40110879f32a27afb111ba8fca37717a32ae55fc3563ddac418e9bbf098",
+      "size": 4360,
+      "modified": 1785577313313.042
+    },
+    {
+      "path": "python\\sv\\models\\__init__.py",
+      "hash": "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8",
+      "size": 0,
+      "modified": 1785566726218.078
+    },
+    {
+      "path": "go\\main.go",
+      "hash": "c9de16c3f80c8c7ac132312a8caf2e464d58bfae1bce8a33eadadc57239e5dd7",
+      "size": 1981,
+      "modified": 1785566726199.906
+    },
+    {
+      "path": "go\\validators\\validators.go",
+      "hash": "3e9ff0233d5739b606b96ab487ab8b3328a47f15c74fb7c5ca1926e50e815ef4",
+      "size": 3990,
+      "modified": 1785577439083.0857
+    },
+    {
+      "path": "go\\models\\schema.go",
+      "hash": "5b7470a6170b34a3903f0f65e976165c7d7e55cc1e8a9c504a83c71ae66152bb",
+      "size": 1102,
+      "modified": 1785577077713.3816
+    },
+    {
+      "path": "go\\engine\\engine.go",
+      "hash": "a9f51bc3a4941c8303f764fc4b124452c588ba5865d6d30b7d8b343c63221d87",
+      "size": 4151,
+      "modified": 1785577100341.119
+    },
+    {
+      "path": "auto-judgement\\auto_score.py",
+      "hash": "ae6af7c4f06b9831bfbb3de7e26791096e8f342eff571b17f03e8b5c4281f1d4",
+      "size": 38387,
+      "modified": 1785569297974.3416
+    }
+  ],
+  "tree": {
+    "hash": "ac03147cdeb49e5353c341515701b922c74d167fb360f6c64fea17ef5198b4a6",
+    "left": {
+      "hash": "ca73a5bcff9aec14bf8d6c82007499363e6b52855ac21c4c85946244246c735a",
+      "left": {
+        "hash": "ddb12d0add87be14875a1208f3df2034a441c3ad4907fdfbf35471021069f853",
+        "left": {
+          "hash": "49da7c993009ae96bc6ee0d7364d97cc75e01143865d28c0bd50fdf604d5e8c9",
+          "left": {
+            "hash": "ae6af7c4f06b9831bfbb3de7e26791096e8f342eff571b17f03e8b5c4281f1d4",
+            "file": {
+              "path": "auto-judgement\\auto_score.py",
+              "hash": "ae6af7c4f06b9831bfbb3de7e26791096e8f342eff571b17f03e8b5c4281f1d4",
+              "size": 38387,
+              "modified": 1785569297974.3416
+            }
+          },
+          "right": {
+            "hash": "a9f51bc3a4941c8303f764fc4b124452c588ba5865d6d30b7d8b343c63221d87",
+            "file": {
+              "path": "go\\engine\\engine.go",
+              "hash": "a9f51bc3a4941c8303f764fc4b124452c588ba5865d6d30b7d8b343c63221d87",
+              "size": 4151,
+              "modified": 1785577100341.119
+            }
+          }
+        },
+        "right": {
+          "hash": "a922bd33b12460c3dec5ef2c8ee142bacd3cc31bd5e2012fca7e9d6dac417ab7",
+          "left": {
+            "hash": "c9de16c3f80c8c7ac132312a8caf2e464d58bfae1bce8a33eadadc57239e5dd7",
+            "file": {
+              "path": "go\\main.go",
+              "hash": "c9de16c3f80c8c7ac132312a8caf2e464d58bfae1bce8a33eadadc57239e5dd7",
+              "size": 1981,
+              "modified": 1785566726199.906
+            }
+          },
+          "right": {
+            "hash": "5b7470a6170b34a3903f0f65e976165c7d7e55cc1e8a9c504a83c71ae66152bb",
+            "file": {
+              "path": "go\\models\\schema.go",
+              "hash": "5b7470a6170b34a3903f0f65e976165c7d7e55cc1e8a9c504a83c71ae66152bb",
+              "size": 1102,
+              "modified": 1785577077713.3816
+            }
+          }
+        }
+      },
+      "right": {
+        "hash": "b4a674a42b72e310237ab57e8a582d2479078d9bd857fa49691d8de08040a5e3",
+        "left": {
+          "hash": "1656635acbe7cff8cf86cd49969842122700e6d63cc2b448545489cd0cc45dfb",
+          "left": {
+            "hash": "3e9ff0233d5739b606b96ab487ab8b3328a47f15c74fb7c5ca1926e50e815ef4",
+            "file": {
+              "path": "go\\validators\\validators.go",
+              "hash": "3e9ff0233d5739b606b96ab487ab8b3328a47f15c74fb7c5ca1926e50e815ef4",
+              "size": 3990,
+              "modified": 1785577439083.0857
+            }
+          },
+          "right": {
+            "hash": "3818e761cf644110da517e8dbf4546876a275f7ae214c85f43c3be545b453ff7",
+            "file": {
+              "path": "python\\main.py",
+              "hash": "3818e761cf644110da517e8dbf4546876a275f7ae214c85f43c3be545b453ff7",
+              "size": 1229,
+              "modified": 1785566726212.0352
+            }
+          }
+        },
+        "right": {
+          "hash": "8f13523c601c50534f07ee214480b712e951f7d2542fca6b0ebad66ec8efff70",
+          "left": {
+            "hash": "f79363e1a48286b52e7bf3683f6ba7a706825bd9f47bb88ec1bc88189159563d",
+            "file": {
+              "path": "python\\sv\\__init__.py",
+              "hash": "f79363e1a48286b52e7bf3683f6ba7a706825bd9f47bb88ec1bc88189159563d",
+              "size": 281,
+              "modified": 1785566726213.5469
+            }
+          },
+          "right": {
+            "hash": "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8",
+            "file": {
+              "path": "python\\sv\\models\\__init__.py",
+              "hash": "0e5751c026e543b2e8ab2eb06099daa1d1e5df47778f7787faab45cdf12fe3a8",
+              "size": 0,
+              "modified": 1785566726218.078
+            }
+          }
+        }
+      }
+    },
+    "right": {
+      "hash": "54d1d2b14a364452a2bedd9ffb2fd8e925d646752dd2ec74b29a2fb63dc2578a",
+      "left": {
+        "hash": "f26df1a63ebf1ee36dad56004381c52d665ca740de4742501b8bda25e467fe82",
+        "left": {
+          "hash": "32ad0fc7d15a259c999541c0b6e8c13c046ef50f79a95d6fe5436d882c269b89",
+          "left": {
+            "hash": "bf7b2a2ff89ee30828e3132e23d470b8b5b90b99e8b9d440e7821ed10aad09ad",
+            "file": {
+              "path": "python\\sv\\models\\schema.py",
+              "hash": "bf7b2a2ff89ee30828e3132e23d470b8b5b90b99e8b9d440e7821ed10aad09ad",
+              "size": 4610,
+              "modified": 1785577301722.625
+            }
+          },
+          "right": {
+            "hash": "07eea40110879f32a27afb111ba8fca37717a32ae55fc3563ddac418e9bbf098",
+            "file": {
+              "path": "python\\sv\\models\\validators.py",
+              "hash": "07eea40110879f32a27afb111ba8fca37717a32ae55fc3563ddac418e9bbf098",
+              "size": 4360,
+              "modified": 1785577313313.042
+            }
+          }
+        },
+        "right": {
+          "hash": "45a83a4dba013acb02992b8a7871086cf630b2098776e4017354d9dc0072d116",
+          "left": {
+            "hash": "766426588147f4408fc6282ff4911e61b4c9f573d574e53db3cb22d3e248e61f",
+            "file": {
+              "path": "python\\sv\\storage\\__init__.py",
+              "hash": "766426588147f4408fc6282ff4911e61b4c9f573d574e53db3cb22d3e248e61f",
+              "size": 58,
+              "modified": 1785566726228.6863
+            }
+          },
+          "right": {
+            "hash": "dacfc9442695d4321333ed1b09e2a73c5093d9f2622fd0a94567d926b0865e76",
+            "file": {
+              "path": "python\\sv\\storage\\_internal.py",
+              "hash": "dacfc9442695d4321333ed1b09e2a73c5093d9f2622fd0a94567d926b0865e76",
+              "size": 1828,
+              "modified": 1785566726227.1692
+            }
+          }
+        }
+      },
+      "right": {
+        "hash": "3e68b7cd8e1500cbf6d609a5ee171384758b88a782d3aed8adb9c069ed426491",
+        "left": {
+          "hash": "890f7edc0010aad8086552d5247ac331a3801ed736aa06fcf7787fea68e47d90",
+          "left": {
+            "hash": "38aecb6a673737ea1d1db00fc70a8cb733f3717d5ae908181dc0df010dd644d6",
+            "file": {
+              "path": "python\\sv\\storage\\validator_engine.py",
+              "hash": "38aecb6a673737ea1d1db00fc70a8cb733f3717d5ae908181dc0df010dd644d6",
+              "size": 4464,
+              "modified": 1785566726225.6528
+            }
+          },
+          "right": {
+            "hash": "270e304fbef5e34fc6f4d7b337c18b0c2ca3ead24d6d9292bbf75d5a6424113c",
+            "file": {
+              "path": "tests\\go\\acceptance_test.go",
+              "hash": "270e304fbef5e34fc6f4d7b337c18b0c2ca3ead24d6d9292bbf75d5a6424113c",
+              "size": 2928,
+              "modified": 1785566726242.4055
+            }
+          }
+        },
+        "right": {
+          "hash": "d85a5ba1b631766b18c863f15f079965b1794689be26eaac7ae1136ae299a81d",
+          "file": {
+            "path": "tests\\python\\acceptance_test.py",
+            "hash": "d85a5ba1b631766b18c863f15f079965b1794689be26eaac7ae1136ae299a81d",
+            "size": 3834,
+            "modified": 1785566726245.433
+          }
+        }
+      }
+    }
+  }
+}
