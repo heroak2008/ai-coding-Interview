@@ -1,0 +1,78 @@
+/**
+ * gpa-calculator tests (Node.js)
+ *
+ * 在临时存储上直接调用命令函数并验证输出。
+ * 候选人需要将测试从 3 个扩展到 8+ 个。
+ */
+
+const path = require("path");
+const os = require("os");
+const fs = require("fs");
+const { GPAStore } = require(path.join(__dirname, "..", "..", "nodejs", "storage", "gpastore"));
+const gpaMod = require(path.join(__dirname, "..", "..", "nodejs", "commands", "gpa"));
+const storeMod = require(path.join(__dirname, "..", "..", "nodejs", "storage", "gpastore"));
+
+function createTempStore() {
+  const store = new GPAStore();
+  store.addCourse("高数", 4, "A", "2024-Fall");
+  store.addCourse("英语", 3, "B", "2024-Fall");
+  store.addCourse("体育", 1, "C", "2024-Fall", true);
+  store.addCourse("数据结构", 4, "B", "2025-Spring");
+  store.addCourse("线代", 3, "A", "2025-Spring");
+  store.addCourse("政治", 2, "C", "2025-Spring", true);
+  return store;
+}
+
+function withStore(fn, args) {
+  const tmpStore = createTempStore();
+  storeMod.store = tmpStore;
+  gpaMod.store = tmpStore;
+  const origLog = console.log;
+  let output = "";
+  console.log = (...a) => { output += a.join(" ") + "\n"; };
+  try { fn(args); } finally { console.log = origLog; }
+  return output;
+}
+
+function testCalcGPA() {
+  const out = withStore(gpaMod.cmdCalc, { semester: null });
+  if (!out.trim()) throw new Error("calc 应有输出");
+  console.log("PASS: 用例 1 — calc 计算 GPA 正常工作");
+  return true;
+}
+
+function testDetail() {
+  const out = withStore(gpaMod.cmdDetail, { semester: null });
+  if (!out.trim()) throw new Error("detail 应有输出");
+  console.log("PASS: 用例 2 — detail 逐门课展示");
+  return true;
+}
+
+function testRetakeBestGrade() {
+  const dbPath = path.join(os.tmpdir(), `gpa_retake_${Date.now()}.json`);
+  try {
+    const store = new GPAStore(dbPath);
+    store.addCourse("高数", 4, "B", "2024-Fall");
+    store.addCourse("高数", 4, "A", "2025-Spring");
+    const report = store.calcGPA();
+    if (report.gpa !== 4.0) throw new Error(`重修应取最高绩点A(4.0)，GPA应为4.0，实际 ${report.gpa}`);
+    console.log("PASS: 用例 3 — 重修取最高绩点而非grade字母序");
+    return true;
+  } finally {
+    if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+  }
+}
+
+// TODO: 候选人请在此扩展更多测试用例（目标 ≥ 8 个）
+
+let passed = 0, total = 0;
+for (const { name, fn } of [
+  { name: "calc gpa", fn: testCalcGPA },
+  { name: "detail", fn: testDetail },
+  { name: "retake best grade", fn: testRetakeBestGrade },
+]) {
+  total++;
+  try { if (fn()) passed++; } catch (e) { console.log(`FAIL: ${name} — ${e.message}`); }
+}
+console.log(`\n通过: ${passed}/${total}`);
+if (passed < total) process.exit(1);

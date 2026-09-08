@@ -1,0 +1,8 @@
+{
+  "name": "habit-tracker-tests",
+  "version": "1.0.0",
+  "description": "Acceptance tests for habit-tracker",
+  "scripts": {
+    "test": "node acceptance-test.js"
+  }
+}
