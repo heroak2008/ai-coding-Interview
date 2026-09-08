@@ -50,4 +50,22 @@ function cmdSearch(args) {
 }
 
 
-module.exports = { cmdAdd, cmdList, cmdDone, cmdRemove, cmdSearch };
+// ================================================================
+// F9: edit — 编辑待办标题
+// ================================================================
+function cmdEdit(args) {
+  // TODO: implement
+  console.log("TODO: implement edit command");
+}
+
+
+// ================================================================
+// F10: clear — 清空已完成待办
+// ================================================================
+function cmdClear(args) {
+  // TODO: implement
+  console.log("TODO: implement clear command");
+}
+
+
+module.exports = { cmdAdd, cmdList, cmdDone, cmdRemove, cmdSearch, cmdEdit, cmdClear };

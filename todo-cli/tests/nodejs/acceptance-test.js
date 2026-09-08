@@ -2,7 +2,7 @@
  * todo-cli tests (Node.js)
  *
  * 在临时数据文件上运行 CLI 命令并验证输出。
- * 候选人需要将测试从 4 个扩展到 8+ 个。
+ * 候选人需要将测试从 7 个扩展到 10+ 个。
  */
 
 const { execSync } = require("child_process");
@@ -148,7 +148,111 @@ function testRemoveMissingId() {
   }
 }
 
-// TODO: 候选人请在此扩展更多测试用例（目标 ≥ 8 个）
+// ============================================================
+// 用例 5: edit — 编辑待办标题（F9，含边界：编辑不存在的 id）
+// ============================================================
+function testEditTitle() {
+  const { tmpdir, file } = createTempFile([
+    { id: 1, title: "买牛奶", done: false, priority: "medium" },
+  ]);
+  try {
+    let result = runCLI(`edit 1 "买酸奶" --file "${file}"`);
+    if (result.exitCode !== 0) {
+      throw new Error(`edit 应返回 0，实际 ${result.exitCode}`);
+    }
+    if (!result.stdout.includes("Updated #1")) {
+      throw new Error("应输出 Updated #1 确认信息");
+    }
+    if (!result.stdout.includes("买牛奶") || !result.stdout.includes("买酸奶")) {
+      throw new Error("确认信息应包含旧标题和新标题");
+    }
+    result = runCLI(`list --file "${file}"`);
+    if (!result.stdout.includes("买酸奶")) {
+      throw new Error("list 应显示修改后的标题");
+    }
+    // 边界：编辑不存在的 id 应输出错误并以退出码 1 结束
+    result = runCLI(`edit 99 "不存在" --file "${file}"`);
+    if (result.exitCode !== 1) {
+      throw new Error(`edit 不存在的 id 应返回 1，实际 ${result.exitCode}`);
+    }
+    if (!result.stderr.includes("错误") && !result.stderr.toLowerCase().includes("not found")) {
+      throw new Error("应输出错误消息");
+    }
+    console.log("PASS: 用例 5 — 编辑待办标题（含不存在 id 边界）");
+    return true;
+  } finally {
+    cleanup(tmpdir);
+  }
+}
+
+// ============================================================
+// 用例 6: clear --force — 清空已完成待办（F10）
+// ============================================================
+function testClearCompleted() {
+  const { tmpdir, file } = createTempFile([
+    { id: 1, title: "买牛奶", done: true, priority: "medium" },
+    { id: 2, title: "写周报", done: false, priority: "high" },
+  ]);
+  try {
+    let result = runCLI(`clear --force --file "${file}"`);
+    if (result.exitCode !== 0) {
+      throw new Error(`clear 应返回 0，实际 ${result.exitCode}`);
+    }
+    if (!result.stdout.includes("Cleared 1 completed todo(s).")) {
+      throw new Error("应输出 Cleared 1 completed todo(s).");
+    }
+    result = runCLI(`list --file "${file}"`);
+    if (!result.stdout.includes("写周报")) {
+      throw new Error("未完成项应保留");
+    }
+    if (result.stdout.includes("买牛奶")) {
+      throw new Error("已完成项应被清除");
+    }
+    if (!result.stdout.includes("#2")) {
+      throw new Error("未完成项 id 应保持不变");
+    }
+    console.log("PASS: 用例 6 — 清空已完成待办（--force）");
+    return true;
+  } finally {
+    cleanup(tmpdir);
+  }
+}
+
+// ============================================================
+// 用例 7: id 永不复用 — remove 最大 id 后再 add 不复用已分配 id
+// ============================================================
+function testIdNeverReused() {
+  const { tmpdir, file } = createTempFile();
+  try {
+    for (const title of ["任务A", "任务B", "任务C"]) {
+      const r = runCLI(`add "${title}" --file "${file}"`);
+      if (r.exitCode !== 0) {
+        throw new Error(`add 应返回 0，实际 ${r.exitCode}`);
+      }
+    }
+    let result = runCLI(`remove 3 --file "${file}"`);
+    if (result.exitCode !== 0) {
+      throw new Error(`remove 应返回 0，实际 ${result.exitCode}`);
+    }
+    result = runCLI(`add "任务D" --file "${file}"`);
+    if (result.exitCode !== 0) {
+      throw new Error(`add 应返回 0，实际 ${result.exitCode}`);
+    }
+    const m = result.stdout.match(/#(\d+)/);
+    const actual = m ? m[1] : "?";
+    if (actual !== "4") {
+      throw new Error(
+        `id 一旦分配永不复用：预期 4 实际 ${actual}（若为预置实现缺陷，候选人应定位修复）`
+      );
+    }
+    console.log("PASS: 用例 7 — id 永不复用（remove 后再 add 不复用已分配 id）");
+    return true;
+  } finally {
+    cleanup(tmpdir);
+  }
+}
+
+// TODO: 候选人请在此扩展更多测试用例（目标 ≥ 10 个）
 
 
 function run() {
@@ -159,6 +263,9 @@ function run() {
     { name: "list empty", fn: testListEmpty },
     { name: "done marks item", fn: testDoneMarksItem },
     { name: "remove missing id", fn: testRemoveMissingId },
+    { name: "edit title", fn: testEditTitle },
+    { name: "clear completed", fn: testClearCompleted },
+    { name: "id never reused", fn: testIdNeverReused },
   ];
 
   for (const { name, fn } of tests) {

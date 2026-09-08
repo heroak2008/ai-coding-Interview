@@ -5,7 +5,10 @@
       "id": "task-manager-api",
       "path": "task-manager-api",
       "type": "rest-api",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "easy"
     },
@@ -13,15 +16,21 @@
       "id": "key-value-store",
       "path": "key-value-store",
       "type": "rest-api",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "url-shortener-api",
       "path": "url-shortener-api",
       "type": "rest-api",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "easy"
     },
@@ -29,7 +38,10 @@
       "id": "git-analyzer",
       "path": "git-analyzer",
       "type": "cli",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "easy"
     },
@@ -37,15 +49,21 @@
       "id": "csv-query",
       "path": "csv-query",
       "type": "cli",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "json-diff",
       "path": "json-diff",
       "type": "cli",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "easy"
     },
@@ -53,15 +71,21 @@
       "id": "todo-cli",
       "path": "todo-cli",
       "type": "cli",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
-      "difficulty": "starter"
+      "difficulty": "medium"
     },
     {
       "id": "log-analyzer",
       "path": "log-analyzer",
       "type": "cli",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "easy"
     },
@@ -69,7 +93,9 @@
       "id": "http-latency-monitor",
       "path": "http-latency-monitor",
       "type": "incremental-cli",
-      "languages": ["python"],
+      "languages": [
+        "python"
+      ],
       "scoring": "isolated-level-black-box",
       "difficulty": "hard"
     },
@@ -77,7 +103,10 @@
       "id": "incremental-parser",
       "path": "incremental-parser",
       "type": "parser-cli",
-      "languages": ["python", "go"],
+      "languages": [
+        "python",
+        "go"
+      ],
       "scoring": "static-and-hidden-acceptance",
       "difficulty": "hard"
     },
@@ -85,7 +114,10 @@
       "id": "schema-validator",
       "path": "schema-validator",
       "type": "sdk",
-      "languages": ["python", "go"],
+      "languages": [
+        "python",
+        "go"
+      ],
       "scoring": "static-and-hidden-acceptance",
       "difficulty": "hard"
     },
@@ -93,7 +125,10 @@
       "id": "communication-tool",
       "path": "Comm-Interview",
       "type": "communication",
-      "languages": ["c-comm-interview", "python-comm-interview"],
+      "languages": [
+        "c-comm-interview",
+        "python-comm-interview"
+      ],
       "scoring": "test-suite",
       "difficulty": "expert"
     },
@@ -101,7 +136,10 @@
       "id": "diff-tool",
       "path": "Diff-Interview",
       "type": "algorithm",
-      "languages": ["c-diff-interview", "python-diff-interview"],
+      "languages": [
+        "c-diff-interview",
+        "python-diff-interview"
+      ],
       "scoring": "test-suite",
       "difficulty": "expert"
     },
@@ -109,7 +147,9 @@
       "id": "rent-agent",
       "path": "rent-agent",
       "type": "agent",
-      "languages": ["python"],
+      "languages": [
+        "python"
+      ],
       "scoring": "offline-mock-scoring",
       "difficulty": "hard"
     },
@@ -117,7 +157,10 @@
       "id": "proc-monitor",
       "path": "proc-monitor",
       "type": "cli",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "medium"
     },
@@ -125,7 +168,10 @@
       "id": "cron-doctor",
       "path": "cron-doctor",
       "type": "cli",
-      "languages": ["python", "nodejs"],
+      "languages": [
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "medium"
     },
@@ -133,7 +179,11 @@
       "id": "gpa-calculator",
       "path": "gpa-calculator",
       "type": "cli",
-      "languages": ["java", "python", "nodejs"],
+      "languages": [
+        "java",
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "medium"
     },
@@ -141,7 +191,11 @@
       "id": "habit-tracker",
       "path": "habit-tracker",
       "type": "cli",
-      "languages": ["java", "python", "nodejs"],
+      "languages": [
+        "java",
+        "python",
+        "nodejs"
+      ],
       "scoring": "static-and-black-box",
       "difficulty": "medium"
     }

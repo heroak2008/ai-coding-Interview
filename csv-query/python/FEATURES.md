@@ -25,12 +25,15 @@
 ### F6: filter 支持 `!=` 操作符 — `python main.py filter --csv file --where "col!=val"`
 `--where` 新增合法操作符 `!=`（不等于），与其他操作符（=、>、<、>=、<=）一样参与多条件 AND；注意解析顺序——必须先匹配 `!=`、`>=`、`<=` 再匹配 `=`、`<`、`>`，否则会被截获误判。数值优先数值比较规则不变。
 
+### F7: aggregate — 数值聚合 — `python main.py aggregate --csv file --column col --op avg|sum|count [--group-by col2]`
+加载 CSV 文件，对 `--column` 指定的数值列做聚合：`--op` 必填，合法值为 `avg`（均值）、`sum`（求和）、`count`（行数）；数值结果保留两位小数（`count` 输出整数）。未指定 `--group-by` 时对全表输出一行 `<op>(<column>) = <值>`；指定 `--group-by col2` 时先按 col2 分组，再输出每组一行的对齐表格（组值 + 聚合结果）。校验 `--column` / `--group-by` 列名存在性与 `--op` 合法性（非法列名或非法操作符均 `sys.exit(2)`）。聚合逻辑需在命令层自行实现。
+
 ---
 
 ## 测试扩展
 
-`tests/conftest.py` 提供了 `TempCSV` 上下文管理器（创建包含 5 行测试数据的临时 CSV）。
+`tests/conftest.py` 提供了 `TempCSV` 上下文管理器（创建包含 8 行测试数据的临时 CSV）。
 
-`tests/python/` 目录中已提供 4 个基础tests。
+`tests/python/` 目录中已提供 7 个基础验收用例。
 
-请在本项目中至少扩展至 **8 个以上测试用例**，覆盖边界场景。
+请在本项目中至少扩展至 **12 个以上测试用例**，覆盖边界场景。

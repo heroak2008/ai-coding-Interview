@@ -37,12 +37,21 @@
 ### F8: 优先级与排序 — `python main.py add "写周报" --priority high` / `python main.py list --sort priority`
 `add --priority` 设置待办优先级（high/medium/low，默认 medium）；`list --sort priority` 按优先级 high → medium → low 排序输出。排序逻辑需要你在命令层自行实现（存储层按文件中的顺序返回数据，不支持排序）。
 
+### F9: edit — 编辑待办标题 — `python main.py edit 1 "买酸奶"`
+修改指定 id 待办的标题，按 `"Updated #{id}: {old_title} → {new_title}"` 格式输出确认信息并持久化；id 不存在时的行为同 F3。子命令路由已在 `main.py` 中注册。
+
+### F10: clear — 清空已完成待办 — `python main.py clear --force`
+删除所有已完成（`done=true`）的待办并持久化，保留未完成项的 id 不变，按 `"Cleared N completed todo(s)."` 格式输出；没有已完成项时输出 `"No completed todos to clear."`，退出码仍为 0。`--force` 用于跳过确认（测试/脚本场景请始终带 `--force`，避免交互阻塞）。子命令路由已在 `main.py` 中注册。
+
 ---
 
 ## 测试扩展
 
 `tests/conftest.py` 提供了 `TempTodoFile` 上下文管理器（创建包含指定数据的临时 JSON 数据文件，通过 `--file` 传入）。
 
-`tests/python/` 目录中已提供 4 个基础tests。
+`tests/python/` 目录中已提供 7 个基础tests。
 
-请在本项目中至少扩展至 **8 个以上测试用例**，覆盖边界场景。
+请在本项目中至少扩展至 **10 个以上测试用例**，覆盖边界场景。
+
+> 提示：预置基础用例 7（id 永不复用）在**正确读取了 `models/todo.py` 中 id 分配语义**的实现上才会通过。
+> 若你的命令层对 id 分配有不同的理解，请先对照 `models/todo.py` 的 `next_id()` 及其文档注释确认预期行为。

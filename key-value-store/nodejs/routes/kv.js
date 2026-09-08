@@ -62,4 +62,12 @@ router.post("/batch", (req, res) => {
   res.status(501).json({ error: "not implemented" });
 });
 
+// ============================================================
+// F8: GET /kv/:key/meta — 键元数据
+// ============================================================
+router.get("/:key/meta", (req, res) => {
+  // TODO: implement
+  res.status(501).json({ error: "not implemented" });
+});
+
 module.exports = router;

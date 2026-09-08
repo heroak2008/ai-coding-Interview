@@ -3,9 +3,26 @@
  *
  * 提供完整的键值操作，支持 TTL 过期和线程安全（Node.js 单线程无需锁）。
  * 已完整实现，无需修改。
+ *
+ * 测试支持：KV_CLOCK 环境变量可注入确定性时钟（Unix 秒，整数或浮点）。
+ * 设置后存储层的"当前时间"取该值而非真实时钟，TTL 相关测试无需 sleep
+ * 即可精确控制时间推进。服务端另提供 PUT /__test__/clock 端点供 HTTP
+ * 验收测试在运行时调整该值。
  */
 
 const { createKVItem } = require("../models/kv");
+
+/**
+ * 当前时间。KV_CLOCK 环境变量设置时取其值（Unix 秒）。
+ * @returns {Date}
+ */
+function _now() {
+  const fake = process.env.KV_CLOCK;
+  if (fake) {
+    return new Date(Number(fake) * 1000);
+  }
+  return new Date();
+}
 
 class KVStore {
   constructor() {
@@ -21,7 +38,7 @@ class KVStore {
    * @returns {string}
    */
   set(key, value, ttlSeconds = null) {
-    const now = new Date();
+    const now = _now();
     const created_at = now.toISOString();
     const entry = {
       value,
@@ -130,7 +147,7 @@ class KVStore {
    */
   _isExpired(entry) {
     if (entry.expires_at === null) return false;
-    return new Date(entry.expires_at) < new Date();
+    return new Date(entry.expires_at) < _now();
   }
 }
 

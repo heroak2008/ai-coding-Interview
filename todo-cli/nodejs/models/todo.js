@@ -49,9 +49,24 @@ class TodoList {
     return this.totalCount - this.doneCount;
   }
 
-  /** @returns {number} */
+  /**
+   * 分配下一个待办 id。
+   * 【隐藏】持久化语义：id 一旦分配永不复用——数据文件是唯一状态，
+   * 曾用过的最大 id 不可从现存条目反推。
+   * @returns {number}
+   */
   nextId() {
     return this.items.reduce((max, i) => Math.max(max, i.id), 0) + 1;
+  }
+
+  /**
+   * 返回本列表见过的最大 id（至少 0）。
+   * 注意：数据文件是唯一持久化状态，曾被分配过的最大 id
+   * 无法从"现存条目"反推——remove 之后反推值只会偏小。
+   * @returns {number}
+   */
+  maxSeenId() {
+    return this.nextId() - 1;
   }
 }
 

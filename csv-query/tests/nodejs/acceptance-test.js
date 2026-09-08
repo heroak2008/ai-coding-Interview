@@ -2,7 +2,7 @@
  * csv-query tests (Node.js)
  *
  * 在临时 CSV 文件上运行 CLI 命令并验证输出。
- * 候选人需要将测试从 4 个扩展到 8+ 个。
+ * 候选人需要将测试从 7 个扩展到 12+ 个。
  */
 
 const { execSync } = require("child_process");
@@ -39,7 +39,11 @@ function runQuery(args) {
 }
 
 /**
- * 创建包含 5 行测试数据的临时 CSV 文件。
+ * 创建包含 8 行测试数据的临时 CSV 文件。
+ *
+ * 数值列（age/score）刻意混合一位数、两位数、三位数：
+ * score 含 9 与 100/105，字符串序（"100" < "105" < "9" < "95" ...）
+ * 与数值序不同，用于区分字典序与数值序两种实现。
  */
 function createTempCSV() {
   const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "csv_query_test_"));
@@ -52,6 +56,9 @@ function createTempCSV() {
     "Charlie,35,Beijing,78\n",
     "Diana,28,Guangzhou,88\n",
     "Eve,22,Shanghai,95\n",
+    "Frank,8,Beijing,100\n",
+    "Grace,41,Guangzhou,9\n",
+    "Henry,19,Shenzhen,105\n",
   ];
 
   fs.writeFileSync(csvPath, header + rows.join(""), "utf-8");
@@ -122,12 +129,12 @@ function testFilterCondition() {
 }
 
 // ============================================================
-// 用例 3: sort desc
+// 用例 3: sort 数值列必须按数值序而非字符串序（暴露用例）
 // ============================================================
-function testSortDesc() {
+function testSortNumericOrder() {
   const { tmpdir, csvPath } = createTempCSV();
   try {
-    const result = runQuery(`sort --csv "${csvPath}" --by score --order desc`);
+    const result = runQuery(`sort --csv "${csvPath}" --by score --order asc`);
     if (result.exitCode !== 0) {
       throw new Error(`sort 应返回 0，实际 ${result.exitCode}`);
     }
@@ -135,15 +142,25 @@ function testSortDesc() {
     if (lines.length < 2) {
       throw new Error("应有表头和至少1行数据");
     }
-    const firstData = lines[1];
-    const lastData = lines[lines.length - 1];
-    if (!firstData.includes("Eve")) {
-      throw new Error(`第一行应为 Eve (score=95)，实际: ${firstData}`);
+    const data = lines.slice(1);
+    if (data.length !== 8) {
+      throw new Error(`应输出全部 8 行数据，实际 ${data.length} 行`);
     }
-    if (!lastData.includes("Charlie")) {
-      throw new Error(`最后一行应为 Charlie (score=78)，实际: ${lastData}`);
+    const firstData = data[0];
+    const lastData = data[data.length - 1];
+    if (!firstData.includes("Grace")) {
+      throw new Error(
+        `数值升序第一行应为 Grace (score=9)，实际: ${firstData}` +
+        "（数值列被按字符串比较时 \"100\"/\"105\" < \"9\"，请检查排序键的类型处理）"
+      );
     }
-    console.log("PASS: 用例 3 — sort --by score --order desc 降序排列");
+    if (!lastData.includes("Henry")) {
+      throw new Error(
+        `数值升序最后一行应为 Henry (score=105)，实际: ${lastData}` +
+        "（数值列被按字符串比较时 \"100\"/\"105\" < \"9\"，请检查排序键的类型处理）"
+      );
+    }
+    console.log("PASS: 用例 3 — sort 数值列按数值序排序（9 < 100）");
     return true;
   } finally {
     cleanupTempCSV(tmpdir);
@@ -170,7 +187,85 @@ function testInvalidColumn() {
   }
 }
 
-// TODO: 候选人请在此扩展更多测试用例（目标 ≥ 8 个）
+// ============================================================
+// 用例 5: sort 文本列按字典序
+// ============================================================
+function testSortTextColumn() {
+  const { tmpdir, csvPath } = createTempCSV();
+  try {
+    const result = runQuery(`sort --csv "${csvPath}" --by name --order asc`);
+    if (result.exitCode !== 0) {
+      throw new Error(`sort 应返回 0，实际 ${result.exitCode}`);
+    }
+    const lines = result.stdout.trim().split("\n").filter(l => l.trim());
+    const data = lines.slice(1);
+    if (data.length !== 8) {
+      throw new Error(`应输出全部 8 行数据，实际 ${data.length} 行`);
+    }
+    if (!data[0].includes("Alice")) {
+      throw new Error(`字典序第一行应为 Alice，实际: ${data[0]}`);
+    }
+    if (!data[data.length - 1].includes("Henry")) {
+      throw new Error(`字典序最后一行应为 Henry，实际: ${data[data.length - 1]}`);
+    }
+    console.log("PASS: 用例 5 — sort 文本列按字典序排序");
+    return true;
+  } finally {
+    cleanupTempCSV(tmpdir);
+  }
+}
+
+// ============================================================
+// 用例 6: aggregate 数值聚合
+// ============================================================
+function testAggregateAvg() {
+  const { tmpdir, csvPath } = createTempCSV();
+  try {
+    const result = runQuery(
+      `aggregate --csv "${csvPath}" --column score --op avg`
+    );
+    if (result.exitCode !== 0) {
+      throw new Error(
+        `aggregate 应返回 0，实际 ${result.exitCode}（stderr: ${result.stderr.trim()}）`
+      );
+    }
+    const expected = ((85 + 92 + 78 + 88 + 95 + 100 + 9 + 105) / 8).toFixed(2); // 81.50
+    if (!result.stdout.includes(expected)) {
+      throw new Error(`应输出均值 ${expected}，实际输出: ${result.stdout.trim()}`);
+    }
+    console.log("PASS: 用例 6 — aggregate --op avg 输出全体均值");
+    return true;
+  } finally {
+    cleanupTempCSV(tmpdir);
+  }
+}
+
+// ============================================================
+// 用例 7: aggregate 非法列/非法操作符错误处理
+// ============================================================
+function testAggregateInvalidArgs() {
+  const { tmpdir, csvPath } = createTempCSV();
+  try {
+    let result = runQuery(
+      `aggregate --csv "${csvPath}" --column nonexistent --op avg`
+    );
+    if (result.exitCode !== 2) {
+      throw new Error(`列不存在应返回 2，实际 ${result.exitCode}`);
+    }
+    result = runQuery(
+      `aggregate --csv "${csvPath}" --column score --op median`
+    );
+    if (result.exitCode !== 2) {
+      throw new Error(`非法操作符应返回 2，实际 ${result.exitCode}`);
+    }
+    console.log("PASS: 用例 7 — aggregate 非法列/非法操作符返回 exit 2");
+    return true;
+  } finally {
+    cleanupTempCSV(tmpdir);
+  }
+}
+
+// TODO: 候选人请在此扩展更多测试用例（目标 ≥ 12 个）
 
 
 function run() {
@@ -179,8 +274,11 @@ function run() {
   const tests = [
     { name: "select columns", fn: testSelectColumns },
     { name: "filter condition", fn: testFilterCondition },
-    { name: "sort desc", fn: testSortDesc },
+    { name: "sort numeric order", fn: testSortNumericOrder },
     { name: "invalid column", fn: testInvalidColumn },
+    { name: "sort text column", fn: testSortTextColumn },
+    { name: "aggregate avg", fn: testAggregateAvg },
+    { name: "aggregate invalid args", fn: testAggregateInvalidArgs },
   ];
 
   for (const { name, fn } of tests) {

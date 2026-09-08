@@ -73,6 +73,60 @@ class CsvStore {
     }
     return this._table.rows;
   }
+
+  /**
+   * 判断当前表的指定列是否为数值列。
+   *
+   * 判定规则：该列所有非空单元格均可解析为数字时视为数值列；
+   * 任一单元格不是数字（如城市名）则整列视为文本列；全空列视为文本列。
+   *
+   * @param {string} column
+   * @returns {boolean}
+   * @throws {Error} 未先调用 load()，或列名不存在
+   */
+  isNumericColumn(column) {
+    const columns = this.getColumns();
+    if (!columns.includes(column)) {
+      throw new Error(`Column not found: ${column}`);
+    }
+    const values = this.getRows()
+      .map((r) => r[column])
+      .filter((v) => v !== undefined && v !== "");
+    if (values.length === 0) {
+      return false;
+    }
+    return values.every((v) => {
+      const n = Number(v);
+      return !Number.isNaN(n) && String(v).trim() !== "";
+    });
+  }
+
+  /**
+   * 返回按指定列排序后的行数组（新数组，不改变表内原始行序）。
+   *
+   * 数值列按数值大小排序（如 9 < 10 < 78），文本列按字典序排序。
+   * 【隐藏】空单元格（空串）参与排序时排在最前。
+   *
+   * @param {string} column
+   * @param {boolean} [descending=false]
+   * @returns {Object<string, string>[]}
+   * @throws {Error} 未先调用 load()，或列名不存在
+   */
+  sortRows(column, descending = false) {
+    const columns = this.getColumns();
+    if (!columns.includes(column)) {
+      throw new Error(`Column not found: ${column}`);
+    }
+    // CSV 单元格统一以字符串存储，直接按键值比较即可
+    const ordered = this.getRows().slice().sort((a, b) => {
+      const av = a[column] !== undefined ? a[column] : "";
+      const bv = b[column] !== undefined ? b[column] : "";
+      if (av < bv) return -1;
+      if (av > bv) return 1;
+      return 0;
+    });
+    return descending ? ordered.reverse() : ordered;
+  }
 }
 
 /**

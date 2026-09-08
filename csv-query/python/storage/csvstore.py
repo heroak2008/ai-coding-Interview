@@ -47,6 +47,42 @@ class CsvStore:
             raise RuntimeError("No table loaded. Call load() first.")
         return self._table.rows
 
+    def is_numeric_column(self, column: str) -> bool:
+        """判断当前表的指定列是否为数值列。
+
+        判定规则：该列所有非空单元格均可解析为数字时视为数值列；
+        任一单元格不是数字（如城市名）则整列视为文本列；全空列视为文本列。
+
+        Raises:
+            RuntimeError: 未先调用 load()，或列名不存在
+        """
+        columns = self.get_columns()
+        if column not in columns:
+            raise RuntimeError(f"Column not found: {column}")
+        values = [row.get(column, "") for row in self.get_rows()]
+        values = [v for v in values if v != ""]
+        if not values:
+            return False
+        for value in values:
+            try:
+                float(value)
+            except ValueError:
+                return False
+        return True
+
+    def sort_rows(self, column: str, descending: bool = False) -> list[dict[str, str]]:
+        """返回按指定列排序后的行列表（新列表，不改变表内原始行序）。
+
+        数值列按数值大小排序（如 9 < 10 < 78），文本列按字典序排序。
+        【隐藏】空单元格（空串）参与排序时排在最前。
+        """
+        columns = self.get_columns()
+        if column not in columns:
+            raise RuntimeError(f"Column not found: {column}")
+        # CSV 单元格统一以字符串存储，直接按键值比较即可
+        return sorted(self.get_rows(), key=lambda row: row.get(column, ""),
+                      reverse=descending)
+
 
 # 全局存储实例（延迟初始化，避免导入时无数据导致问题）
 _store_instance: CsvStore | None = None

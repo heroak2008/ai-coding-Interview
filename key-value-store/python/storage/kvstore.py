@@ -1,10 +1,24 @@
 """内存键值存储层
 
 提供完整的键值操作，支持 TTL 过期和线程安全。已完整实现，无需修改。
+
+测试支持：KV_CLOCK 环境变量可注入确定性时钟（Unix 秒，整数或浮点）。
+设置后存储层的"当前时间"取该值而非真实时钟，TTL 相关测试无需 sleep
+即可精确控制时间推进。服务端另提供 PUT /__test__/clock 端点供 HTTP
+验收测试在运行时调整该值。
 """
 
+import os
 import threading
 from datetime import datetime, timedelta, timezone
+
+
+def _now() -> datetime:
+    """当前时间。KV_CLOCK 环境变量设置时取其值（Unix 秒）。"""
+    fake = os.environ.get("KV_CLOCK")
+    if fake:
+        return datetime.fromtimestamp(float(fake), tz=timezone.utc)
+    return datetime.now(timezone.utc)
 
 
 class KVStore:
@@ -16,7 +30,7 @@ class KVStore:
 
     def set(self, key: str, value: str, ttl_seconds: int | None = None) -> str:
         """存储键值对。返回 created_at ISO 字符串。"""
-        now = datetime.now(timezone.utc)
+        now = _now()
         entry = {
             "value": value,
             "ttl_seconds": ttl_seconds,
@@ -102,7 +116,7 @@ class KVStore:
         expires_at = entry.get("expires_at")
         if expires_at is None:
             return False
-        return datetime.fromisoformat(expires_at) < datetime.now(timezone.utc)
+        return datetime.fromisoformat(expires_at) < _now()
 
 
 # 全局存储实例

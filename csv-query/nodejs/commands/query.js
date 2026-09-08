@@ -49,5 +49,13 @@ function cmdGroup(args) {
   console.log("TODO: implement group command");
 }
 
+// ================================================================
+// F7: aggregate — 数值聚合
+// ================================================================
+function cmdAggregate(args) {
+  // TODO: implement
+  console.log("TODO: implement aggregate command");
+}
 
-module.exports = { cmdSelect, cmdFilter, cmdSort, cmdStats, cmdGroup };
+
+module.exports = { cmdSelect, cmdFilter, cmdSort, cmdStats, cmdGroup, cmdAggregate };

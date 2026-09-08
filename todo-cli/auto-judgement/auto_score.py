@@ -335,6 +335,9 @@ class PythonChecker(TodoCliBaseChecker):
         # 17. F8: 优先级与排序 (2pts)
         evaluate("F8 优先级排序", self._check_priority_sort, 2)
 
+        # 18. F9/F10: edit/clear 扩展命令 (2pts)
+        evaluate("F9/F10 扩展命令", self._check_edit_clear, 2)
+
         return results, score
 
     def _check_status_filter(self):
@@ -401,6 +404,26 @@ class PythonChecker(TodoCliBaseChecker):
         if has_flag:
             return False, "有 --priority/--sort 参数但未发现排序逻辑"
         return False, "未实现优先级与排序"
+
+    def _check_edit_clear(self):
+        """F9/F10: edit/clear 扩展命令。需要 cmd_edit/cmd_clear 实现且非 TODO 桩。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        implemented = []
+        for name, pattern in (("edit", r"def cmd_edit\("),
+                              ("clear", r"def cmd_clear\(")):
+            match = re.search(pattern, self.commands_code)
+            if match:
+                chunk = self.commands_code[match.end():match.end() + 800]
+                next_def = re.search(r'^def ', chunk, re.MULTILINE)
+                body = chunk[:next_def.start()] if next_def else chunk
+                if 'TODO: implement' not in body:
+                    implemented.append(name)
+        if len(implemented) == 2:
+            return True, "edit/clear 命令均已实现"
+        if implemented:
+            return False, f"已实现: {implemented}，缺失另一个"
+        return False, "未实现 edit/clear 命令"
 
 
 # ============================================================
@@ -636,6 +659,9 @@ class NodeChecker(TodoCliBaseChecker):
         # 17. F8: 优先级与排序 (2pts)
         evaluate("F8 优先级排序", self._check_priority_sort, 2)
 
+        # 18. F9/F10: edit/clear 扩展命令 (2pts)
+        evaluate("F9/F10 扩展命令", self._check_edit_clear, 2)
+
         return results, score
 
     def _check_status_filter(self):
@@ -703,14 +729,35 @@ class NodeChecker(TodoCliBaseChecker):
             return False, "有 --priority/--sort 参数但未发现排序逻辑"
         return False, "未实现优先级与排序"
 
+    def _check_edit_clear(self):
+        """F9/F10: edit/clear 扩展命令。需要 cmdEdit/cmdClear 实现且非 TODO 桩。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        implemented = []
+        for name, pattern in (("edit", r"function cmdEdit\("),
+                              ("clear", r"function cmdClear\(")):
+            match = re.search(pattern, self.commands_code)
+            if match:
+                chunk = self.commands_code[match.end():match.end() + 800]
+                next_func = re.search(r'^function ', chunk, re.MULTILINE)
+                body = chunk[:next_func.start()] if next_func else chunk
+                if 'TODO: implement' not in body:
+                    implemented.append(name)
+        if len(implemented) == 2:
+            return True, "edit/clear 命令均已实现"
+        if implemented:
+            return False, f"已实现: {implemented}，缺失另一个"
+        return False, "未实现 edit/clear 命令"
+
 
 # ============================================================
 # 动态tests
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 7 个基础验收用例（含 F9 edit、F10 clear、id 复用 BUG 暴露用例）。
+    返回 (passed, total, details)"""
+    total = 7
     passed = 0
     details = []
 
@@ -815,7 +862,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 50  # 37 基础项 + 持久化写回(3) + F5(3) + F6(2) + F7(3) + F8(2)
+    STATIC_MAX_SCORE = 52  # 50 基础项（含持久化写回与 F5-F8） + F9/F10(2)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 
@@ -834,7 +881,8 @@ def main():
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----
-    print_summary(static_score, dynamic_score, STATIC_MAX_SCORE)
+    # auto_max=43 对应面试官专用.md 的 auto_score 映射合计（自动43 + 人工57 = 100）
+    print_summary(static_score, dynamic_score, STATIC_MAX_SCORE, auto_max=43)
 
 
 if __name__ == "__main__":

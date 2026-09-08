@@ -1,7 +1,7 @@
 """csv-query tests (Python)
 
 在临时 CSV 文件上运行 CLI 命令并验证输出。
-候选人需要将测试从 4 个扩展到 8+ 个。
+候选人需要将测试从 7 个扩展到 12+ 个。
 """
 
 import os
@@ -67,23 +67,35 @@ def test_filter_condition():
 
 
 # ============================================================
-# 用例 3: sort desc
+# 用例 3: sort 数值列必须按数值序而非字符串序（暴露用例）
 # ============================================================
-def test_sort_desc():
-    """用例 3: sort --by score --order desc 降序排列"""
+def test_sort_numeric_order():
+    """用例 3: sort --by score 数值列按数值序排序
+
+    测试数据 score 列含 9 与 100/105：数值序 9 < 78 < ... < 100 < 105，
+    而字符串序 "100"/"105" < "9"。若实现把数值列当字符串比较，
+    本用例将失败——请检查存储层 sort_rows / 排序比较逻辑。
+    """
     with TempCSV() as ctx:
         result = run_query([
-            "sort", "--csv", str(ctx.csv_path), "--by", "score", "--order", "desc"
+            "sort", "--csv", str(ctx.csv_path), "--by", "score", "--order", "asc"
         ])
         assert result.returncode == 0, f"sort 应返回 0，实际 {result.returncode}"
         lines = [l for l in result.stdout.strip().split("\n") if l.strip()]
-        # 第一行应为表头
-        assert len(lines) >= 2, f"应有表头和至少1行数据"
-        first_data = lines[1]
-        last_data = lines[-1]
-        assert "Eve" in first_data, f"第一行应为 Eve (score=95)，实际: {first_data}"
-        assert "Charlie" in last_data, f"最后一行应为 Charlie (score=78)，实际: {last_data}"
-        print("PASS: 用例 3 — sort --by score --order desc 降序排列")
+        assert len(lines) >= 2, "应有表头和至少1行数据"
+        data = lines[1:]
+        assert len(data) == 8, f"应输出全部 8 行数据，实际 {len(data)} 行"
+        first_data = data[0]
+        last_data = data[-1]
+        assert "Grace" in first_data, (
+            f"数值升序第一行应为 Grace (score=9)，实际: {first_data}"
+            "（数值列被按字符串比较时 \"100\"/\"105\" < \"9\"，请检查排序键的类型处理）"
+        )
+        assert "Henry" in last_data, (
+            f"数值升序最后一行应为 Henry (score=105)，实际: {last_data}"
+            "（数值列被按字符串比较时 \"100\"/\"105\" < \"9\"，请检查排序键的类型处理）"
+        )
+        print("PASS: 用例 3 — sort 数值列按数值序排序（9 < 100）")
 
 
 # ============================================================
@@ -101,7 +113,68 @@ def test_invalid_column():
         print("PASS: 用例 4 — 非法列名返回非零退出码")
 
 
-# TODO: 候选人请在此扩展更多测试用例（目标 ≥ 8 个）
+# ============================================================
+# 用例 5: sort 文本列按字典序
+# ============================================================
+def test_sort_text_column():
+    """用例 5: sort --by name 文本列按字典序排序"""
+    with TempCSV() as ctx:
+        result = run_query([
+            "sort", "--csv", str(ctx.csv_path), "--by", "name", "--order", "asc"
+        ])
+        assert result.returncode == 0, f"sort 应返回 0，实际 {result.returncode}"
+        lines = [l for l in result.stdout.strip().split("\n") if l.strip()]
+        data = lines[1:]
+        assert len(data) == 8, f"应输出全部 8 行数据，实际 {len(data)} 行"
+        assert "Alice" in data[0], f"字典序第一行应为 Alice，实际: {data[0]}"
+        assert "Henry" in data[-1], f"字典序最后一行应为 Henry，实际: {data[-1]}"
+        print("PASS: 用例 5 — sort 文本列按字典序排序")
+
+
+# ============================================================
+# 用例 6: aggregate 数值聚合
+# ============================================================
+def test_aggregate_avg():
+    """用例 6: aggregate --column score --op avg 输出全体均值"""
+    with TempCSV() as ctx:
+        result = run_query([
+            "aggregate", "--csv", str(ctx.csv_path),
+            "--column", "score", "--op", "avg"
+        ])
+        assert result.returncode == 0, (
+            f"aggregate 应返回 0，实际 {result.returncode}（stderr: {result.stderr.strip()}）"
+        )
+        expected = (85 + 92 + 78 + 88 + 95 + 100 + 9 + 105) / 8  # 81.5
+        assert f"{expected:.2f}" in result.stdout, (
+            f"应输出均值 {expected:.2f}，实际输出: {result.stdout.strip()}"
+        )
+        print("PASS: 用例 6 — aggregate --op avg 输出全体均值")
+
+
+# ============================================================
+# 用例 7: aggregate 非法列/非法操作符错误处理
+# ============================================================
+def test_aggregate_invalid_args():
+    """用例 7: aggregate 列不存在与非法 op 返回 exit 2"""
+    with TempCSV() as ctx:
+        result = run_query([
+            "aggregate", "--csv", str(ctx.csv_path),
+            "--column", "nonexistent", "--op", "avg"
+        ])
+        assert result.returncode == 2, (
+            f"列不存在应返回 2，实际 {result.returncode}"
+        )
+        result = run_query([
+            "aggregate", "--csv", str(ctx.csv_path),
+            "--column", "score", "--op", "median"
+        ])
+        assert result.returncode == 2, (
+            f"非法操作符应返回 2，实际 {result.returncode}"
+        )
+        print("PASS: 用例 7 — aggregate 非法列/非法操作符返回 exit 2")
+
+
+# TODO: 候选人请在此扩展更多测试用例（目标 ≥ 12 个）
 
 
 def run():
@@ -113,8 +186,11 @@ def run():
     for name, fn in [
         ("select columns", test_select_columns),
         ("filter condition", test_filter_condition),
-        ("sort desc", test_sort_desc),
+        ("sort numeric order", test_sort_numeric_order),
         ("invalid column", test_invalid_column),
+        ("sort text column", test_sort_text_column),
+        ("aggregate avg", test_aggregate_avg),
+        ("aggregate invalid args", test_aggregate_invalid_args),
     ]:
         total += 1
         try:

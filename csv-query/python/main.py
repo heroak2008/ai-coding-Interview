@@ -3,7 +3,14 @@
 import argparse
 import sys
 
-from commands.query import cmd_filter, cmd_group, cmd_select, cmd_sort, cmd_stats
+from commands.query import (
+    cmd_aggregate,
+    cmd_filter,
+    cmd_group,
+    cmd_select,
+    cmd_sort,
+    cmd_stats,
+)
 
 
 parser = argparse.ArgumentParser(
@@ -45,6 +52,17 @@ p.add_argument("--by", type=str, required=True, help="Column name to group by")
 p.add_argument("--agg", type=str, default=None,
                help="Numeric column to aggregate (mean/min/max per group)")
 
+# aggregate
+p = subparsers.add_parser("aggregate", help="Aggregate a numeric column")
+p.add_argument("--csv", type=str, required=True, help="Path to CSV file")
+p.add_argument("--column", type=str, required=True,
+               help="Numeric column to aggregate")
+p.add_argument("--op", type=str, required=True,
+               choices=["avg", "sum", "count"],
+               help="Aggregate operation: avg | sum | count")
+p.add_argument("--group-by", type=str, default=None,
+               help="Optional column to group rows before aggregating")
+
 args = parser.parse_args()
 
 try:
@@ -58,6 +76,8 @@ try:
         cmd_stats(args)
     elif args.command == "group":
         cmd_group(args)
+    elif args.command == "aggregate":
+        cmd_aggregate(args)
     else:
         parser.print_help()
 except RuntimeError as e:
