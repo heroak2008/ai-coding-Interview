@@ -9,8 +9,19 @@ import os
 import sys
 import tempfile
 from argparse import Namespace
+from pathlib import Path
 
-from tests.conftest import TempGPAStore
+# 计算候选项目目录（可通过 CANDIDATE_PROJECT_DIR 覆盖）
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = SCRIPT_DIR.parent.parent
+CANDIDATE_DIR = Path(
+    os.environ.get("CANDIDATE_PROJECT_DIR", PROJECT_DIR / "python")
+).resolve()
+
+# 验收脚本直接 import 候选代码（storage/commands 包）
+sys.path.insert(0, str(CANDIDATE_DIR))
+
+from fixtures import TempGPAStore
 import storage.gpastore as gs
 import commands.gpa as cg
 from commands.gpa import cmd_calc, cmd_detail, cmd_rank

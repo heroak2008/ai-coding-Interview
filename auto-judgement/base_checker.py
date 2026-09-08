@@ -11,6 +11,7 @@
 import contextlib
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -38,6 +39,38 @@ def read_file(path):
         return Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
+
+
+def resolve_java_env():
+    """解析 JAVA_HOME 和 Maven 路径，返回 (java_home, mvn_cmd, env)。
+
+    Maven 查找优先级:
+        1. MAVEN_HOME 环境变量下的 bin/mvn.cmd (Windows) 或 bin/mvn (Unix)
+        2. 系统 PATH 中的 mvn
+        3. 回退到 "mvn"（依赖 PATH）
+    """
+    java_home = os.environ.get("JAVA_HOME", "")
+    mvn_home = os.environ.get("MAVEN_HOME", "")
+    env = os.environ.copy()
+
+    if java_home:
+        env["JAVA_HOME"] = java_home
+        env["PATH"] = env.get("PATH", "") + os.pathsep + os.path.join(java_home, "bin")
+
+    if mvn_home:
+        if os.name == "nt":
+            candidate = os.path.join(mvn_home, "bin", "mvn.cmd")
+        else:
+            candidate = os.path.join(mvn_home, "bin", "mvn")
+        if os.path.exists(candidate):
+            mvn_cmd = candidate
+        else:
+            mvn_cmd = shutil.which("mvn") or "mvn"
+        env["PATH"] = env.get("PATH", "") + os.pathsep + os.path.join(mvn_home, "bin")
+    else:
+        mvn_cmd = shutil.which("mvn") or "mvn"
+
+    return java_home, mvn_cmd, env
 
 
 class BaseChecker:

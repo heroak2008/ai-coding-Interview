@@ -1,4 +1,5 @@
-"""Interviewer-owned regressions; keep the starter's five test methods stable."""
+"""Interviewer-owned regressions; keep the starter's pipeline behaviour and
+package-building rules stable (the package itself ships no starter tests)."""
 
 import copy
 import importlib.util
@@ -77,6 +78,20 @@ class PriceConsistencyTests(unittest.TestCase):
 
 
 class CandidatePackageTests(unittest.TestCase):
+    def test_hidden_regression_sources_never_ship_in_candidate_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            package = Path(directory) / "candidate"
+            prepare.build_package(package)
+            shipped = sorted(path.name for path in (package / "tests").iterdir())
+            # 恰好排除动态分使用的两个 trusted 源文件；夹具保留（演示脚本
+            # 依赖 e2e_scenario，候选人自写测试也需要 mock 夹具）。
+            self.assertNotIn("test_baseline.py", shipped)
+            self.assertNotIn("test_end_to_end.py", shipped)
+            self.assertIn("e2e_scenario.py", shipped)
+            self.assertIn("fakes.py", shipped)
+            self.assertIn("mock_services.py", shipped)
+            self.assertNotIn("auto-judgement", [p.name for p in package.iterdir()])
+
     def test_optional_demo_does_not_imply_task_completion(self):
         with tempfile.TemporaryDirectory() as directory:
             package = Path(directory) / "candidate"

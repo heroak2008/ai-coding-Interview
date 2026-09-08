@@ -46,6 +46,22 @@ jobs:
       - working-directory: ${{ matrix.project }}
         run: go test ./...
 
+  java-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project:
+          - gpa-calculator/java
+          - habit-tracker/java
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - working-directory: ${{ matrix.project }}
+        run: mvn -B -q compile
+
   c-build:
     runs-on: ubuntu-latest
     strategy:

@@ -91,6 +91,41 @@
       "type": "algorithm",
       "languages": ["c-diff-interview", "python-diff-interview"],
       "scoring": "test-suite"
+    },
+    {
+      "id": "rent-agent",
+      "path": "rent-agent",
+      "type": "agent",
+      "languages": ["python"],
+      "scoring": "offline-mock-scoring"
+    },
+    {
+      "id": "proc-monitor",
+      "path": "proc-monitor",
+      "type": "cli",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "cron-doctor",
+      "path": "cron-doctor",
+      "type": "cli",
+      "languages": ["python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "gpa-calculator",
+      "path": "gpa-calculator",
+      "type": "cli",
+      "languages": ["java", "python", "nodejs"],
+      "scoring": "static-and-black-box"
+    },
+    {
+      "id": "habit-tracker",
+      "path": "habit-tracker",
+      "type": "cli",
+      "languages": ["java", "python", "nodejs"],
+      "scoring": "static-and-black-box"
     }
   ]
 }

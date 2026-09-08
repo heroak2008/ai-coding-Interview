@@ -4,6 +4,7 @@
 """
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,7 +12,9 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent.parent
-JAVA_DIR = PROJECT_DIR / "java"
+JAVA_DIR = Path(
+    os.environ.get("CANDIDATE_PROJECT_DIR", PROJECT_DIR / "java")
+).resolve()
 
 
 def _resolve_mvn():
@@ -27,6 +30,17 @@ def _resolve_mvn():
 
 
 MVN_CMD = _resolve_mvn()
+
+
+def _java_cmd(tool):
+    """根据 JAVA_HOME 解析 java/javac 可执行文件路径。"""
+    java_home = os.environ.get("JAVA_HOME", "")
+    if java_home:
+        suffix = ".exe" if os.name == "nt" else ""
+        candidate = os.path.join(java_home, "bin", tool + suffix)
+        if os.path.exists(candidate):
+            return candidate
+    return tool
 
 
 def run_script(commands):
@@ -77,21 +91,24 @@ def test_retake_best_grade():
         "    }\n"
         "}\n"
     )
-    verifier_path = JAVA_DIR / "src" / "main" / "java" / "com" / "interview" / "gpa" / "RetakeVerifier.java"
+    src_dir = Path(tempfile.mkdtemp(prefix="gpa_retake_"))
+    verifier_path = src_dir / "com" / "interview" / "gpa" / "RetakeVerifier.java"
+    verifier_path.parent.mkdir(parents=True, exist_ok=True)
+    verifier_path.write_text(verifier_code, encoding="utf-8")
+    # 在临时目录中用 javac/java 编译运行，依赖候选项目已编译的 target/classes，
+    # 不向候选/题库源码树写入任何文件
+    classpath = str(JAVA_DIR / "target" / "classes")
     try:
-        verifier_path.write_text(verifier_code, encoding="utf-8")
         compile_result = subprocess.run(
-            [MVN_CMD, "compile", "-q"],
-            capture_output=True, text=True, cwd=str(JAVA_DIR),
+            [_java_cmd("javac"), "-encoding", "UTF-8", "-cp", classpath, str(verifier_path)],
+            capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=60,
         )
         if compile_result.returncode != 0:
             raise AssertionError(f"编译失败: {(compile_result.stderr or '')[-200:]}")
-        java_home = os.environ.get("JAVA_HOME", "")
-        java_cmd = os.path.join(java_home, "bin", "java.exe") if java_home else "java"
-        classpath = str(JAVA_DIR / "target" / "classes")
         result = subprocess.run(
-            [java_cmd, "-cp", classpath, "com.interview.gpa.RetakeVerifier"],
+            [_java_cmd("java"), "-cp", os.pathsep.join([str(src_dir), classpath]),
+             "com.interview.gpa.RetakeVerifier"],
             capture_output=True, text=True, timeout=30,
             encoding="utf-8", errors="replace",
         )
@@ -99,8 +116,7 @@ def test_retake_best_grade():
         assert "PASS" in output, f"重修取最高成绩验证失败: {output[-400:]}"
         print("PASS: 用例 3 — 重修取最高绩点而非grade字母序")
     finally:
-        if verifier_path.exists():
-            verifier_path.unlink()
+        shutil.rmtree(src_dir, ignore_errors=True)
 
 
 # TODO: 候选人请在此扩展更多测试用例（目标 >= 8 个）

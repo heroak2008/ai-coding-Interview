@@ -5,10 +5,22 @@
 """
 
 import io
+import os
 import sys
 from argparse import Namespace
+from pathlib import Path
 
-from tests.conftest import TempHabitStore
+# 计算候选项目目录（可通过 CANDIDATE_PROJECT_DIR 覆盖）
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = SCRIPT_DIR.parent.parent
+CANDIDATE_DIR = Path(
+    os.environ.get("CANDIDATE_PROJECT_DIR", PROJECT_DIR / "python")
+).resolve()
+
+# 验收脚本直接 import 候选代码（storage/commands 包）
+sys.path.insert(0, str(CANDIDATE_DIR))
+
+from fixtures import TempHabitStore
 import storage.habitstore as hs
 import commands.habit as ch
 from commands.habit import cmd_add, cmd_checkin, cmd_report

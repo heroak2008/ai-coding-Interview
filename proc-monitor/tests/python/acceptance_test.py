@@ -13,10 +13,12 @@ import sys
 from pathlib import Path
 
 
-# 计算项目根路径
+# 计算项目根路径；优先 CANDIDATE_PROJECT_DIR（评分脚本注入的候选项目目录）
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent.parent
-PYTHON_DIR = PROJECT_DIR / "python"
+PYTHON_DIR = Path(
+    os.environ.get("CANDIDATE_PROJECT_DIR", PROJECT_DIR / "python")
+).resolve()
 MAIN_PY = PYTHON_DIR / "main.py"
 
 # 子进程环境：注入 FakeProcStore

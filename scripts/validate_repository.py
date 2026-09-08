@@ -17,6 +17,7 @@ REQUIRED_ROOT_FILES = (
 )
 SUPPORTED_SCHEMA_VERSION = 1
 ALLOWED_TYPES = {
+    "agent",
     "algorithm",
     "cli",
     "communication",
@@ -27,10 +28,21 @@ ALLOWED_TYPES = {
 }
 ALLOWED_SCORING = {
     "isolated-level-black-box",
+    "offline-mock-scoring",
     "static-and-black-box",
     "static-and-hidden-acceptance",
     "test-suite",
 }
+# challenges.json 的 languages 默认按同名子目录解析（python/、nodejs/、java/…）。
+# 个别题目的实现目录不与语言同名（如 rent-agent 的 Python 实现在 agent/），
+# 在此登记例外，保持 manifest 本身只用标准语言名。
+LANGUAGE_DIRECTORY_OVERRIDES = {
+    "rent-agent": {"python": "agent"},
+}
+# 判定“仓库根目录下哪一级目录是一道题”：含题目说明.md 或 auto-judgement/
+# 子目录即视为题目目录。mock-interviews、tools、scripts 等目录不满足该判据。
+CHALLENGE_SENTINELS = ("题目说明.md", "auto-judgement")
+NON_CHALLENGE_ROOT_DIRS = ("mock-interviews",)
 
 
 def fail(message: str) -> None:
@@ -118,6 +130,7 @@ def main() -> int:
             fail(f"{challenge_id}: languages must be a non-empty list")
             errors += 1
             continue
+        overrides = LANGUAGE_DIRECTORY_OVERRIDES.get(challenge_id, {})
         for language in languages:
             language_path = Path(language) if isinstance(language, str) else None
             valid_name = (
@@ -126,9 +139,12 @@ def main() -> int:
                 and len(language_path.parts) == 1
                 and language not in ("", ".", "..")
             )
-            if not valid_name or not (challenge_root / language).is_dir():
+            directory = overrides.get(language, language)
+            if not valid_name or not (challenge_root / directory).is_dir():
                 fail(f"{challenge_id}: missing language directory {language!r}")
                 errors += 1
+
+    errors += check_unregistered_challenges(seen_paths)
 
     if errors:
         fail(f"repository validation failed with {errors} error(s)")
@@ -136,6 +152,24 @@ def main() -> int:
 
     print(f"Validated {len(challenges)} challenge families.")
     return 0
+
+
+def check_unregistered_challenges(registered_paths: set[str]) -> int:
+    """Fail when a top-level directory looks like a challenge but is unregistered."""
+    errors = 0
+    for entry in sorted(ROOT.iterdir()):
+        if not entry.is_dir() or entry.name.startswith("."):
+            continue
+        if entry.name in NON_CHALLENGE_ROOT_DIRS:
+            continue
+        looks_like_challenge = any(
+            (entry / sentinel).exists() for sentinel in CHALLENGE_SENTINELS
+        )
+        if looks_like_challenge and entry.name not in registered_paths:
+            fail(f"unregistered challenge directory: {entry.name} "
+                 f"(contains {' or '.join(CHALLENGE_SENTINELS)} but is not in challenges.json)")
+            errors += 1
+    return errors
 
 
 if __name__ == "__main__":

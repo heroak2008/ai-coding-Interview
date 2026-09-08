@@ -11,12 +11,15 @@ by the interviewer. It does not make a hiring/pass decision.
 from __future__ import annotations
 
 import argparse
+import ast
 import copy
+import ctypes
 import importlib.util
 import json
-import re
 import subprocess
 import sys
+import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -33,6 +36,9 @@ print_summary = _base.print_summary
 CHECK_MAX = 37
 DYNAMIC_MAX = 5
 TEST_RESULT_PREFIX = "RENT_AGENT_TEST_RESULT="
+# 专项 case 与候选模块导入的最长执行时间；超时按失败处理，避免候选代码死循环挂死评分器。
+CASE_TIMEOUT_SECONDS = 20
+IMPORT_TIMEOUT_SECONDS = 20
 
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -80,6 +86,64 @@ def run_process(command: List[str], cwd: Path) -> subprocess.CompletedProcess:
         return subprocess.CompletedProcess(command, 1, "", str(error))
 
 
+class CaseTimeout(Exception):
+    """A candidate call exceeded its wall-clock budget."""
+
+
+_stuck_threads: List[threading.Thread] = []
+
+
+def _break_worker_thread(thread: threading.Thread, grace: float = 2.0) -> None:
+    """Break a candidate busy loop by injecting an exception into the worker.
+
+    ``future.result(timeout=...)`` only stops waiting; a ``join(timeout)`` does
+    the same here: the worker thread would otherwise keep spinning until
+    process exit. Injecting ``TimeoutError`` breaks pure-Python ``while True``
+    loops. A thread wedged inside a C call cannot be recovered; it is kept as a
+    daemon so it cannot block scorer exit.
+    """
+    deadline = time.monotonic() + grace
+    while thread.is_alive() and time.monotonic() < deadline:
+        ctypes.pythonapi.PyThreadState_SetAsyncExc(
+            ctypes.c_long(thread.ident), ctypes.py_object(TimeoutError)
+        )
+        time.sleep(0.05)
+    if thread.is_alive():
+        _stuck_threads.append(thread)
+
+
+def run_bounded(description: str, function, *args, timeout: float = CASE_TIMEOUT_SECONDS):
+    """Run candidate code in a worker thread bounded by a wall-clock timeout.
+
+    Candidate submissions execute inside the scorer process, so an import or
+    case call that never returns must not hang the whole run: the call is
+    scored FAIL on timeout and the worker thread is forcibly interrupted.
+    The worker is a daemon thread joined with a deadline, so a candidate
+    wedged inside an uninterruptible C call cannot block process exit either.
+    """
+    outcome: Dict[str, Any] = {}
+
+    def wrapped():
+        outcome["thread"] = threading.current_thread()
+        try:
+            outcome["value"] = function(*args)
+        except BaseException as error:  # candidate code may raise anything
+            outcome["error"] = error
+
+    worker = threading.Thread(
+        target=wrapped, name="rent-agent-case", daemon=True,
+    )
+    worker.start()
+    worker.join(timeout)
+    if "value" in outcome:
+        return outcome["value"]
+    if "error" in outcome:
+        raise outcome["error"]
+    print("  [超时] %s 超过 %s 秒未返回，按失败处理" % (description, timeout))
+    _break_worker_thread(worker)
+    raise CaseTimeout("%s timed out after %s seconds" % (description, timeout))
+
+
 def import_candidate(root: Path):
     sys.path.insert(0, str(root))
     for name in list(sys.modules):
@@ -93,7 +157,9 @@ def import_candidate(root: Path):
 
 class CandidateHarness:
     def __init__(self, root: Path):
-        parser_class, normalizer_class = import_candidate(root)
+        parser_class, normalizer_class = run_bounded(
+            "import candidate", import_candidate, root, timeout=IMPORT_TIMEOUT_SECONDS
+        )
         self.Parser = parser_class
         self.Normalizer = normalizer_class
 
@@ -353,15 +419,41 @@ def case_token_budget(h: CandidateHarness) -> None:
 
 
 def count_candidate_tests(root: Path) -> int:
+    """Count test functions in syntactically valid candidate test files.
+
+    A file that cannot even be parsed would never be collected or run, so it
+    earns no count points; this is the minimal quality gate on top of the raw
+    function count. The package ships mock fixtures only (the interviewer-held
+    regression sources are excluded), so every counted test is candidate work.
+    """
     total = 0
-    for path in (root / "tests").glob("test_*.py"):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        total += len(re.findall(r"^\s*def\s+test_", text, flags=re.MULTILINE))
+    for path in sorted((root / "tests").glob("test_*.py")):
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except (SyntaxError, ValueError):
+            continue
+        total += sum(
+            1 for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name.startswith("test_")
+        )
     return total
 
 
+def unparseable_test_files(root: Path) -> List[str]:
+    """Names of candidate test files that fail the syntax gate."""
+    broken = []
+    for path in sorted((root / "tests").glob("test_*.py")):
+        try:
+            ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+        except (SyntaxError, ValueError):
+            broken.append(path.name)
+    return broken
+
+
 def test_count_points(count: int) -> int:
-    # Same thresholds as the other standard questions; count includes starter tests.
+    # Same thresholds as the other standard questions; candidate packages ship
+    # mock fixtures only, so every counted test is candidate-authored.
     return 3 if count >= 8 else (1 if count >= 4 else 0)
 
 
@@ -412,9 +504,18 @@ def baseline_checks(root: Path) -> BaselineResult:
     )
     checks.append(("source compiles", compile_result.returncode == 0,
                    (compile_result.stderr or compile_result.stdout).strip()))
+    # The candidate package ships no starter test files (the hidden regression
+    # sources are excluded at packaging time), so an empty candidate-side
+    # discovery is a normal starting state: only failures matter, and the
+    # candidate's own test count is judged separately by count_candidate_tests.
+    has_candidate_tests = any((root / "tests").glob("test_*.py"))
     command = [sys.executable, "-B", str(SCORER_DIR / "run_candidate_tests.py"), str(root)]
-    ok, detail, own_passed, own_total = read_test_result(run_process(command, root))
-    checks.append(("candidate-visible tests (%d/%d)" % (own_passed, own_total), ok, detail))
+    if has_candidate_tests:
+        ok, detail, own_passed, own_total = read_test_result(run_process(command, root))
+        checks.append(("candidate-visible tests (%d/%d)" % (own_passed, own_total), ok, detail))
+    else:
+        own_passed, own_total = 0, 0
+        checks.append(("candidate-visible tests (0/0)", True, "候选包初始无公开测试文件"))
     ok, detail, passed, total = read_test_result(run_process(command + ["--trusted"], root))
     checks.append(("interviewer-held regression (%d/%d)" % (passed, total), ok, detail))
     return BaselineResult(checks, passed, total)
@@ -461,6 +562,8 @@ def main() -> int:
     harness = None
     try:
         harness = CandidateHarness(root)
+    except CaseTimeout as error:
+        print("  FAIL import candidate: %s" % error)
     except Exception as error:
         print("  FAIL import candidate: %s" % error)
 
@@ -471,7 +574,9 @@ def main() -> int:
             print("  FAIL %-35s 0/%d  candidate import failed" % (label, points))
             continue
         try:
-            fn(harness)
+            run_bounded("专项 case「%s」" % label, fn, harness)
+        except CaseTimeout as error:
+            print("  FAIL %-35s 0/%d  %s" % (label, points, error))
         except Exception as error:
             print("  FAIL %-35s 0/%d  %s" % (label, points, error))
         else:
@@ -484,6 +589,9 @@ def main() -> int:
     print("  %s %-35s %d/3  found=%d (>=8: 3; >=4: 1)" % (
         "PASS" if test_points == 3 else "PART", "candidate test count", test_points, test_count
     ))
+    broken = unparseable_test_files(root)
+    if broken:
+        print("  [提示] 以下测试文件语法无法解析，未计入数量分：%s" % ", ".join(broken))
     dynamic_score = dynamic_points(base.passed, base.total)
     print("动态验收: %d/%d 个面试官端回归测试通过" % (base.passed, base.total))
     print_summary(score, dynamic_score, CHECK_MAX, static_label="专项检查")
