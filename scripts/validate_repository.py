@@ -33,6 +33,13 @@ ALLOWED_SCORING = {
     "static-and-hidden-acceptance",
     "test-suite",
 }
+ALLOWED_DIFFICULTY = {
+    "starter",
+    "easy",
+    "medium",
+    "hard",
+    "expert",
+}
 # challenges.json 的 languages 默认按同名子目录解析（python/、nodejs/、java/…）。
 # 个别题目的实现目录不与语言同名（如 rent-agent 的 Python 实现在 agent/），
 # 在此登记例外，保持 manifest 本身只用标准语言名。
@@ -90,6 +97,7 @@ def main() -> int:
         languages = challenge.get("languages")
         challenge_type = challenge.get("type")
         scoring = challenge.get("scoring")
+        difficulty = challenge.get("difficulty")
 
         if not isinstance(challenge_id, str) or not challenge_id:
             fail(f"invalid challenge id: {challenge_id!r}")
@@ -105,6 +113,9 @@ def main() -> int:
             errors += 1
         if scoring not in ALLOWED_SCORING:
             fail(f"{challenge_id}: unsupported scoring {scoring!r}")
+            errors += 1
+        if difficulty not in ALLOWED_DIFFICULTY:
+            fail(f"{challenge_id}: unsupported difficulty {difficulty!r}")
             errors += 1
 
         if not isinstance(relative_path, str) or not relative_path:
