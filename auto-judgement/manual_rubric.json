@@ -1,0 +1,19 @@
+{
+  "version": "1.0",
+  "max_score": 58,
+  "items": [
+    {"id": "R1", "dimension": "需求拆解", "weight": 4, "criterion": "能复述目标、兼容要求和不在本题范围内的事项"},
+    {"id": "R2", "dimension": "需求拆解", "weight": 4, "criterion": "识别关键失败路径、边界或风险，并说明影响"},
+    {"id": "R3", "dimension": "需求拆解", "weight": 4, "criterion": "提出可在限定时间内完成和验证的方案，合理控制修改范围"},
+    {"id": "A1", "dimension": "AI 使用", "weight": 5, "criterion": "向 AI 提供相关需求、现有代码上下文和约束"},
+    {"id": "A2", "dimension": "AI 使用", "weight": 5, "criterion": "按任务阶段推进，根据反馈调整下一步，而非无目标重复生成"},
+    {"id": "A3", "dimension": "AI 使用", "weight": 5, "criterion": "实际审查 AI 输出，并用具体依据说明采纳或拒绝的判断"},
+    {"id": "A4", "dimension": "AI 使用", "weight": 5, "criterion": "以独立断言或运行证据核验 AI 结论，不把自述成功当成验证"},
+    {"id": "C1", "dimension": "代码理解", "weight": 5, "criterion": "能结合提交代码解释关键执行路径、数据流和失败处理"},
+    {"id": "C2", "dimension": "代码理解", "weight": 5, "criterion": "能解释职责划分、兼容性和方案取舍，指出实现的能力边界"},
+    {"id": "V1", "dimension": "验证与调试", "weight": 5, "criterion": "选择有区分度的正常、异常和边界测试，并说明关键断言能发现什么错误"},
+    {"id": "V2", "dimension": "验证与调试", "weight": 5, "criterion": "用证据缩小问题范围并复验；无报错时能提出可执行的故障注入与验证方法"},
+    {"id": "E1", "dimension": "沟通表达", "weight": 3, "criterion": "简洁说明当前进度、关键决策及其理由"},
+    {"id": "E2", "dimension": "沟通表达", "weight": 3, "criterion": "清楚区分已完成、已验证和未验证事项，收尾交接明确"}
+  ]
+}

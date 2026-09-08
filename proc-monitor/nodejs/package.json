@@ -1,0 +1,9 @@
+{
+  "name": "proc-monitor",
+  "version": "1.0.0",
+  "description": "Process resource monitor (cpu/mem/fd/thread)",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}
