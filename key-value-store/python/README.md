@@ -19,7 +19,7 @@ uvicorn main:app --reload --port 3000
 
 ```
 starter/python/
-├── main.py              # 应用入口 + 健康检查
+├── main.py              # 应用入口 + 健康检查 + 测试时钟注入端点（PUT /__test__/clock）
 ├── requirements.txt     # Python 依赖
 ├── setup.ps1            # 环境初始化脚本
 ├── FEATURES.md          # <<< 待实现功能清单，从这里开始

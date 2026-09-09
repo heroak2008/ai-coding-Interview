@@ -8,9 +8,15 @@
 const path = require("path");
 const os = require("os");
 const fs = require("fs");
-const { GPAStore } = require(path.join(__dirname, "..", "..", "nodejs", "storage", "gpastore"));
-const gpaMod = require(path.join(__dirname, "..", "..", "nodejs", "commands", "gpa"));
-const storeMod = require(path.join(__dirname, "..", "..", "nodejs", "storage", "gpastore"));
+
+const PROJECT_DIR = path.resolve(__dirname, "..", "..");
+const CANDIDATE_DIR = process.env.CANDIDATE_PROJECT_DIR
+  ? path.resolve(process.env.CANDIDATE_PROJECT_DIR)
+  : path.join(PROJECT_DIR, "nodejs");
+
+const { GPAStore } = require(path.join(CANDIDATE_DIR, "storage", "gpastore"));
+const gpaMod = require(path.join(CANDIDATE_DIR, "commands", "gpa"));
+const storeMod = require(path.join(CANDIDATE_DIR, "storage", "gpastore"));
 
 function createTempStore() {
   const store = new GPAStore();
@@ -52,8 +58,8 @@ function testRetakeBestGrade() {
   const dbPath = path.join(os.tmpdir(), `gpa_retake_${Date.now()}.json`);
   try {
     const store = new GPAStore(dbPath);
-    store.addCourse("高数", 4, "B", "2024-Fall");
-    store.addCourse("高数", 4, "A", "2025-Spring");
+    store.addCourse("高数", 4, "B", false, "2024-Fall");
+    store.addCourse("高数", 4, "A", false, "2025-Spring");
     const report = store.calcGPA();
     if (report.gpa !== 4.0) throw new Error(`重修应取最高绩点A(4.0)，GPA应为4.0，实际 ${report.gpa}`);
     console.log("PASS: 用例 3 — 重修取最高绩点而非grade字母序");

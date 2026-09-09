@@ -108,12 +108,11 @@ class PythonChecker(ProcMonitorBaseChecker):
         self.commands_code = read_file(self.commands_path)
         self.test_path = self.dir / "tests" / "test_monitor.py"
         if not self.test_path.exists():
+            # 测试质量分只统计候选人自己编写的测试文件；
+            # 题库侧 tests/ 验收脚本不计入，否则无测试的候选人也能得分。
             candidates = sorted((self.dir / "tests").glob("test_*.py"))
-            parent_acceptance = self.dir.parent / "tests" / "python" / "acceptance_test.py"
             if candidates:
                 self.test_path = candidates[0]
-            elif parent_acceptance.exists():
-                self.test_path = parent_acceptance
         self.test_code = read_file(self.test_path) if self.test_path.exists() else None
 
     def _check_commands(self):
@@ -351,12 +350,11 @@ class NodeChecker(ProcMonitorBaseChecker):
         self.commands_code = read_file(self.commands_path)
         self.test_path = self.dir / "tests" / "monitor.test.js"
         if not self.test_path.exists():
+            # 测试质量分只统计候选人自己编写的测试文件；
+            # 题库侧 tests/ 验收脚本不计入，否则无测试的候选人也能得分。
             candidates = sorted((self.dir / "tests").glob("*.test.js"))
-            parent_acceptance = self.dir.parent / "tests" / "nodejs" / "acceptance-test.js"
             if candidates:
                 self.test_path = candidates[0]
-            elif parent_acceptance.exists():
-                self.test_path = parent_acceptance
         self.test_code = read_file(self.test_path) if self.test_path.exists() else None
 
     def _check_commands(self):
@@ -581,21 +579,20 @@ def run_acceptance_tests(project_dir, lang):
     passed = 0
     details = []
 
-    candidate_tests = Path(project_dir).resolve().parent / "tests"
-    repo_tests = Path(__file__).resolve().parent.parent / "tests"
+    # 功能分只能来自题库侧验收脚本，不能执行候选人可修改的测试文件。
+    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
     if lang == "python":
-        acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
     else:
-        acceptance_dir = candidate_tests if (candidate_tests / "nodejs" / "acceptance-test.js").exists() else repo_tests
         test_script = acceptance_dir / "nodejs" / "acceptance-test.js"
         cmd = ["node", str(test_script)]
 
-    # 注入 FakeProcStore 环境变量
-    env = {**os.environ, "PROC_MONITOR_FAKE": "1"}
-
     try:
+        env = os.environ.copy()
+        env["CANDIDATE_PROJECT_DIR"] = str(Path(project_dir).resolve())
+        # 注入 FakeProcStore，保证指标固定可复现
+        env["PROC_MONITOR_FAKE"] = "1"
         result = subprocess.run(
             cmd,
             capture_output=True,

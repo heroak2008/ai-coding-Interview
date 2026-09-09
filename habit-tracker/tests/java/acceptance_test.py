@@ -11,7 +11,9 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = SCRIPT_DIR.parent.parent
-JAVA_DIR = PROJECT_DIR / "java"
+JAVA_DIR = Path(
+    os.environ.get("CANDIDATE_PROJECT_DIR", PROJECT_DIR / "java")
+).resolve()
 
 
 def _resolve_mvn():

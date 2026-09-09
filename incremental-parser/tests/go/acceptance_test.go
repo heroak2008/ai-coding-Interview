@@ -8,8 +8,15 @@ import (
 	"testing"
 )
 
-var projectDir = filepath.Join("..", "..", "go")
+var projectDir = candidateProjectDir()
 var mainGo = filepath.Join(projectDir, "main.go")
+
+func candidateProjectDir() string {
+	if candidateDir := os.Getenv("CANDIDATE_PROJECT_DIR"); candidateDir != "" {
+		return candidateDir
+	}
+	return filepath.Join("..", "..", "go")
+}
 
 func runCLI(args []string) (string, string, int, error) {
 	allArgs := append([]string{"run", "."}, args...)

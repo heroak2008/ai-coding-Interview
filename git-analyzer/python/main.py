@@ -14,18 +14,21 @@ parser = argparse.ArgumentParser(
 subparsers = parser.add_subparsers(dest="command")
 
 # summary
-subparsers.add_parser("summary", help="Show repository overview")
+p = subparsers.add_parser("summary", help="Show repository overview")
+p.add_argument("--format", choices=["text", "json"], default="text")
 
 # authors
 p = subparsers.add_parser("authors", help="List authors by commit count")
 p.add_argument("--sort", choices=["commits", "name"], default="commits")
 p.add_argument("--since", type=str, default=None)
 p.add_argument("--until", type=str, default=None)
+p.add_argument("--format", choices=["text", "json"], default="text")
 
 # files
 p = subparsers.add_parser("files", help="List most-changed files")
 p.add_argument("--sort", choices=["changes", "name"], default="changes")
 p.add_argument("--limit", type=int, default=None)
+p.add_argument("--format", choices=["text", "json"], default="text")
 
 # commits
 p = subparsers.add_parser("commits", help="List recent commits")
@@ -34,8 +37,10 @@ p.add_argument("--since", type=str, default=None)
 p.add_argument("--until", type=str, default=None)
 p.add_argument("--limit", type=int, default=20)
 p.add_argument("--grep", type=str, default=None)
+p.add_argument("--format", choices=["text", "json"], default="text")
 
 args = parser.parse_args()
+
 
 try:
     if args.command == "summary":

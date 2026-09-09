@@ -1,154 +1,39 @@
 # AI Coding 机试题库
 
-> 本仓库包含用于面试的 AI Coding 机试题，每道题包含预初始化项目和专属验收工具。
+本仓库是一套用于现场 AI Coding 面试的多语言题库，每道题包含预初始化项目和专属验收工具，重点评估候选人的需求拆解、代码阅读、AI 协作、实现验证和工程判断能力，而不只考察最终代码是否运行。
 
----
+## 题目索引
 
-## 目录结构
+| 题目 | 类型 | 语言 | 评分方式 |
+|---|---|---|---|
+| Task Manager API | REST API | Python, Node.js | 静态检查 + 黑盒验收 |
+| Key-Value Store | REST API | Python, Node.js | 静态检查 + 黑盒验收 |
+| URL Shortener API | REST API | Python, Node.js | 静态检查 + 黑盒验收 |
+| Git Analyzer | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| CSV Query | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| JSON Diff | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| Todo CLI | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| Log Analyzer | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| HTTP Latency Monitor | 增量需求变更 CLI | Python | 隔离候选包 + 分级黑盒评分 |
+| Incremental Parser | CLI / 解析器 | Python, Go | 静态检查 + 隐藏验收 |
+| Schema Validator | SDK | Python, Go | 静态检查 + 隐藏验收 |
+| Communication Tool | 通信与协议 | C, Python | 编译测试 |
+| Diff Tool | 算法与格式化 | C, Python | 编译测试 |
+| Rent Agent LLM Contract | Agent 可靠性改造 | Python 标准库 | 离线 mock 评分 |
+| Proc Monitor | CLI 工具 | Python, Node.js | 静态检查 + 黑盒验收 |
+| Cron Doctor | CLI 工具 | Python, Node.js | 静态检查 + 黑盒验收 |
+| GPA Calculator | CLI 工具 | Java, Python, Node.js | 静态检查 + 黑盒验收 |
+| Habit Tracker | CLI 工具 | Java, Python, Node.js | 静态检查 + 黑盒验收 |
 
-```
-.
-├── README.md                    # 本文件
-├── 面试官指南.md                  # 面试流程、追问题库 + 打分表（🖥️自动/👤人工）
-├── .gitignore
-├── auto-judgement/                     # 共享评分框架（各考题引用）
-│   └── base_checker.py
-│
-├── task-manager-api/            # 考题 1：任务管理 API
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # FastAPI 预初始化项目
-│   └── nodejs/                  # Express 预初始化项目
-│
-├── git-analyzer/                # 考题 2：Git 仓库分析 CLI
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── csv-query/                   # 考题 3：CSV 查询 CLI 工具
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── key-value-store/             # 考题 4：键值存储 REST API
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # FastAPI 预初始化项目
-│   └── nodejs/                  # Express 预初始化项目
-│
-├── json-diff/                   # 考题 5：JSON 深度比较 CLI 工具
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── todo-cli/                    # 考题 6：待办事项 CLI 工具（JSON 持久化）
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── log-analyzer/                # 考题 7：Web 访问日志分析 CLI 工具
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-└── url-shortener-api/           # 考题 8：URL 短链 REST API
-    ├── 题目说明.md
-    ├── 进阶扩展.md
-    ├── auto-judgement/
-    │   └── auto_score.py
-    ├── tests/
-    │   ├── python/
-    │   └── nodejs/
-    ├── python/                  # FastAPI 预初始化项目
-    └── nodejs/                  # Express 预初始化项目
-└── http-latency-monitor/        # 考题 6：HTTP 消息时延统计 CLI
-    ├── 题目说明.md
-    ├── 面试官指南.md
-    ├── change-requests/         # L1/L2/L3 按难度分级的需求变更单
-    ├── fixtures/                # 固定场景生成的脱敏 JSONL 数据
-    ├── auto-judgement/          # 黑盒行为评分器
-    ├── scripts/                 # PowerShell 一键运行、打包与评分脚本
-    ├── tools/                   # 数据生成与候选包打包工具
-    └── python/                  # 完整可运行的 Python 基线
-│
-└── proc-monitor/                # 考题 9：进程资源监控 CLI
-    ├── 题目说明.md
-    ├── 进阶扩展.md
-    ├── auto-judgement/
-    │   └── auto_score.py       # 引用根auto-judgement/base_checker.py
-    ├── tests/
-    │   ├── python/
-    │   └── nodejs/
-    ├── python/                  # Python CLI 预初始化项目（含可注入采集层）
-    └── nodejs/                  # Node.js CLI 预初始化项目
-│
-└── cron-doctor/                 # 考题 10：crontab 校验与预测 CLI
-    ├── 题目说明.md
-    ├── 进阶扩展.md
-    ├── auto-judgement/
-    │   └── auto_score.py       # 引用根auto-judgement/base_checker.py（含禁库检查）
-    ├── tests/
-    │   ├── python/
-    │   └── nodejs/
-    ├── python/                  # Python CLI 预初始化项目
-    └── nodejs/                  # Node.js CLI 预初始化项目
-```
+机器可读的完整索引位于 [`challenges.json`](challenges.json)，面试流程和观察维度见 [`面试官指南.md`](面试官指南.md)。
 
-## 考题总览
+## 使用方式
 
-| 考题 | 目录 | 类型 | 难度 | 预计工时 |
-|---|---|---|---|---|
-| Task Manager API | `task-manager-api/` | REST API | 中等 | 30–45 min |
-| Git Analyzer | `git-analyzer/` | CLI 工具 | 中等 | 30–45 min |
-| CSV Query | `csv-query/` | CLI 工具 | 中等 | 30–45 min |
-| Key-Value Store | `key-value-store/` | REST API | 中等 | 30–45 min |
-| JSON Diff | `json-diff/` | CLI 工具 | 中等 | 30–45 min |
-| Log Analyzer | `log-analyzer/` | CLI 工具 | 中等 | 30–45 min |
-| Todo CLI | `todo-cli/` | CLI 工具 | 中等 | 30–45 min |
-| URL Shortener API | `url-shortener-api/` | REST API | 中等 | 30–45 min |
-| HTTP Latency Monitor | `http-latency-monitor/` | CLI 逐级闯关 | L1 必做 → L2/L3 拔高 | 标准 30 min |
-| Proc Monitor | `proc-monitor/` | CLI 工具 | 中等 | 30–45 min |
-| Cron Doctor | `cron-doctor/` | CLI 工具 | 中等偏上 | 30–45 min |
+1. 面试官根据技术栈和目标级别选择题目。
+2. 只向候选人提供对应的候选项目，不要暴露 `auto-judgement`、`进阶扩展.md` 或模拟面试记录。
+3. 候选人先运行基线、阅读已有模型和存储层，再实现 `FEATURES.md` 中的需求。
+4. 面试结束后，由面试官在隔离环境运行题目自己的评分入口。
+5. 自动评分只覆盖可机器验证部分，最终结论必须结合人工观察。
 
 ## 公共 vs 考题专属
 
@@ -157,7 +42,7 @@
 | 公共 | 面试流程、评分标准、追问、Checklist | 根目录 |
 | 考题专属 | 题目描述、预初始化代码、验收脚本、进阶扩展或分级需求变更单 | 各考题目录内 |
 
-新增考题只需在根目录下新建一个目录，其他考题不受影响。
+新增考题只需在根目录下新建一个目录，并同步更新 [`challenges.json`](challenges.json)，其他考题不受影响。
 
 ## 快速启动
 
@@ -237,6 +122,7 @@ uvicorn main:app --reload --port 3000
 cd url-shortener-api/nodejs
 npm install
 node index.js
+
 # === http-latency-monitor（CLI 需求变更）===
 .\http-latency-monitor\scripts\check-baseline.ps1
 
@@ -301,6 +187,7 @@ python acceptance_test.py
 # === url-shortener-api ===
 cd url-shortener-api/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
+
 # === http-latency-monitor（基线回归）===
 .\http-latency-monitor\scripts\check-baseline.ps1
 
@@ -317,4 +204,10 @@ cd cron-doctor/tests/nodejs && npm install
 node acceptance-test.js
 ```
 
-前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。HTTP Latency Monitor 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。proc-monitor 的采集层可注入（环境变量 `PROC_MONITOR_FAKE=1` 或 `set_test_store()`），验收脚本据此复现固定指标，不依赖真实进程。cron-doctor 的可复现性来自静态 crontab 夹具 + 显式 `--from` UTC 参数，触发时间完全确定；并禁用 croniter/cron-parser 等定时库（auto_score 静态强制）。
+标准 REST/CLI 题的验收脚本仅覆盖核心用例，候选人需自行扩展。HTTP Latency Monitor 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。proc-monitor 的采集层可注入（环境变量 `PROC_MONITOR_FAKE=1` 或 `set_test_store()`），验收脚本据此复现固定指标，不依赖真实进程。cron-doctor 的可复现性来自静态 crontab 夹具 + 显式 `--from` UTC 参数，触发时间完全确定；并禁用 croniter/cron-parser 等定时库（auto_score 静态强制）。
+
+## 仓库维护
+
+仓库完整性检查由 `.github\workflows\repository-integrity.yml` 执行，包括题目清单、Python/Node.js 语法、Go 编译和 C 编译。贡献规范见 [`CONTRIBUTING.md`](CONTRIBUTING.md)，安全问题报告方式见 [`SECURITY.md`](SECURITY.md)。
+
+本仓库目前未声明开源许可证；在仓库所有者明确许可前，不应假定代码可在仓库之外复制、修改或重新发布。

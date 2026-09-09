@@ -44,4 +44,17 @@ function createLinkItem(entry, shortUrl) {
   };
 }
 
-module.exports = { isValidUrl, isValidCustomCode, createLinkItem };
+/**
+ * 从原始 URL 提取主机名（含端口），解析失败返回 null
+ * @param {string} url
+ * @returns {string|null}
+ */
+function extractHost(url) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { isValidUrl, isValidCustomCode, createLinkItem, extractHost };

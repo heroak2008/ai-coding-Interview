@@ -82,12 +82,30 @@ class JsonDiffBaseChecker(BaseChecker):
     def _check_file_load_error_handling(self):
         raise NotImplementedError
 
+    def _check_nested_type_mismatch(self):
+        raise NotImplementedError
+
+    def _check_null_vs_missing(self):
+        raise NotImplementedError
+
 
 # ============================================================
 # Python 检查器
 # ============================================================
 
 class PythonChecker(JsonDiffBaseChecker):
+    # 禁用的现成 diff 库（禁库政策）——本题考核手写 JSON 深度比较
+    LIB_PATTERNS = [
+        r'\bimport\s+deepdiff\b',
+        r'\bfrom\s+deepdiff\b',
+        r'\bimport\s+dictdiffer\b',
+        r'\bfrom\s+dictdiffer\b',
+        r'\bimport\s+jsondiff\b',
+        r'\bfrom\s+jsondiff\b',
+        r'\bimport\s+json_tools\b',
+        r'\bfrom\s+json_tools\b',
+    ]
+
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.commands_path = self.dir / "commands" / "diff.py"
@@ -198,12 +216,55 @@ class PythonChecker(JsonDiffBaseChecker):
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
+        """禁库 + 不直接 json.load/open 读文件。"""
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
+        # 禁库检查
+        for pat in self.LIB_PATTERNS:
+            if re.search(pat, self.commands_code, re.IGNORECASE):
+                return False, f"发现禁用 diff 库导入（{pat}）"
         # 命令处理函数中不应直接调用 json.load/open
         if "json.load" in self.commands_code or "open(" in self.commands_code:
             return False, "命令文件中发现直接文件操作，应通过 loader 层"
-        return True, "命令文件职责分离正确"
+        return True, "命令文件职责分离正确（无禁库、无直读）"
+
+    def _check_nested_type_mismatch(self):
+        """F9: 嵌套类型不匹配逐层报告（strict 透传 + 点号路径输出）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        # strict 命令必须把 strict=True 透传给存储层递归比较
+        has_strict_pass = "strict=True" in self.commands_code or \
+                          "deep_compare(" in self.commands_code and "strict" in self.commands_code
+        # 差异路径按点号格式输出（存储层生成，命令层需保留完整 path 而非仅末段键名）
+        has_path_output = "e.path" in self.commands_code or "entry.path" in self.commands_code or \
+                          ".path" in self.commands_code
+        if has_strict_pass and has_path_output:
+            return True, "strict 透传 + 嵌套路径输出均已实现"
+        if has_strict_pass:
+            return False, "已透传 strict 但输出未保留嵌套路径"
+        return False, "未将 strict=True 透传给 deep_compare"
+
+    def _check_null_vs_missing(self):
+        """F10: null 与缺键区分（存在性用 in 判断，不得用假值判断吞掉 null）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        # 命令层必须实际调用存储层深度比较，F10 语义才有落点（桩代码不给分）
+        if "deep_compare(" not in self.commands_code:
+            return False, "未调用 loader.deep_compare，null 语义无从体现"
+        # 假值判断是 null 杀手：if not v / if not value 会把 null 与缺键混同
+        has_bad_null_check = any(
+            re.search(rf'if\s+not\s+{name}\s*[:\]]', self.commands_code)
+            for name in ("v", "value", "val", "old_value", "new_value")
+        )
+        has_presence_check = " in obj" in self.commands_code or \
+                             " in data" in self.commands_code or \
+                             ".get(" in self.commands_code or \
+                             "is None" in self.commands_code
+        if has_bad_null_check:
+            return False, "发现 if not v 假值判断，会把 null 与缺键/假值混同（F10）"
+        if has_presence_check:
+            return True, "键存在性判断未使用假值捷径（null 安全）"
+        return True, "未发现假值判断（null 语义未破坏）"
 
     def _check_error_messages(self):
         if not self.commands_code:
@@ -312,6 +373,12 @@ class PythonChecker(JsonDiffBaseChecker):
         # 17. F8: diff --ignore-keys (2pts)
         evaluate("F8 忽略指定键", self._check_ignore_keys, 2)
 
+        # 18. F9: 嵌套类型不匹配语义 (2pts)
+        evaluate("F9 嵌套类型不匹配", self._check_nested_type_mismatch, 2)
+
+        # 19. F10: null 与缺键区分 (2pts)
+        evaluate("F10 null与缺键区分", self._check_null_vs_missing, 2)
+
         return results, score
 
     def _check_ignore_keys(self):
@@ -375,6 +442,20 @@ class PythonChecker(JsonDiffBaseChecker):
 # ============================================================
 
 class NodeChecker(JsonDiffBaseChecker):
+    # 禁用的现成 diff 库（禁库政策）—— require / import 两种形式
+    LIB_PATTERNS = [
+        r'require\s*\(\s*["\']deep-diff["\']',
+        r'require\s*\(\s*["\']deep-object-diff["\']',
+        r'require\s*\(\s*["\']json-diff["\']',
+        r'require\s*\(\s*["\']jsondiffpatch["\']',
+        r'require\s*\(\s*["\']microdiff["\']',
+        r'from\s+["\']deep-diff["\']',
+        r'from\s+["\']deep-object-diff["\']',
+        r'from\s+["\']json-diff["\']',
+        r'from\s+["\']jsondiffpatch["\']',
+        r'from\s+["\']microdiff["\']',
+    ]
+
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.commands_path = self.dir / "commands" / "diff.js"
@@ -466,17 +547,62 @@ class NodeChecker(JsonDiffBaseChecker):
     def _check_no_duplicate_logic(self):
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
-        load_calls = self.commands_code.split("loader.load(").length - 1
-        if load_calls >= 3:
+        # 4 个命令各加载 2 个文件属正常用法（8 次），超过才算重复
+        load_calls = self.commands_code.count("loader.load(")
+        if load_calls > 8:
             return False, f"loader.load 调用 {load_calls} 次，可能存在重复"
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
+        """禁库 + 不直接 readFileSync/JSON.parse 读文件。"""
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
+        # 禁库检查
+        for pat in self.LIB_PATTERNS:
+            if re.search(pat, self.commands_code, re.IGNORECASE):
+                return False, f"发现禁用 diff 库导入（{pat}）"
         if "readFileSync" in self.commands_code or "JSON.parse" in self.commands_code:
             return False, "命令文件中发现直接文件操作，应通过 loader 层"
-        return True, "命令文件职责分离正确"
+        return True, "命令文件职责分离正确（无禁库、无直读）"
+
+    def _check_nested_type_mismatch(self):
+        """F9: 嵌套类型不匹配逐层报告（strict 透传 + 点号路径输出）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        # strict 命令必须把 strict=true 透传给存储层递归比较
+        has_strict_pass = "deepCompare(" in self.commands_code and "true" in self.commands_code
+        # 差异路径按点号格式输出（存储层生成，命令层需保留完整 path 而非仅末段键名）
+        has_path_output = ".path" in self.commands_code
+        if has_strict_pass and has_path_output:
+            return True, "strict 透传 + 嵌套路径输出均已实现"
+        if has_strict_pass:
+            return False, "已透传 strict 但输出未保留嵌套路径"
+        return False, "未将 strict=true 透传给 deepCompare"
+
+    def _check_null_vs_missing(self):
+        """F10: null 与缺键区分（存在性用 in 判断，不得用假值判断吞掉 null）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        # 命令层必须实际调用存储层深度比较，F10 语义才有落点（桩代码不给分）
+        if "deepCompare(" not in self.commands_code:
+            return False, "未调用 loader.deepCompare，null 语义无从体现"
+        # 假值判断是 null 杀手：if (!v) / if (!value) 会把 null 与缺键混同
+        has_bad_null_check = any(
+            re.search(rf'if\s*\(\s*!\s*{name}\s*\)', self.commands_code)
+            for name in ("v", "value", "val", "old_value", "new_value")
+        )
+        has_presence_check = " in obj" in self.commands_code or \
+                             " in data" in self.commands_code or \
+                             " in d1" in self.commands_code or \
+                             " in d2" in self.commands_code or \
+                             "!== undefined" in self.commands_code or \
+                             "=== null" in self.commands_code or \
+                             "!== null" in self.commands_code
+        if has_bad_null_check:
+            return False, "发现 if (!v) 假值判断，会把 null 与缺键/假值混同（F10）"
+        if has_presence_check:
+            return True, "键存在性判断未使用假值捷径（null 安全）"
+        return True, "未发现假值判断（null 语义未破坏）"
 
     def _check_error_messages(self):
         if not self.commands_code:
@@ -584,6 +710,12 @@ class NodeChecker(JsonDiffBaseChecker):
         # 17. F8: diff --ignore-keys (2pts)
         evaluate("F8 忽略指定键", self._check_ignore_keys, 2)
 
+        # 18. F9: 嵌套类型不匹配语义 (2pts)
+        evaluate("F9 嵌套类型不匹配", self._check_nested_type_mismatch, 2)
+
+        # 19. F10: null 与缺键区分 (2pts)
+        evaluate("F10 null与缺键区分", self._check_null_vs_missing, 2)
+
         return results, score
 
     def _check_ignore_keys(self):
@@ -647,17 +779,13 @@ class NodeChecker(JsonDiffBaseChecker):
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 7 个基础验收用例。返回 (passed, total, details)"""
+    total = 7
     passed = 0
     details = []
 
-    # 优先使用被评项目同级 tests/ 目录（内含候选人扩展后的验收脚本），
-    # 否则回退到脚本所在题库目录的 tests/（原地评分场景）。
-    # 注意：必须用被评项目的验收脚本，否则会错误地测试题库原始桩代码。
-    candidate_tests = Path(project_dir).resolve().parent / "tests"
-    repo_tests = Path(__file__).resolve().parent.parent / "tests"
-    acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
+    # 功能分只能来自题库侧验收脚本，不能执行候选人可修改的测试文件。
+    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -666,12 +794,15 @@ def run_acceptance_tests(project_dir, lang):
         cmd = ["node", str(test_script)]
 
     try:
+        env = os.environ.copy()
+        env["CANDIDATE_PROJECT_DIR"] = str(Path(project_dir).resolve())
         result = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
             timeout=30,
             cwd=str(acceptance_dir),
+            env=env,
         )
         output = result.stdout + result.stderr
         # 统计 PASS 数量
@@ -734,7 +865,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 47  # 37 基础项 + F5(3) + F6(2) + F7(3) + F8(2)
+    STATIC_MAX_SCORE = 51  # 37 基础项 + F5(3) + F6(2) + F7(3) + F8(2) + F9(2) + F10(2)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 
@@ -749,7 +880,7 @@ def main():
     for d in details:
         print(f"  {d}")
 
-    dynamic_score = int(passed / total * 5) if total > 0 else 0
+    dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----

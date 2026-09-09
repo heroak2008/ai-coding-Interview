@@ -217,14 +217,22 @@ class PythonChecker(IncrParserBaseChecker):
         return results, score
 
     def _run_acceptance_tests(self):
-        acceptance_path = self.dir.parent / "tests" / "python" / "acceptance_test.py"
+        acceptance_path = (
+            Path(__file__).resolve().parent.parent
+            / "tests"
+            / "python"
+            / "acceptance_test.py"
+        )
         if not acceptance_path.exists():
             return 0, 0, "验收测试文件不存在"
         try:
+            env = os.environ.copy()
+            env["CANDIDATE_PROJECT_DIR"] = str(self.dir)
             result = subprocess.run(
                 [sys.executable, str(acceptance_path)],
                 capture_output=True, text=True, timeout=60,
                 cwd=str(acceptance_path.parent),
+                env=env,
             )
             output = result.stdout + result.stderr
         except subprocess.TimeoutExpired:
@@ -336,15 +344,23 @@ class GoChecker(IncrParserBaseChecker):
         return len(cases), f"发现 {len(cases)} 个测试函数"
 
     def _run_acceptance_tests(self):
-        acceptance_path = self.dir.parent / "tests" / "go" / "acceptance_test.go"
+        acceptance_path = (
+            Path(__file__).resolve().parent.parent
+            / "tests"
+            / "go"
+            / "acceptance_test.go"
+        )
         if not acceptance_path.exists():
             return 0, 0, "验收测试文件不存在"
         test_dir = str(acceptance_path.parent)
         try:
+            env = os.environ.copy()
+            env["CANDIDATE_PROJECT_DIR"] = str(self.dir)
             result = subprocess.run(
                 ["go", "test", "-v", "-count=1", "-run", "Test", "."],
                 capture_output=True, text=True, timeout=120,
                 cwd=test_dir,
+                env=env,
             )
             output = result.stdout + result.stderr
         except subprocess.TimeoutExpired:
@@ -444,7 +460,7 @@ if __name__ == "__main__":
     passed, total, msg = checker._run_acceptance_tests()
     print(f"\n动态验收: {msg}")
     if total > 0:
-        dynamic_score = round(passed / total * dynamic_max)
+        dynamic_score = round(passed / total * dynamic_max, 1)
     else:
         dynamic_score = 0
     print(f"  动态得分: {dynamic_score}/{dynamic_max} (通过 {passed}/{total} 用例)")

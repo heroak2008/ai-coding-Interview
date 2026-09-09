@@ -38,3 +38,11 @@ class LinkList(BaseModel):
     """短链列表响应"""
     links: list[LinkItem]
     count: int
+
+
+class LinkStats(BaseModel):
+    """短链点击统计响应"""
+    code: str
+    url: str
+    clicks: int
+    created_at: str

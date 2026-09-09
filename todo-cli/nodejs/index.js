@@ -2,21 +2,23 @@
  * todo-cli — 待办事项命令行工具（JSON 文件持久化）
  */
 
-const { cmdAdd, cmdList, cmdDone, cmdRemove, cmdSearch } = require("./commands/todo");
+const { cmdAdd, cmdList, cmdDone, cmdRemove, cmdSearch, cmdEdit, cmdClear } = require("./commands/todo");
 
 /**
- * 简易参数解析。返回对象 { command, arg, file, done, pending, format, sort, priority }。
+ * 简易参数解析。返回对象 { command, arg, arg2, file, done, pending, format, sort, priority, force }。
  */
 function parseArgs(argv) {
   const args = {
     command: null,
     arg: null,
+    arg2: null, // edit <id> <title> 的第二个位置参数（F9）
     file: "todos.json",
     done: false,
     pending: false,
     format: "text",
     sort: null,
     priority: "medium",
+    force: false,
   };
   const positional = [];
 
@@ -38,6 +40,8 @@ function parseArgs(argv) {
     } else if (a === "--priority") {
       args.priority = argv[i + 1] || "medium"; // F8: 设置优先级
       i++;
+    } else if (a === "--force") {
+      args.force = true; // F10: clear 跳过确认
     } else if (!a.startsWith("--")) {
       positional.push(a);
     }
@@ -45,11 +49,12 @@ function parseArgs(argv) {
 
   args.command = positional[0] || null;
   args.arg = positional[1] || null;
+  args.arg2 = positional[2] || null;
   return args;
 }
 
 function printUsage() {
-  console.log("Usage: node index.js <add|list|done|remove|search> [arg] [--file todos.json]");
+  console.log("Usage: node index.js <add|list|done|remove|search|edit|clear> [arg] [--file todos.json]");
   console.log("");
   console.log("Commands:");
   console.log("  add <title>    Add a new todo item");
@@ -57,6 +62,8 @@ function printUsage() {
   console.log("  done <id>      Mark a todo item as completed");
   console.log("  remove <id>    Remove a todo item");
   console.log("  search <kw>    Search todos by title keyword");
+  console.log("  edit <id> <t>  Edit the title of a todo item");
+  console.log("  clear [--f.]   Remove all completed todos");
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -67,15 +74,22 @@ if (!args.command) {
 }
 
 // 参数数量校验
-const NEEDS_ARG = ["add", "done", "remove", "search"];
+const NEEDS_ARG = ["add", "done", "remove", "search", "edit"];
 if (NEEDS_ARG.includes(args.command) && args.arg === null) {
   console.error(`错误: command '${args.command}' requires an argument`);
   printUsage();
   process.exit(2);
 }
 
+// edit 需要第二个位置参数（新标题）
+if (args.command === "edit" && args.arg2 === null) {
+  console.error("错误: command 'edit' requires a new title argument");
+  printUsage();
+  process.exit(2);
+}
+
 // id 参数必须是整数
-if (args.command === "done" || args.command === "remove") {
+if (args.command === "done" || args.command === "remove" || args.command === "edit") {
   const id = Number(args.arg);
   if (!Number.isInteger(id)) {
     console.error(`错误: invalid id '${args.arg}' (expected integer)`);
@@ -100,6 +114,12 @@ try {
       break;
     case "search":
       cmdSearch(args);
+      break;
+    case "edit":
+      cmdEdit(args);
+      break;
+    case "clear":
+      cmdClear(args);
       break;
     default:
       console.error(`错误: unknown command '${args.command}'`);

@@ -11,27 +11,20 @@ from storage.habitstore import store
 # ================================================================
 def cmd_add(args):
     # TODO: implement
-
+    raise SystemExit("not implemented")
 
 
 # ================================================================
-# F2/F3: checkin — 打卡
+# F2: checkin — 打卡
 # ================================================================
 def cmd_checkin(args):
     # TODO: implement
-
-
-
-# ================================================================
-# F4/F5: streak — 连续天数
-# ================================================================
-def cmd_streak(args):
-    # TODO: implement
-
+    raise SystemExit("not implemented")
 
 
 # ================================================================
-# F6: report — 统计报告
+# F3: report — 打卡密度报告
 # ================================================================
 def cmd_report(args):
     # TODO: implement
+    raise SystemExit("not implemented")

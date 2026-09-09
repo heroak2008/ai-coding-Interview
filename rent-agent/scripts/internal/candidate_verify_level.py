@@ -91,10 +91,15 @@ def parse_with(replies, message="海淀两居"):
 
 def verify_baseline() -> None:
     run([sys.executable, "-B", "-m", "compileall", "-q", "agent"], "源码编译")
-    run(
-        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-v"],
-        "公开基线测试",
-    )
+    if any((ROOT / "tests").glob("test_*.py")):
+        run(
+            [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-v"],
+            "公开基线测试",
+        )
+    else:
+        # 候选包不预置公开测试文件（隐藏回归不进入候选包）；无测试时
+        # 只跳过本地发现，端到端基线由 scripts/run_mock_conversation.py 展示。
+        print("[通过] 公开基线测试（初始无预置测试文件，请自行补充）")
 
 
 def verify_task() -> None:

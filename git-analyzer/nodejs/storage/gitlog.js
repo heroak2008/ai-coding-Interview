@@ -110,7 +110,9 @@ class GitLogStore {
   // ------------------------------------------------------------------
 
   /**
-   * 返回作者及其提交数。
+   * 返回作者及其提交数（不含 merge 提交）。
+   * merge 提交不产生代码变更，统计作者真实贡献时必须排除
+   * （等价于 git shortlog --no-merges 的口径）。
    * @param {"commits"|"name"} [sortBy="commits"]
    * @returns {AuthorStats[]}
    */

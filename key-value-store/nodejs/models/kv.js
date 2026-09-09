@@ -17,4 +17,23 @@ function createKVItem(key, value, ttlSeconds = null, createdAt) {
   };
 }
 
-module.exports = { createKVItem };
+/**
+ * 创建键元数据对象
+ * @param {string} key
+ * @param {string} createdAt
+ * @param {number|null} ttlSeconds
+ * @param {number|null} remainingTtlSeconds
+ * @param {number} sizeBytes value 的 UTF-8 字节数
+ * @returns {object}
+ */
+function createKeyMeta(key, createdAt, ttlSeconds, remainingTtlSeconds, sizeBytes) {
+  return {
+    key,
+    created_at: createdAt,
+    ttl_seconds: ttlSeconds,
+    remaining_ttl_seconds: remainingTtlSeconds,
+    size_bytes: sizeBytes,
+  };
+}
+
+module.exports = { createKVItem, createKeyMeta };

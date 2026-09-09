@@ -43,3 +43,19 @@ def cmd_remove(args):
 def cmd_search(args):
     # TODO: implement
     print("TODO: implement search command")
+
+
+# ================================================================
+# F9: edit — 编辑待办标题
+# ================================================================
+def cmd_edit(args):
+    # TODO: implement
+    print("TODO: implement edit command")
+
+
+# ================================================================
+# F10: clear — 清空已完成待办
+# ================================================================
+def cmd_clear(args):
+    # TODO: implement
+    print("TODO: implement clear command")

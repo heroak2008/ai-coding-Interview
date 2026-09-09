@@ -10,8 +10,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent
-_spec = importlib.util.spec_from_file_location("base_checker", _ROOT / "base_checker.py")
+# ---- 导入共享评分框架 ----
+_ROOT = Path(__file__).resolve().parents[2]
+_spec = importlib.util.spec_from_file_location(
+    "base_checker", _ROOT / "auto-judgement" / "base_checker.py"
+)
 _base = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_base)
 read_file = _base.read_file
@@ -484,27 +487,21 @@ class JavaChecker(GPABaseChecker):
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    total = 7
+    """运行 3 个基础验收用例。返回 (passed, total, details)"""
+    total = 3
     passed = 0
     details = []
 
+    # 功能分只能来自题库侧验收脚本，不能执行候选人可修改的测试文件。
     acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
     project_dir_resolved = Path(project_dir).resolve()
 
     if lang == "python":
-        candidate_script = project_dir_resolved.parent / "tests" / "python" / "acceptance_test.py"
-        if not candidate_script.exists():
-            candidate_script = project_dir_resolved / "tests" / "python" / "acceptance_test.py"
-        test_script = acceptance_dir / "python" / "acceptance_test.py" if (acceptance_dir / "python" / "acceptance_test.py").exists() else candidate_script
+        test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
-        cwd = str(test_script.parent)
     elif lang == "nodejs":
-        candidate_script = project_dir_resolved.parent / "tests" / "nodejs" / "acceptance-test.js"
-        if not candidate_script.exists():
-            candidate_script = project_dir_resolved / "tests" / "nodejs" / "acceptance-test.js"
-        test_script = acceptance_dir / "nodejs" / "acceptance-test.js" if (acceptance_dir / "nodejs" / "acceptance-test.js").exists() else candidate_script
+        test_script = acceptance_dir / "nodejs" / "acceptance-test.js"
         cmd = ["node", str(test_script)]
-        cwd = str(test_script.parent)
     elif lang == "java":
         java_dir = project_dir_resolved
         java_home, mvn_cmd, java_env = resolve_java_env()
@@ -521,12 +518,8 @@ def run_acceptance_tests(project_dir, lang):
         except Exception as e:
             details.append(f"✗ Java编译异常: {e}")
             return 0, total, details
-        candidate_script = project_dir_resolved.parent / "tests" / "java" / "acceptance_test.py"
-        if not candidate_script.exists():
-            candidate_script = project_dir_resolved / "tests" / "java" / "acceptance_test.py"
-        test_script = acceptance_dir / "java" / "acceptance_test.py" if (acceptance_dir / "java" / "acceptance_test.py").exists() else candidate_script
+        test_script = acceptance_dir / "java" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
-        cwd = str(test_script.parent)
     else:
         return 0, total, [f"✗ 不支持的语言: {lang}"]
 
@@ -535,21 +528,17 @@ def run_acceptance_tests(project_dir, lang):
         if lang == "java":
             env.update(java_env)
         if lang == "python":
+            # python 验收脚本直接 import 候选代码（storage/commands 包），
+            # 需把候选项目目录加入 PYTHONPATH
             existing = env.get("PYTHONPATH", "")
-            extras = [str(project_dir_resolved)]
-            tests_parent = project_dir_resolved.parent.parent
-            if (tests_parent / "tests").exists():
-                extras.append(str(tests_parent))
-            if (acceptance_dir.parent).exists():
-                extras.append(str(acceptance_dir.parent))
-            extra = os.pathsep.join(extras)
             if existing:
-                env["PYTHONPATH"] = extra + os.pathsep + existing
+                env["PYTHONPATH"] = str(project_dir_resolved) + os.pathsep + existing
             else:
-                env["PYTHONPATH"] = extra
+                env["PYTHONPATH"] = str(project_dir_resolved)
+        env["CANDIDATE_PROJECT_DIR"] = str(project_dir_resolved)
         env["PYTHONIOENCODING"] = "utf-8"
         result = subprocess.run(
-            cmd, capture_output=True, text=True, timeout=30, cwd=cwd,
+            cmd, capture_output=True, text=True, timeout=60, cwd=str(acceptance_dir),
             encoding="utf-8", errors="replace", env=env,
         )
         output = (result.stdout or "") + (result.stderr or "")
@@ -580,10 +569,13 @@ def detect_language(project_dir):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("用法: python auto_score.py <project_dir>")
+        print("用法: python auto_score.py <project_dir|language>")
         sys.exit(1)
 
     project_dir = sys.argv[1]
+    # 允许直接传语言名（python/nodejs/java），指向题库自带实现目录
+    if project_dir.lower() in ("python", "nodejs", "java"):
+        project_dir = str(Path(__file__).resolve().parent.parent / project_dir.lower())
     lang = detect_language(project_dir)
 
     if not lang:

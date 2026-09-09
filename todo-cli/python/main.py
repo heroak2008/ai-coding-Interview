@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from commands.todo import cmd_add, cmd_list, cmd_done, cmd_remove, cmd_search
+from commands.todo import cmd_add, cmd_list, cmd_done, cmd_remove, cmd_search, cmd_edit, cmd_clear
 
 
 parser = argparse.ArgumentParser(
@@ -47,6 +47,17 @@ p = subparsers.add_parser("search", help="Search todos by title keyword")
 p.add_argument("keyword", type=str, help="Keyword to search in titles (F7)")
 add_file_arg(p)
 
+# edit (F9)
+p = subparsers.add_parser("edit", help="Edit the title of a todo item")
+p.add_argument("id", type=int, help="Todo item id")
+p.add_argument("title", type=str, help="New todo title")
+add_file_arg(p)
+
+# clear (F10)
+p = subparsers.add_parser("clear", help="Remove all completed todos")
+p.add_argument("--force", action="store_true", help="Skip the confirmation prompt")
+add_file_arg(p)
+
 args = parser.parse_args()
 
 try:
@@ -60,6 +71,10 @@ try:
         cmd_remove(args)
     elif args.command == "search":
         cmd_search(args)
+    elif args.command == "edit":
+        cmd_edit(args)
+    elif args.command == "clear":
+        cmd_clear(args)
     else:
         parser.print_help()
 except (FileNotFoundError, ValueError) as e:

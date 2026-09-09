@@ -44,3 +44,11 @@ def cmd_stats(args):
 def cmd_group(args):
     # TODO: implement
     print("TODO: implement group command")
+
+
+# ================================================================
+# F7: aggregate — 数值聚合
+# ================================================================
+def cmd_aggregate(args):
+    # TODO: implement
+    print("TODO: implement aggregate command")

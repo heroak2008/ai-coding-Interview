@@ -15,7 +15,11 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../python"))
+PROJECT_DIR = os.environ.get(
+    "CANDIDATE_PROJECT_DIR",
+    os.path.join(os.path.dirname(__file__), "../../python"),
+)
+sys.path.insert(0, os.path.abspath(PROJECT_DIR))
 
 from sv import (
     FieldDef,
@@ -109,4 +113,3 @@ if __name__ == "__main__":
     print(f"\n结果: {passed}/{total} 通过")
     if failures:
         sys.exit(1)
-

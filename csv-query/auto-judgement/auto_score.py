@@ -46,6 +46,7 @@ class CsvQueryBaseChecker(BaseChecker):
         ("sort",   "sort 命令已实现"),
         ("stats",  "stats 命令已实现"),
         ("group",  "group 命令已实现"),
+        ("aggregate", "aggregate 命令已实现"),
     ]
 
     def __init__(self, project_dir):
@@ -89,12 +90,34 @@ class CsvQueryBaseChecker(BaseChecker):
     def _check_error_messages(self):
         raise NotImplementedError
 
+    def _check_aggregate_impl(self):
+        raise NotImplementedError
+
+    def _check_numeric_sort(self):
+        raise NotImplementedError
+
 
 # ============================================================
 # Python 检查器
 # ============================================================
 
 class PythonChecker(CsvQueryBaseChecker):
+    # 禁用的数据处理库（禁库政策）——本题考核手写 CSV 解析与查询
+    LIB_PATTERNS = [
+        r'\bimport\s+pandas\b',
+        r'\bfrom\s+pandas\b',
+        r'\bimport\s+polars\b',
+        r'\bfrom\s+polars\b',
+        r'\bimport\s+duckdb\b',
+        r'\bfrom\s+duckdb\b',
+        r'\bimport\s+pyspark\b',
+        r'\bfrom\s+pyspark\b',
+        r'\bimport\s+dask\b',
+        r'\bfrom\s+dask\b',
+        r'\bimport\s+modin\b',
+        r'\bfrom\s+modin\b',
+    ]
+
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.commands_path = self.dir / "commands" / "query.py"
@@ -120,6 +143,7 @@ class PythonChecker(CsvQueryBaseChecker):
             "sort":   r"def cmd_sort\(",
             "stats":  r"def cmd_stats\(",
             "group":  r"def cmd_group\(",
+            "aggregate": r"def cmd_aggregate\(",
         }
         for name, pattern in func_patterns.items():
             match = re.search(pattern, self.commands_code)
@@ -224,12 +248,17 @@ class PythonChecker(CsvQueryBaseChecker):
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
+        """禁库 + 不直接 open()/csv.reader 读文件。"""
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
+        # 禁库检查
+        for pat in self.LIB_PATTERNS:
+            if re.search(pat, self.commands_code, re.IGNORECASE):
+                return False, f"发现禁用数据处理库导入（{pat}）"
         # 命令处理函数中不应直接调用 open() 或 csv 模块
         if "open(" in self.commands_code or "csv.reader" in self.commands_code:
             return False, "命令文件中发现直接文件读取，应通过 store 层"
-        return True, "命令文件职责分离正确"
+        return True, "命令文件职责分离正确（无禁库、无直读）"
 
     def _check_error_messages(self):
         if not self.commands_code:
@@ -283,7 +312,7 @@ class PythonChecker(CsvQueryBaseChecker):
         evaluate("测试: 过滤条件", self._check_filter_test, 2)
         evaluate("测试: 数值统计", self._check_stats_test, 2)
         evaluate("无重复逻辑", self._check_no_duplicate_logic, 2)
-        evaluate("模块职责分离", self._check_module_separation, 2)
+        evaluate("模块职责分离+禁库", self._check_module_separation, 2)
         evaluate("清晰错误消息", self._check_error_messages, 2)
 
         # F5: group 分组聚合 (3pts)
@@ -331,6 +360,14 @@ class PythonChecker(CsvQueryBaseChecker):
 # ============================================================
 
 class NodeChecker(CsvQueryBaseChecker):
+    # 禁用的 CSV 解析库（禁库政策）—— require / import 两种形式
+    LIB_PATTERNS = [
+        r'require\s*\(\s*["\']csv-parse["\']',
+        r'require\s*\(\s*["\']papaparse["\']',
+        r'from\s+["\']csv-parse["\']',
+        r'from\s+["\']papaparse["\']',
+    ]
+
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.commands_path = self.dir / "commands" / "query.js"
@@ -451,11 +488,15 @@ class NodeChecker(CsvQueryBaseChecker):
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
+        """禁库 + 不直接 readFileSync 读文件。"""
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
+        for pat in self.LIB_PATTERNS:
+            if re.search(pat, self.commands_code, re.IGNORECASE):
+                return False, f"发现禁用 CSV 解析库导入（{pat}）"
         if "readFileSync" in self.commands_code or "fs." in self.commands_code:
             return False, "命令文件中发现直接文件读取，应通过 store 层"
-        return True, "命令文件职责分离正确"
+        return True, "命令文件职责分离正确（无禁库、无直读）"
 
     def _check_error_messages(self):
         if not self.commands_code:
@@ -507,7 +548,7 @@ class NodeChecker(CsvQueryBaseChecker):
         evaluate("测试: 过滤条件", self._check_filter_test, 2)
         evaluate("测试: 数值统计", self._check_stats_test, 2)
         evaluate("无重复逻辑", self._check_no_duplicate_logic, 2)
-        evaluate("模块职责分离", self._check_module_separation, 2)
+        evaluate("模块职责分离+禁库", self._check_module_separation, 2)
         evaluate("清晰错误消息", self._check_error_messages, 2)
 
         # F5: group 分组聚合 (3pts)
@@ -555,15 +596,13 @@ class NodeChecker(CsvQueryBaseChecker):
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 7 个基础验收用例。返回 (passed, total, details)"""
+    total = 7
     passed = 0
     details = []
 
-    # 优先使用被评项目同级 tests/（含候选人扩展后的验收脚本），否则回退题库 tests/
-    candidate_tests = Path(project_dir).resolve().parent / "tests"
-    repo_tests = Path(__file__).resolve().parent.parent / "tests"
-    acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
+    # 功能分只能来自题库侧验收脚本，不能执行候选人可修改的测试文件。
+    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -572,12 +611,15 @@ def run_acceptance_tests(project_dir, lang):
         cmd = ["node", str(test_script)]
 
     try:
+        env = os.environ.copy()
+        env["CANDIDATE_PROJECT_DIR"] = str(Path(project_dir).resolve())
         result = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
             timeout=30,
             cwd=str(acceptance_dir),
+            env=env,
         )
         output = result.stdout + result.stderr
         for line in output.split("\n"):
@@ -652,7 +694,7 @@ def main():
     for d in details:
         print(f"  {d}")
 
-    dynamic_score = int(passed / total * 5) if total > 0 else 0
+    dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----

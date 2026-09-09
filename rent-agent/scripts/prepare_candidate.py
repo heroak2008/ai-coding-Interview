@@ -20,14 +20,30 @@ if hasattr(sys.stderr, "reconfigure"):
 SCRIPT_ROOT = Path(__file__).resolve().parent
 ROOT = SCRIPT_ROOT.parent
 DEFAULT_OUTPUT = ROOT.parent / "candidate-rent-agent"
+# 动态验收（run_candidate_tests.py --trusted）使用的面试官端回归源文件。
+# 它们绝不进入候选包：候选人不应提前看到动态分的全部验收用例。
+HIDDEN_TEST_SOURCES = ("test_baseline.py", "test_end_to_end.py")
 
 
-def copy_tree(source: Path, target: Path) -> None:
+def copy_tree(source: Path, target: Path, *, ignore: tuple = ()) -> None:
     shutil.copytree(
         source,
         target,
-        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".venv", "logs"),
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".venv", "logs", *ignore),
     )
+
+
+def copy_public_tests(source: Path, target: Path) -> None:
+    """Copy candidate-visible tests, excluding the hidden regression sources.
+
+    The excluded files are exactly the modules loaded by
+    ``auto-judgement/run_candidate_tests.py --trusted`` for the dynamic score.
+    Their fixtures (``fakes.py``, ``mock_services.py``, ``e2e_scenario.py``)
+    stay in the package: ``run_mock_conversation.py`` needs ``e2e_scenario``,
+    and candidates may reuse them for their own added tests. ``e2e_scenario``
+    itself contains no assertions, so shipping it leaks no acceptance cases.
+    """
+    copy_tree(source, target, ignore=HIDDEN_TEST_SOURCES)
 
 
 def build_package(output: Path) -> None:
@@ -40,7 +56,7 @@ def build_package(output: Path) -> None:
     shutil.copy2(ROOT / "config" / "slots.json", config_output / "slots.json")
     shutil.copy2(ROOT / "config" / "system_prompt.txt", config_output / "system_prompt.txt")
     shutil.copy2(ROOT / "config" / "interview_config.json", config_output / "config.json")
-    copy_tree(ROOT / "tests", output / "tests")
+    copy_public_tests(ROOT / "tests", output / "tests")
     scripts = output / "scripts"
     scripts.mkdir()
     shutil.copy2(SCRIPT_ROOT / "internal" / "candidate_verify_level.py",
@@ -127,6 +143,7 @@ def main() -> int:
         return 1
     print("[成功] 候选包已生成：%s" % args.output.resolve())
     print("[提示] 只把该目录交给候选人；不要提供 auto-judgement。")
+    print("[提示] 隐藏动态回归（%s）未包含在候选包内。" % ", ".join(HIDDEN_TEST_SOURCES))
     return 0
 
 

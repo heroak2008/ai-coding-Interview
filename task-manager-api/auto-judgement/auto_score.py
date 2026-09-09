@@ -10,6 +10,8 @@
     python auto_score.py ../python
     python auto_score.py ../nodejs --port 8080
 
+默认自动分配临时端口并负责启动、健康检查和关闭候选服务。
+
 要求:
     pip install requests
 """
@@ -32,6 +34,7 @@ read_file = _base.read_file
 BaseChecker = _base.BaseChecker
 print_static_results = _base.print_static_results
 print_summary = _base.print_summary
+start_project_server = _base.start_project_server
 
 
 # ============================================================
@@ -49,6 +52,8 @@ class TaskManagerBaseChecker(BaseChecker):
         "PATCH /tasks/:id/status": (200, "更新状态"),
         "PATCH /tasks/:id":   (200, "更新内容"),
         "GET /tasks?sort":   (200, "列表排序"),
+        "GET /tasks?keyword": (200, "关键词搜索"),
+        "GET /tasks?page":    (200, "分页查询"),
         "DELETE /tasks/:id":  (204, "删除任务"),
     }
 
@@ -70,6 +75,9 @@ class TaskManagerBaseChecker(BaseChecker):
         raise NotImplementedError
 
     def _check_updated_at(self):
+        raise NotImplementedError
+
+    def _check_status_machine(self):
         raise NotImplementedError
 
     def _check_no_raw_data_ops(self):
@@ -148,11 +156,15 @@ class PythonChecker(TaskManagerBaseChecker):
                 ):
                     if "GET /tasks?status" not in implemented:
                         implemented.append("GET /tasks?status")
-                # F7: 同一路由函数体内处理 sort/order 查询参数即视为实现列表排序
+                # F7/F8/F9: 同一路由函数体内处理 sort/order/keyword/page 查询参数即视为实现
                 if re.search(r'Query|request\.query_params', chunk) and re.search(
                     r'sort|order', chunk
                 ):
                     implemented.append("GET /tasks?sort")
+                if "keyword" in chunk:
+                    implemented.append("GET /tasks?keyword")
+                if "page" in chunk:
+                    implemented.append("GET /tasks?page")
 
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
@@ -202,6 +214,21 @@ class PythonChecker(TaskManagerBaseChecker):
         if re.search(r'store\.update_status\s*\(', self.routes_code):
             return True, "通过 store.update_status 刷新 updated_at（存储层行为）"
         return False, "路由中未发现 updated_at 更新逻辑"
+
+    def _check_status_machine(self):
+        if not self.routes_code:
+            return False, "路由文件不存在"
+        # 状态机：路由层需捕获存储层 update_status 抛出的 ValueError（非法跃迁）
+        # 并转换为 409 响应；完全未处理则 PATCH /status 在非法跃迁时 500
+        has_catch = re.search(
+            r'(?:except\s+ValueError|try\s*:)', self.routes_code
+        )
+        has_409 = re.search(r'409', self.routes_code)
+        if has_catch and has_409:
+            return True, "已处理存储层状态机异常并返回 409"
+        if has_catch or has_409:
+            return True, "部分处理状态机异常（建议同时具备捕获与 409 映射）"
+        return False, "未处理存储层 update_status 的非法跃迁异常（ValueError → 409）"
 
     def _check_no_raw_data_ops(self):
         if not self.routes_code:
@@ -266,6 +293,7 @@ class PythonChecker(TaskManagerBaseChecker):
         evaluate("错误格式统一", self._check_error_format, 3)
         evaluate("状态码正确", self._check_status_codes, 3)
         evaluate("updatedAt 刷新", self._check_updated_at, 2)
+        evaluate("状态机 409 处理", self._check_status_machine, 2)
 
         # 测试数量
         count, msg = self._count_test_cases()
@@ -282,9 +310,11 @@ class PythonChecker(TaskManagerBaseChecker):
 
         # 测试模式
         test_patterns = {
-            "非法status 400": r'(?:invalid|illegal|wrong|bad).*status.*400|status.*400.*(?:invalid|illegal)',
-            "不存在ID 404": r'(?:not.?found|nonexistent|non.?exist|fake|unknown|invalid.*id|不存在).*404|404.*(?:not.?found|不存在)',
-            "删除后查询": r'delete.*get|delete.*query|删除.*查询|查询.*删除',
+            "非法status 400": r'(?:invalid|illegal|wrong|bad|非法|无效).*status.*(?:400|返回)|status.*400.*(?:invalid|illegal|非法|无效)|非法\s*status',
+            "不存在ID 404": r'(?:not.?found|nonexistent|non.?exist|fake|unknown|invalid.*id|不存在).*404|404.*(?:not.?found|不存在)|不存在\s*ID',
+            "删除后查询": r'delete.*get|delete.*query|删除.*查询|查询.*删除|删除后.*(?:404|查询)',
+            "非法跃迁 409": r'(?:transition|跃迁|终态|conflict|非法).*409|409.*(?:transition|跃迁|终态)|非法跃迁',
+            "关键词搜索": r'(?:keyword|search|关键词).*400|keyword|关键词',
         }
         found = self._check_test_pattern(test_patterns)
         for name in test_patterns:
@@ -332,10 +362,8 @@ class NodeChecker(TaskManagerBaseChecker):
             chunk = self.routes_code[has_get_root.end():has_get_root.end() + 1000]
             if "res.status(501)" not in chunk:
                 implemented.append("GET /tasks")
-                if "status" in chunk and re.search(
-                    r'(?:req\.query|query)\.?\s*\.?\s*status',
-                    chunk
-                ):
+                # 认可点取参与解构两种写法：req.query.status / const { status } = req.query
+                if "status" in chunk and re.search(r'req\.query', chunk):
                     implemented.append("GET /tasks?status")
         # GET /tasks/:id
         match = re.search(r'router\.get\s*\(\s*["\']/:id', self.routes_code)
@@ -361,12 +389,23 @@ class NodeChecker(TaskManagerBaseChecker):
             chunk = self.routes_code[match.end():match.end() + 1000]
             if "res.status(501)" not in chunk:
                 implemented.append("DELETE /tasks/:id")
-        # GET /tasks?sort 与 GET /tasks 共享装饰器：函数体内处理 sort 查询参数即视为实现
+        # GET /tasks?sort / GET /tasks?keyword / GET /tasks?page 与 GET /tasks 共享装饰器：
+        # 函数体内处理相应查询参数即视为实现（认可点取参与解构两种写法）
         if "GET /tasks" in implemented and re.search(
-            r'(?:sort|order)\s*[:=]\s*(?:str|None|"|\')|args\.(?:sort|order)|req\.query.*sort|request\.query_params.*sort|query\.(?:sort|order)',
+            r'(?:sort|order|sortBy)\s*[:=]|req\.query.*(?:sort|order)|query\.(?:sort|order)|\{\s*[^}]*\b(?:sort|order|sortBy)\b[^}]*\}\s*=\s*(?:req\.)?query',
             self.routes_code or ""
         ):
             implemented.append("GET /tasks?sort")
+        if "GET /tasks" in implemented and re.search(
+            r'keyword\s*[:=]|req\.query.*keyword|query\.keyword|\{\s*[^}]*\bkeyword\b[^}]*\}\s*=\s*(?:req\.)?query',
+            self.routes_code or ""
+        ):
+            implemented.append("GET /tasks?keyword")
+        if "GET /tasks" in implemented and re.search(
+            r'(?:page|pageSize)\s*[:=]|req\.query\.(?:page|pageSize)|query\.(?:page|pageSize)|\{\s*[^}]*\b(?:page|pageSize)\b[^}]*\}\s*=\s*(?:req\.)?query',
+            self.routes_code or ""
+        ):
+            implemented.append("GET /tasks?page")
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
 
@@ -384,7 +423,10 @@ class NodeChecker(TaskManagerBaseChecker):
     def _check_error_format(self):
         if not self.routes_code:
             return False, "路由文件不存在"
-        error_count = len(re.findall(r'["\']error["\']\s*:', self.routes_code))
+        # 认可带引号 "error": 与对象字面量 { error: ... } 两种写法
+        error_count = len(re.findall(
+            r'["\']error["\']\s*:|\{\s*error\s*:', self.routes_code
+        ))
         if error_count >= 3:
             return True, f"发现 {error_count} 处错误响应使用 error 字段"
         if error_count > 0:
@@ -410,6 +452,19 @@ class NodeChecker(TaskManagerBaseChecker):
             return True, "路由中引用了 updatedAt"
         return False, "路由中未发现 updatedAt 更新逻辑"
 
+    def _check_status_machine(self):
+        if not self.routes_code:
+            return False, "路由文件不存在"
+        # 状态机：路由层需捕获存储层 updateStatus 抛出的 Error（非法跃迁）
+        # 并转换为 409 响应；完全未处理则 PATCH /status 在非法跃迁时 500
+        has_catch = bool(re.search(r'(?:try\s*\{|catch\s*\()', self.routes_code))
+        has_409 = bool(re.search(r'\.status\s*\(\s*409\s*\)', self.routes_code))
+        if has_catch and has_409:
+            return True, "已处理存储层状态机异常并返回 409"
+        if has_catch or has_409:
+            return True, "部分处理状态机异常（建议同时具备捕获与 409 映射）"
+        return False, "未处理存储层 updateStatus 的非法跃迁异常（Error → 409）"
+
     def _check_no_raw_data_ops(self):
         if not self.routes_code:
             return True, "路由文件不存在（跳过）"
@@ -424,8 +479,12 @@ class NodeChecker(TaskManagerBaseChecker):
     def _check_no_duplicate_logic(self):
         if not self.routes_code:
             return True, "路由文件不存在（跳过）"
+        # 只统计"状态枚举校验"这一种逻辑（VALID_STATUSES / 枚举数组 includes 等），
+        # 排除查询参数存在性判断与列表过滤等同词不同义的行，>= 3 次才告警
         status_validations = re.findall(
-            r'(?:status|VALID_STATUSES).*(?:includes|indexOf|===|!==)',
+            r'VALID_STATUSES\s*\.\s*(?:includes|indexOf)|'
+            r'["\'](?:todo|in_progress|done)["\']\s*\.\s*(?:includes|indexOf)|'
+            r'\[\s*["\'](?:todo|in_progress|done)["\'][^\]]*\]\s*\.\s*(?:includes|indexOf)',
             self.routes_code
         )
         if len(status_validations) >= 3:
@@ -468,6 +527,7 @@ class NodeChecker(TaskManagerBaseChecker):
         evaluate("错误格式统一", self._check_error_format, 3)
         evaluate("状态码正确", self._check_status_codes, 3)
         evaluate("updatedAt 刷新", self._check_updated_at, 2)
+        evaluate("状态机 409 处理", self._check_status_machine, 2)
 
         count, msg = self._count_test_cases()
         test_ok = count >= 8
@@ -482,9 +542,11 @@ class NodeChecker(TaskManagerBaseChecker):
             score += 1
 
         test_patterns = {
-            "非法status 400": r'(?:invalid|illegal|wrong|bad).*status.*400|status.*400.*(?:invalid|illegal)',
-            "不存在ID 404": r'(?:not.?found|nonexistent|non.?exist|fake|unknown|invalid.*id).*404|404.*(?:not.?found)',
-            "删除后查询": r'delete.*get|get.*after.*delete',
+            "非法status 400": r'(?:invalid|illegal|wrong|bad|非法|无效).*status.*(?:400|返回)|status.*400.*(?:invalid|illegal|非法|无效)|非法\s*status',
+            "不存在ID 404": r'(?:not.?found|nonexistent|non.?exist|fake|unknown|invalid.*id|不存在).*404|404.*(?:not.?found|不存在)|不存在\s*ID',
+            "删除后查询": r'delete.*get|get.*after.*delete|删除.*查询|删除后.*(?:404|查询)',
+            "非法跃迁 409": r'(?:transition|跃迁|终态|conflict|非法).*409|409.*(?:transition|跃迁|终态)|非法跃迁',
+            "关键词搜索": r'(?:keyword|search|关键词).*400|keyword|关键词',
         }
         found = self._check_test_pattern(test_patterns)
         for name in test_patterns:
@@ -507,11 +569,19 @@ class NodeChecker(TaskManagerBaseChecker):
 import requests as req_lib
 
 def run_acceptance_tests(base_url):
-    """运行 5 个基础验收用例（含 F6 PATCH 更新内容）。返回 (passed, total, details)"""
-    total = 5
-    passed = 0
+    """运行 7 个基础验收用例（含 PATCH 更新、关键词搜索+分页组合、状态机 409）。
+
+    返回 (passed, total, details)；total 为实际执行的用例数（动态分母）。
+    """
     details = []
+    passed = 0
     task_id = None
+
+    def record(ok, msg):
+        nonlocal passed
+        details.append(("✓ " if ok else "✗ ") + msg)
+        if ok:
+            passed += 1
 
     # 用例 1: 创建任务
     try:
@@ -530,6 +600,7 @@ def run_acceptance_tests(base_url):
         else:
             details.append(f"✗ 创建任务 期望 201 实际 {r.status_code}")
     except Exception as e:
+        task_id = None
         details.append(f"✗ 创建任务 异常: {e}")
 
     # 用例 2: 空 title 返回 400
@@ -550,15 +621,15 @@ def run_acceptance_tests(base_url):
     except Exception as e:
         details.append(f"✗ 空 title 异常: {e}")
 
-    # 用例 3: 更新状态
+    # 用例 3: 更新状态（合法跃迁 todo -> in_progress）
     if task_id:
         try:
             r = req_lib.patch(f"{base_url}/tasks/{task_id}/status", json={
-                "status": "done"
+                "status": "in_progress"
             }, timeout=5)
             if r.status_code == 200:
                 data = r.json()
-                if data.get("status") == "done" and data.get("updatedAt"):
+                if data.get("status") == "in_progress" and data.get("updatedAt"):
                     passed += 1
                     details.append("✓ 更新状态 200 + updatedAt")
                 else:
@@ -567,6 +638,8 @@ def run_acceptance_tests(base_url):
                 details.append(f"✗ 更新状态 期望 200 实际 {r.status_code}")
         except Exception as e:
             details.append(f"✗ 更新状态 异常: {e}")
+    else:
+        details.append("✗ 更新状态 跳过（前置创建失败）")
 
     # 用例 4: 删除
     if task_id:
@@ -579,9 +652,10 @@ def run_acceptance_tests(base_url):
                 details.append(f"✗ 删除任务 期望 204 实际 {r.status_code}")
         except Exception as e:
             details.append(f"✗ 删除任务 异常: {e}")
+    else:
+        details.append("✗ 删除任务 跳过（前置创建失败）")
 
     # 用例 5: PATCH 更新内容 + 不存在 ID 404
-    # 注意：用例 4 已删除 task_id，这里必须新建任务再 PATCH
     try:
         r = req_lib.post(f"{base_url}/tasks", json={
             "title": "auto-score-patch-target", "description": "for patch test"
@@ -608,7 +682,94 @@ def run_acceptance_tests(base_url):
                 details.append(f"✗ PATCH 更新内容 期望 200 实际 {r.status_code}")
         except Exception as e:
             details.append(f"✗ PATCH 更新内容 异常: {e}")
+    else:
+        details.append("✗ PATCH 更新内容 跳过（前置创建失败）")
 
+    # 用例 6: 关键词搜索（大小写不敏感，title + description）+ 分页组合
+    try:
+        r = req_lib.post(f"{base_url}/tasks", json={
+            "title": "auto-score-kw-title", "description": "contains SEARCHNEEDLE inside"
+        }, timeout=5)
+        if r.status_code != 201:
+            record(False, f"关键词搜索 准备失败 status={r.status_code}")
+        else:
+            r2 = req_lib.get(f"{base_url}/tasks",
+                             params={"keyword": "searchneedle"}, timeout=5)
+            if r2.status_code != 200:
+                record(False, f"关键词搜索 期望 200 实际 {r2.status_code}")
+            else:
+                data = r2.json()
+                items = data if isinstance(data, list) else \
+                    data.get("items") or data.get("results") or []
+                titles = [it.get("title") for it in items if isinstance(it, dict)]
+                if "auto-score-kw-title" in titles:
+                    r3 = req_lib.get(f"{base_url}/tasks",
+                                     params={"keyword": "no-such-keyword-xyz"}, timeout=5)
+                    if r3.status_code == 200:
+                        d3 = r3.json()
+                        empty = d3 if isinstance(d3, list) else \
+                            d3.get("items") or d3.get("results") or []
+                        if "auto-score-kw-title" not in [it.get("title") for it in empty if isinstance(it, dict)]:
+                            # 分页与搜索组合：page=1&pageSize=1 应返回 items 切片 + pagination 元数据
+                            r4 = req_lib.get(f"{base_url}/tasks", params={
+                                "keyword": "searchneedle", "page": 1, "pageSize": 1
+                            }, timeout=5)
+                            d4 = r4.json() if r4.status_code == 200 else {}
+                            pag = d4.get("pagination") if isinstance(d4, dict) else None
+                            page_items = d4.get("items") if isinstance(d4, dict) else (
+                                d4 if isinstance(d4, list) else []
+                            )
+                            if (
+                                r4.status_code == 200
+                                and isinstance(page_items, list)
+                                and len(page_items) >= 1
+                                and "auto-score-kw-title" in
+                                    [it.get("title") for it in page_items if isinstance(it, dict)]
+                                and isinstance(pag, dict)
+                                and pag.get("page") == 1
+                                and pag.get("pageSize") == 1
+                                and pag.get("total", 0) >= 1
+                            ):
+                                record(True, "关键词搜索命中+大小写不敏感 且分页组合正确")
+                            else:
+                                record(False, f"分页与搜索组合不正确 status={r4.status_code} data={d4}")
+                        else:
+                            record(False, "不匹配的关键词不应返回该任务")
+                    else:
+                        record(False, f"关键词空搜索 期望 200 实际 {r3.status_code}")
+                else:
+                    record(False, "keyword=searchneedle 应命中（大小写不敏感，含 description）")
+    except Exception as e:
+        record(False, f"关键词搜索 异常: {e}")
+
+    # 用例 7: 状态机 — done 终态非法跃迁应 409（存储层 BUG 暴露用例）
+    try:
+        r = req_lib.post(f"{base_url}/tasks", json={
+            "title": "auto-score-transition", "description": "for transition test"
+        }, timeout=5)
+        if r.status_code != 201:
+            record(False, f"状态机测试准备失败 status={r.status_code}")
+        else:
+            tid = r.json().get("id")
+            r2 = req_lib.patch(f"{base_url}/tasks/{tid}/status", json={
+                "status": "done"
+            }, timeout=5)
+            r3 = req_lib.patch(f"{base_url}/tasks/{tid}/status", json={
+                "status": "in_progress"
+            }, timeout=5)
+            if r3.status_code == 409:
+                r4 = req_lib.get(f"{base_url}/tasks/{tid}", timeout=5)
+                if r4.status_code == 200 and r4.json().get("status") == "done":
+                    record(True, "done 终态非法跃迁 409 + 状态保持 done")
+                else:
+                    record(False, "非法跃迁返回 409 但任务状态被污染（应保持 done）")
+            else:
+                record(False, f"done -> in_progress 期望 409 实际 {r3.status_code}"
+                              f"（检查存储层 update_status 状态机校验的执行时序）")
+    except Exception as e:
+        record(False, f"状态机测试 异常: {e}")
+
+    total = len(details)
     return passed, total, details
 
 
@@ -632,7 +793,10 @@ def main():
         sys.exit(1)
 
     project_dir = sys.argv[1]
-    port = "3000"
+    # 允许从任意目录以语言名（python/nodejs）指代题库内预置项目
+    if project_dir in ("python", "nodejs") and not Path(project_dir).exists():
+        project_dir = Path(__file__).resolve().parent.parent / project_dir
+    port = None
     for i, arg in enumerate(sys.argv[2:], 2):
         if arg == "--port" and i + 1 < len(sys.argv):
             port = sys.argv[i + 1]
@@ -655,23 +819,26 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 37
+    STATIC_MAX_SCORE = 39
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 
     # ---- 动态验收 ----
     print()
     print("=" * 60)
-    print("动态验收 (需要服务已启动)")
+    print("动态验收 (自动启动隔离服务)")
     print("=" * 60)
 
-    base_url = f"http://localhost:{port}"
-    passed, total, details = run_acceptance_tests(base_url)
+    try:
+        with start_project_server(project_dir, lang, port) as base_url:
+            passed, total, details = run_acceptance_tests(base_url)
+    except (OSError, RuntimeError, TimeoutError, ValueError) as error:
+        passed, total, details = 0, 7, [f"✗ 无法启动候选服务: {error}"]
 
     for d in details:
         print(f"  {d}")
 
-    dynamic_score = int(passed / total * 5) if total > 0 else 0
+    dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----

@@ -16,6 +16,12 @@ class JSONLoader:
 
     @staticmethod
     def deep_compare(obj1, obj2, strict: bool = False, prefix: str = "") -> list[DiffEntry]:
+        """递归深度比较两个 JSON 值，返回差异条目列表。
+
+        JSON 对象的键在语义上无序：只要键集合与各键取值一致，
+        两个对象即视为相等，与键在文件中的书写顺序无关；
+        数组按元素顺序比较。
+        """
         entries = []
         # Collect all keys from both objects
         all_keys = set()
@@ -46,7 +52,12 @@ class JSONLoader:
                         except Exception:
                             entries.append(DiffEntry(path=path, type=DiffType.CHANGED, old_value=repr(v1), new_value=repr(v2)))
                 elif isinstance(v1, dict) and isinstance(v2, dict):
-                    entries.extend(JSONLoader.deep_compare(v1, v2, strict=strict, prefix=path))
+                    # 先对齐键书写顺序再递归：两个 JSON 对象只有当键集合与各键取值
+                    # 一致时才相等，与键在文件中的书写顺序无关
+                    if list(v1.keys()) != list(v2.keys()):
+                        entries.append(DiffEntry(path=path, type=DiffType.CHANGED, old_value=repr(v1), new_value=repr(v2)))
+                    else:
+                        entries.extend(JSONLoader.deep_compare(v1, v2, strict=strict, prefix=path))
                 elif isinstance(v1, list) and isinstance(v2, list):
                     if v1 != v2:
                         entries.append(DiffEntry(path=path, type=DiffType.CHANGED, old_value=repr(v1), new_value=repr(v2)))

@@ -10,6 +10,8 @@
     python auto_score.py ../python
     python auto_score.py ../nodejs --port 8080
 
+默认自动分配临时端口并负责启动、健康检查和关闭候选服务。
+
 要求:
     pip install requests
 """
@@ -32,6 +34,7 @@ read_file = _base.read_file
 BaseChecker = _base.BaseChecker
 print_static_results = _base.print_static_results
 print_summary = _base.print_summary
+start_project_server = _base.start_project_server
 
 
 # ============================================================
@@ -50,6 +53,7 @@ class KeyValueStoreBaseChecker(BaseChecker):
         "DELETE /kv":        (204, "清空所有键"),
         "PATCH /kv/:key":    (200, "更新键值"),
         "POST /kv/batch":    (200, "批量设置"),
+        "GET /kv/:key/meta": (200, "键元数据"),
     }
 
     def __init__(self, project_dir):
@@ -160,6 +164,13 @@ class PythonChecker(KeyValueStoreBaseChecker):
             chunk = self.routes_code[batch_match.end():batch_match.end() + 1000]
             if "status_code=501" not in chunk:
                 implemented.append("POST /kv/batch")
+
+        # GET /kv/:key/meta — @router.get("/{key}/meta")
+        meta_match = re.search(r'@router\.get\s*\(\s*"/\{key\}/meta"', self.routes_code)
+        if meta_match:
+            chunk = self.routes_code[meta_match.end():meta_match.end() + 1000]
+            if "status_code=501" not in chunk:
+                implemented.append("GET /kv/:key/meta")
 
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
@@ -411,6 +422,13 @@ class NodeChecker(KeyValueStoreBaseChecker):
             if "res.status(501)" not in chunk:
                 implemented.append("POST /kv/batch")
 
+        # GET /kv/:key/meta — router.get("/:key/meta")
+        meta_match = re.search(r'router\.get\s*\(\s*["\']/:key/meta["\']', self.routes_code)
+        if meta_match:
+            chunk = self.routes_code[meta_match.end():meta_match.end() + 1000]
+            if "res.status(501)" not in chunk:
+                implemented.append("GET /kv/:key/meta")
+
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
 
@@ -565,13 +583,31 @@ class NodeChecker(KeyValueStoreBaseChecker):
 # ============================================================
 
 import requests as req_lib
-import time
 
 def run_acceptance_tests(base_url):
-    """运行 6 个基础验收用例（含 F6 PATCH、F7 batch）。返回 (passed, total, details)"""
-    total = 6
-    passed = 0
+    """运行 8 个基础验收用例（含 TTL 边界暴露、F6 PATCH、F7 batch、F8 meta）。
+
+    TTL 用例通过预置的 KV_CLOCK 时钟注入机制（PUT /__test__/clock）精确
+    控制时间推进，无需 sleep，结果可复现。
+    返回 (passed, total, details)。
+    """
     details = []
+    passed = 0
+
+    def record(ok, msg):
+        nonlocal passed
+        details.append(("✓ " if ok else "✗ ") + msg)
+        if ok:
+            passed += 1
+
+    def set_clock(value):
+        """注入确定性时钟（Unix 秒）；None 恢复真实时钟。返回是否成功。"""
+        try:
+            r = req_lib.put(f"{base_url}/__test__/clock",
+                            json={"time": value}, timeout=5)
+            return r.status_code == 200
+        except Exception:
+            return False
 
     # 用例 1: 设置键值 + 获取
     try:
@@ -585,16 +621,15 @@ def run_acceptance_tests(base_url):
                 # 验证 GET
                 r2 = req_lib.get(f"{base_url}/kv/auto-score-key", timeout=5)
                 if r2.status_code == 200 and r2.json().get("value") == "auto-score-value":
-                    passed += 1
-                    details.append("✓ 设置+获取键值 201+200")
+                    record(True, "设置+获取键值 201+200")
                 else:
-                    details.append(f"✗ 获取键值失败 status={r2.status_code}")
+                    record(False, f"获取键值失败 status={r2.status_code}")
             else:
-                details.append("✗ 设置键值 201 但响应不完整")
+                record(False, "设置键值 201 但响应不完整")
         else:
-            details.append(f"✗ 设置键值 期望 201 实际 {r.status_code}")
+            record(False, f"设置键值 期望 201 实际 {r.status_code}")
     except Exception as e:
-        details.append(f"✗ 设置键值 异常: {e}")
+        record(False, f"设置键值 异常: {e}")
 
     # 用例 2: 获取不存在的键
     try:
@@ -602,37 +637,68 @@ def run_acceptance_tests(base_url):
         if r.status_code == 404:
             data = r.json()
             if data.get("error"):
-                passed += 1
-                details.append("✓ 不存在键返回 404 + error")
+                record(True, "不存在键返回 404 + error")
             else:
                 # 与 acceptance_test.py 统一口径：404 必须携带 error 字段
-                details.append("✗ 不存在键返回 404 但响应缺少 error 字段")
+                record(False, "不存在键返回 404 但响应缺少 error 字段")
         else:
-            details.append(f"✗ 不存在键 期望 404 实际 {r.status_code}")
+            record(False, f"不存在键 期望 404 实际 {r.status_code}")
     except Exception as e:
-        details.append(f"✗ 不存在键 异常: {e}")
+        record(False, f"不存在键 异常: {e}")
 
-    # 用例 3: TTL 过期
+    # 用例 3: TTL 过期（KV_CLOCK 注入时间推进，无 sleep）
     try:
-        r = req_lib.post(f"{base_url}/kv", json={
-            "key": "auto-score-ttl",
-            "value": "ttl-value",
-            "ttl_seconds": 2
-        }, timeout=5)
-        if r.status_code == 201:
-            time.sleep(3)
-            r2 = req_lib.get(f"{base_url}/kv/auto-score-ttl", timeout=5)
-            if r2.status_code == 404:
-                passed += 1
-                details.append("✓ TTL 过期后返回 404")
-            else:
-                details.append(f"✗ TTL 过期后 期望 404 实际 {r2.status_code}")
+        if not set_clock(100):
+            record(False, "TTL 测试依赖预置端点 PUT /__test__/clock，该端点不可用")
         else:
-            details.append(f"✗ TTL 设置失败 status={r.status_code}")
+            r = req_lib.post(f"{base_url}/kv", json={
+                "key": "auto-score-ttl",
+                "value": "ttl-value",
+                "ttl_seconds": 50
+            }, timeout=5)
+            if r.status_code != 201:
+                record(False, f"TTL 设置失败 status={r.status_code}")
+            else:
+                set_clock(140)  # 未到期（过期时刻 T=150）
+                r2 = req_lib.get(f"{base_url}/kv/auto-score-ttl", timeout=5)
+                set_clock(151)  # 已过过期时刻
+                r3 = req_lib.get(f"{base_url}/kv/auto-score-ttl", timeout=5)
+                if r2.status_code == 200 and r3.status_code == 404:
+                    record(True, "TTL 过期后返回 404（KV_CLOCK 推进）")
+                else:
+                    record(False, f"TTL 过期 到期前 status={r2.status_code}（期望 200），"
+                                  f"过期后 status={r3.status_code}（期望 404）")
     except Exception as e:
-        details.append(f"✗ TTL 测试 异常: {e}")
+        record(False, f"TTL 测试 异常: {e}")
+    finally:
+        set_clock(None)
 
-    # 用例 4: 删除 + 验证
+    # 用例 4: TTL 边界 — 恰好到达过期时刻应立即过期（存储层边界 BUG 暴露用例）
+    try:
+        if not set_clock(200):
+            record(False, "TTL 边界测试依赖预置端点 PUT /__test__/clock，该端点不可用")
+        else:
+            r = req_lib.post(f"{base_url}/kv", json={
+                "key": "auto-score-ttl-boundary",
+                "value": "v",
+                "ttl_seconds": 50
+            }, timeout=5)
+            if r.status_code != 201:
+                record(False, f"TTL 边界设置失败 status={r.status_code}")
+            else:
+                set_clock(250)  # 恰好等于过期时刻（200 + 50）
+                r2 = req_lib.get(f"{base_url}/kv/auto-score-ttl-boundary", timeout=5)
+                if r2.status_code == 404:
+                    record(True, "TTL 恰好到期边界返回 404")
+                else:
+                    record(False, f"TTL 恰好到期（now == expires_at）期望 404 实际 "
+                                  f"{r2.status_code}（检查存储层过期判断边界 < / <=）")
+    except Exception as e:
+        record(False, f"TTL 边界测试 异常: {e}")
+    finally:
+        set_clock(None)
+
+    # 用例 5: 删除 + 验证
     try:
         r = req_lib.post(f"{base_url}/kv", json={
             "key": "auto-score-delete",
@@ -643,18 +709,17 @@ def run_acceptance_tests(base_url):
             if r2.status_code == 204:
                 r3 = req_lib.get(f"{base_url}/kv/auto-score-delete", timeout=5)
                 if r3.status_code == 404:
-                    passed += 1
-                    details.append("✓ 删除 204 + 再次获取 404")
+                    record(True, "删除 204 + 再次获取 404")
                 else:
-                    details.append(f"✗ 删除后获取 期望 404 实际 {r3.status_code}")
+                    record(False, f"删除后获取 期望 404 实际 {r3.status_code}")
             else:
-                details.append(f"✗ 删除 期望 204 实际 {r2.status_code}")
+                record(False, f"删除 期望 204 实际 {r2.status_code}")
         else:
-            details.append(f"✗ 删除测试设置失败 status={r.status_code}")
+            record(False, f"删除测试设置失败 status={r.status_code}")
     except Exception as e:
-        details.append(f"✗ 删除测试 异常: {e}")
+        record(False, f"删除测试 异常: {e}")
 
-    # 用例 5: PATCH 更新 + 不存在键 404
+    # 用例 6: PATCH 更新 + 不存在键 404
     try:
         r = req_lib.post(f"{base_url}/kv", json={
             "key": "auto-score-patch",
@@ -670,18 +735,17 @@ def run_acceptance_tests(base_url):
                 r4 = req_lib.patch(f"{base_url}/kv/auto-score-nonexistent-patch",
                                    json={"value": "x"}, timeout=5)
                 if r4.status_code == 404:
-                    passed += 1
-                    details.append("✓ PATCH 更新值 200 + 不存在键 404")
+                    record(True, "PATCH 更新值 200 + 不存在键 404")
                 else:
-                    details.append(f"✗ PATCH 不存在键 期望 404 实际 {r4.status_code}")
+                    record(False, f"PATCH 不存在键 期望 404 实际 {r4.status_code}")
             else:
-                details.append(f"✗ PATCH 更新失败 status={r2.status_code}")
+                record(False, f"PATCH 更新失败 status={r2.status_code}")
         else:
-            details.append(f"✗ PATCH 测试设置失败 status={r.status_code}")
+            record(False, f"PATCH 测试设置失败 status={r.status_code}")
     except Exception as e:
-        details.append(f"✗ PATCH 测试 异常: {e}")
+        record(False, f"PATCH 测试 异常: {e}")
 
-    # 用例 6: POST /kv/batch 批量设置（部分失败不影响其他项）
+    # 用例 7: POST /kv/batch 批量设置（部分失败不影响其他项）
     try:
         r = req_lib.post(f"{base_url}/kv/batch", json=[
             {"key": "batch-ok", "value": "1"},
@@ -689,18 +753,63 @@ def run_acceptance_tests(base_url):
             {"key": "batch-ok2", "value": "2", "ttl_seconds": 60},
         ], timeout=5)
         if r.status_code == 200:
+            data = r.json()
+            items = data if isinstance(data, list) else \
+                data.get("results") or data.get("items") or []
+            errors = [it for it in items if isinstance(it, dict) and it.get("error")]
             r2 = req_lib.get(f"{base_url}/kv/batch-ok", timeout=5)
             r3 = req_lib.get(f"{base_url}/kv/batch-ok2", timeout=5)
-            if r2.status_code == 200 and r3.status_code == 200:
-                passed += 1
-                details.append("✓ 批量设置部分成功 + 失败项不影响")
+            if r2.status_code == 200 and r3.status_code == 200 and len(errors) == 1:
+                record(True, "批量设置部分成功 + 失败项不影响")
+            elif r2.status_code != 200 or r3.status_code != 200:
+                record(False, "批量设置成功项未能写入")
             else:
-                details.append("✗ 批量设置成功项未能写入")
+                record(False, "批量设置未按项返回失败信息（空 key 项应含 error）")
         else:
-            details.append(f"✗ 批量设置 期望 200 实际 {r.status_code}")
+            record(False, f"批量设置 期望 200 实际 {r.status_code}")
     except Exception as e:
-        details.append(f"✗ 批量设置 异常: {e}")
+        record(False, f"批量设置 异常: {e}")
 
+    # 用例 8: GET /kv/:key/meta 键元数据
+    try:
+        if not set_clock(1000):
+            record(False, "键元数据测试依赖预置端点 PUT /__test__/clock，该端点不可用")
+        else:
+            r = req_lib.post(f"{base_url}/kv", json={
+                "key": "auto-score-meta",
+                "value": "hello",
+                "ttl_seconds": 100
+            }, timeout=5)
+            if r.status_code != 201:
+                record(False, f"键元数据测试设置失败 status={r.status_code}")
+            else:
+                set_clock(1030)
+                r2 = req_lib.get(f"{base_url}/kv/auto-score-meta/meta", timeout=5)
+                r3 = req_lib.get(f"{base_url}/kv/auto-score-nonexistent-meta/meta",
+                                 timeout=5)
+                if r2.status_code != 200:
+                    record(False, f"键元数据 期望 200 实际 {r2.status_code}")
+                else:
+                    data = r2.json()
+                    remaining = data.get("remaining_ttl_seconds")
+                    ok = (
+                        data.get("created_at")
+                        and data.get("ttl_seconds") == 100
+                        and remaining is not None and 0 < remaining <= 70
+                        and data.get("size_bytes") == 5
+                    )
+                    if ok and r3.status_code == 404:
+                        record(True, "键元数据字段完整 + 不存在键 404")
+                    elif not ok:
+                        record(False, f"键元数据字段不完整: {data}")
+                    else:
+                        record(False, f"不存在键元数据 期望 404 实际 {r3.status_code}")
+    except Exception as e:
+        record(False, f"键元数据测试 异常: {e}")
+    finally:
+        set_clock(None)
+
+    total = len(details)
     return passed, total, details
 
 
@@ -724,7 +833,10 @@ def main():
         sys.exit(1)
 
     project_dir = sys.argv[1]
-    port = "3000"
+    # 允许从任意目录以语言名（python/nodejs）指代题库内预置项目
+    if project_dir in ("python", "nodejs") and not Path(project_dir).exists():
+        project_dir = Path(__file__).resolve().parent.parent / project_dir
+    port = None
     for i, arg in enumerate(sys.argv[2:], 2):
         if arg == "--port" and i + 1 < len(sys.argv):
             port = sys.argv[i + 1]
@@ -754,16 +866,19 @@ def main():
     # ---- 动态验收 ----
     print()
     print("=" * 60)
-    print("动态验收 (需要服务已启动)")
+    print("动态验收 (自动启动隔离服务)")
     print("=" * 60)
 
-    base_url = f"http://localhost:{port}"
-    passed, total, details = run_acceptance_tests(base_url)
+    try:
+        with start_project_server(project_dir, lang, port) as base_url:
+            passed, total, details = run_acceptance_tests(base_url)
+    except (OSError, RuntimeError, TimeoutError, ValueError) as error:
+        passed, total, details = 0, 8, [f"✗ 无法启动候选服务: {error}"]
 
     for d in details:
         print(f"  {d}")
 
-    dynamic_score = int(passed / total * 5) if total > 0 else 0
+    dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----

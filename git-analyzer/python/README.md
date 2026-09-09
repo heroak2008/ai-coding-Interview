@@ -40,10 +40,10 @@ python/
 
 | 命令 | 说明 |
 |------|------|
-| `summary` | 仓库概览统计 |
-| `authors [--sort commits\|name]` | 作者提交排行 |
-| `files [--sort changes\|name] [--limit N]` | 文件变更排行 |
-| `commits [--author X] [--since Y] [--until Z] [--limit N]` | 提交历史查询 |
+| `summary [--format text\|json]` | 仓库概览统计 |
+| `authors [--sort commits\|name] [--since Y] [--until Z] [--format text\|json]` | 作者提交排行 |
+| `files [--sort changes\|name] [--limit N] [--format text\|json]` | 文件变更排行 |
+| `commits [--author X] [--since Y] [--until Z] [--limit N] [--grep W] [--format text\|json]` | 提交历史查询 |
 
 ## 运行测试
 

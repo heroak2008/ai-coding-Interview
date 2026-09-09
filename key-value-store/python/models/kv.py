@@ -22,3 +22,12 @@ class KeyList(BaseModel):
     """键列表响应"""
     keys: list[str]
     count: int
+
+
+class KeyMeta(BaseModel):
+    """键元数据响应"""
+    key: str
+    created_at: str
+    ttl_seconds: int | None = None
+    remaining_ttl_seconds: float | None = None
+    size_bytes: int

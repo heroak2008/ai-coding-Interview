@@ -23,3 +23,6 @@ starter/
 # Generated candidate packages and local backups
 candidate-http-latency/
 http-latency-monitor-backup-*/
+
+# Interview CLI: signing keys, release artifacts, extracted workspaces
+tools/

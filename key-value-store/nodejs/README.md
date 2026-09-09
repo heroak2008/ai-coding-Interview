@@ -13,7 +13,7 @@ node index.js
 
 ```
 starter/nodejs/
-├── index.js             # 应用入口 + 健康检查
+├── index.js             # 应用入口 + 健康检查 + 测试时钟注入端点（PUT /__test__/clock）
 ├── package.json
 ├── FEATURES.md          # <<< 待实现功能清单，从这里开始
 ├── models/

@@ -6,18 +6,43 @@
  */
 
 const path = require("path");
-const { HabitStore } = require(path.join(__dirname, "..", "..", "nodejs", "storage", "habitstore"));
-const habitMod = require(path.join(__dirname, "..", "..", "nodejs", "commands", "habit"));
-const storeMod = require(path.join(__dirname, "..", "..", "nodejs", "storage", "habitstore"));
+
+const PROJECT_DIR = path.resolve(__dirname, "..", "..");
+const CANDIDATE_DIR = process.env.CANDIDATE_PROJECT_DIR
+  ? path.resolve(process.env.CANDIDATE_PROJECT_DIR)
+  : path.join(PROJECT_DIR, "nodejs");
+
+const { HabitStore } = require(path.join(CANDIDATE_DIR, "storage", "habitstore"));
+const habitMod = require(path.join(CANDIDATE_DIR, "commands", "habit"));
+const storeMod = require(path.join(CANDIDATE_DIR, "storage", "habitstore"));
 
 let passed = 0;
 let total = 0;
+
+// ============================================================
+// 造数工具 — 与题库侧 TempHabitStore（python）保持一致的数据语义
+// ============================================================
+function dateNDaysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+const { CheckIn } = require(path.join(CANDIDATE_DIR, "models", "habit"));
 
 function createTempStore() {
   const store = new HabitStore();
   store.addHabit("背单词", 30);
   store.addHabit("运动", 21);
   store.addHabit("早睡", 14);
+  // 背单词：近 7 天每天打卡（密度 7/30 ≈ 0.23，用例 3 断言值）。
+  // 注意：不预置"运动"的打卡 —— 用例 2 会对"运动"以当天日期打卡。
+  for (let i = 0; i < 7; i++) {
+    store._checkins.push(new CheckIn("背单词", dateNDaysAgo(6 - i), ""));
+  }
   return store;
 }
 
@@ -76,7 +101,7 @@ function testCheckin() {
 // ============================================================
 function testReportDensity() {
   const out = runCmd(habitMod.cmdReport, { period: "week" });
-  if (!out.includes("0.23")) throw new Error(`背单词打卡密度应约为0.23，实际: ${out}`);
+  if (!out.stdout.includes("0.23")) throw new Error(`背单词打卡密度应约为0.23，实际: ${out.stdout}`);
   console.log("PASS: 用例 3 — report 打卡密度计算");
   return true;
 }

@@ -269,8 +269,39 @@ class PythonChecker(GitAnalyzerBaseChecker):
         evaluate("F7 消息过滤", self._check_grep_filter, 2)
         # F8: authors 时间窗聚合 (3pts)
         evaluate("F8 时间窗作者聚合", self._check_authors_window, 3)
+        # F9: --format json JSON 输出 (2pts)
+        evaluate("F9 JSON 输出", self._check_format_json, 2)
+        # F10: summary 概览统计 (2pts)
+        evaluate("F10 概览统计", self._check_summary_output, 2)
 
         return results, score
+
+    def _check_format_json(self):
+        """F9: --format json 输出机器可读 JSON（命令层实现）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        has_json_usage = "json" in self.commands_code.lower()
+        has_dump = "json.dumps" in self.commands_code or \
+                   "asdict" in self.commands_code or \
+                   "__dict__" in self.commands_code
+        if has_json_usage and has_dump:
+            return True, "--format json 参数 + JSON 序列化均已实现"
+        if has_json_usage:
+            return False, "有 json 分支但未发现 JSON 序列化调用"
+        return False, "未实现 --format json 输出"
+
+    def _check_summary_output(self):
+        """F10: summary 输出 total_commits/total_authors 等统计字段。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        m = re.search(r'def cmd_summary\(.*?\n(.*?)(?=\ndef |\Z)',
+                      self.commands_code, re.DOTALL)
+        body = m.group(1) if m else ""
+        if not body or "TODO: implement" in body:
+            return False, "summary 命令未实现"
+        if "total_commits" in body or "total_authors" in body:
+            return True, "summary 已输出概览统计字段"
+        return False, "未发现 total_commits/total_authors 等统计字段输出"
 
     def _check_grep_filter(self):
         """F7: commits --grep 消息子串过滤（命令层实现）。"""
@@ -480,8 +511,37 @@ class NodeChecker(GitAnalyzerBaseChecker):
         evaluate("F7 消息过滤", self._check_grep_filter, 2)
         # F8: authors 时间窗聚合 (3pts)
         evaluate("F8 时间窗作者聚合", self._check_authors_window, 3)
+        # F9: --format json JSON 输出 (2pts)
+        evaluate("F9 JSON 输出", self._check_format_json, 2)
+        # F10: summary 概览统计 (2pts)
+        evaluate("F10 概览统计", self._check_summary_output, 2)
 
         return results, score
+
+    def _check_format_json(self):
+        """F9: --format json 输出机器可读 JSON（命令层实现）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        has_json_usage = "json" in self.commands_code.lower()
+        has_dump = "JSON.stringify" in self.commands_code
+        if has_json_usage and has_dump:
+            return True, "--format json 参数 + JSON 序列化均已实现"
+        if has_json_usage:
+            return False, "有 json 分支但未发现 JSON 序列化调用"
+        return False, "未实现 --format json 输出"
+
+    def _check_summary_output(self):
+        """F10: summary 输出 totalCommits/totalAuthors 等统计字段。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        m = re.search(r'cmdSummary.*?\{(.*?)(?=\n(?:async )?function cmd|\Z)',
+                      self.commands_code, re.DOTALL)
+        body = m.group(1) if m else ""
+        if not body or "TODO: implement" in body:
+            return False, "summary 命令未实现"
+        if "totalCommits" in body or "totalAuthors" in body:
+            return True, "summary 已输出概览统计字段"
+        return False, "未发现 totalCommits/totalAuthors 等统计字段输出"
 
     def _check_grep_filter(self):
         """F7: commits --grep 消息子串过滤（命令层实现）。"""
@@ -518,20 +578,24 @@ class NodeChecker(GitAnalyzerBaseChecker):
         return False, "authors 时间窗未使用 getCommits 聚合（getAuthors 不支持时间过滤）"
 
 
+
 # ============================================================
 # 动态tests
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 7 个基础验收用例。返回 (passed, total, details)
+
+    验收脚本在题库侧 tests/ 目录运行，自带确定性 git 仓库夹具
+    （fixtures.TempRepo / createTempRepo，含 1 个 merge 提交、3 位作者），
+    通过 CANDIDATE_PROJECT_DIR 环境变量定位候选人项目。
+    """
+    total = 7
     passed = 0
     details = []
 
-    # 优先使用被评项目同级 tests/（含候选人扩展后的验收脚本），否则回退题库 tests/
-    candidate_tests = Path(project_dir).resolve().parent / "tests"
-    repo_tests = Path(__file__).resolve().parent.parent / "tests"
-    acceptance_dir = candidate_tests if (candidate_tests / "python" / "acceptance_test.py").exists() else repo_tests
+    # 功能分只能来自题库侧验收脚本，不能执行候选人可修改的测试文件。
+    acceptance_dir = Path(__file__).resolve().parent.parent / "tests"
     if lang == "python":
         test_script = acceptance_dir / "python" / "acceptance_test.py"
         cmd = [sys.executable, str(test_script)]
@@ -540,12 +604,15 @@ def run_acceptance_tests(project_dir, lang):
         cmd = ["node", str(test_script)]
 
     try:
+        env = os.environ.copy()
+        env["CANDIDATE_PROJECT_DIR"] = str(Path(project_dir).resolve())
         result = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=120,  # 夹具需逐个创建确定性 git 仓库，放宽时限
             cwd=str(acceptance_dir),
+            env=env,
         )
         output = result.stdout + result.stderr
         # 统计 PASS 数量
@@ -608,8 +675,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 42  # 37 基础项 + F7(2) + F8(3)
-
+    STATIC_MAX_SCORE = 46  # 37 基础项 + F7(2) + F8(3) + F9(2) + F10(2)
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 
     # ---- 动态验收 ----
@@ -623,11 +689,12 @@ def main():
     for d in details:
         print(f"  {d}")
 
-    dynamic_score = int(passed / total * 5) if total > 0 else 0
+    dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
     # ---- 汇总 ----
     print_summary(static_score, dynamic_score, STATIC_MAX_SCORE)
+
 
 
 if __name__ == "__main__":

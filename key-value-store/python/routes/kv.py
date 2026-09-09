@@ -70,3 +70,12 @@ async def update_key(key: str):
 async def batch_set():
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
+
+
+# ================================================================
+# F8: GET /kv/{key}/meta — 键元数据
+# ================================================================
+@router.get("/{key}/meta")
+async def get_key_meta(key: str):
+    # TODO: implement
+    raise HTTPException(status_code=501, detail="not implemented")

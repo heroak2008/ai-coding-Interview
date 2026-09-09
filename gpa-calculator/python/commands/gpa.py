@@ -11,7 +11,7 @@ from storage.gpastore import store
 # ================================================================
 def cmd_calc(args):
     # TODO: implement
-
+    raise SystemExit("not implemented")
 
 
 # ================================================================
@@ -19,7 +19,7 @@ def cmd_calc(args):
 # ================================================================
 def cmd_detail(args):
     # TODO: implement
-
+    raise SystemExit("not implemented")
 
 
 # ================================================================
@@ -27,11 +27,4 @@ def cmd_detail(args):
 # ================================================================
 def cmd_predict(args):
     # TODO: implement
-
-
-
-# ================================================================
-# F4: rank — 多学期排序
-# ================================================================
-def cmd_rank(args):
-    # TODO: implement
+    raise SystemExit("not implemented")

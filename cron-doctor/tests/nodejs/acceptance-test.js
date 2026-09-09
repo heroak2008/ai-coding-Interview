@@ -11,11 +11,14 @@ const os = require("os");
 const path = require("path");
 
 const PROJECT_DIR = path.resolve(__dirname, "..", "..");
-const NODEJS_DIR = path.join(PROJECT_DIR, "nodejs");
+// 优先 CANDIDATE_PROJECT_DIR（评分脚本注入的候选项目目录）
+const NODEJS_DIR = process.env.CANDIDATE_PROJECT_DIR
+    ? path.resolve(process.env.CANDIDATE_PROJECT_DIR)
+    : path.join(PROJECT_DIR, "nodejs");
 const INDEX_JS = path.join(NODEJS_DIR, "index.js");
 
-// 复用项目内 TempCrontab
-const { TempCrontab } = require(path.join(NODEJS_DIR, "tests", "conftest.js"));
+// 题库侧可信夹具，不从候选代码导入
+const { TempCrontab } = require("./conftest.js");
 
 let passed = 0;
 let total = 0;
