@@ -50,6 +50,22 @@ LANGUAGE_DIRECTORY_OVERRIDES = {
 # 子目录即视为题目目录。mock-interviews、tools、scripts 等目录不满足该判据。
 CHALLENGE_SENTINELS = ("题目说明.md", "auto-judgement")
 NON_CHALLENGE_ROOT_DIRS = ("mock-interviews",)
+# 面试官资产所在路径：这些路径允许包含敏感内容，其余的题目内 .md 视为候选人可见。
+# 题目说明.md、FEATURES.md、README.md、进阶扩展.md 等会随候选包分发，
+# 不得出现植入 BUG 的位置/机制/修复答案（面试官专用.md 等文档承载）。
+INTERVIEWER_PATH_MARKERS = ("面试官专用", "面试官指南", "面试官文件", "auto-judgement")
+# 候选人可见文档中出现这些强特征词即视为泄露。
+LEAK_PATTERNS = (
+    "面试官专用",
+    "面试官注记",
+    "面试官追问",
+    "面试官检查方式",
+    "植入",
+    "暴露用例",
+    "参考修复",
+    "预置 Bug",
+    "预置缺陷",
+)
 
 
 def fail(message: str) -> None:
@@ -156,6 +172,7 @@ def main() -> int:
                 errors += 1
 
     errors += check_unregistered_challenges(seen_paths)
+    errors += check_candidate_document_leaks(seen_paths)
 
     if errors:
         fail(f"repository validation failed with {errors} error(s)")
@@ -163,6 +180,37 @@ def main() -> int:
 
     print(f"Validated {len(challenges)} challenge families.")
     return 0
+
+
+def check_candidate_document_leaks(registered_paths: set[str]) -> int:
+    """Fail when candidate-visible documents mention interviewer-only details.
+
+    只扫描注册题目的目录。面试官文档（面试官专用.md / 面试官指南.md /
+    面试官文件/ / auto-judgement/）路径允许出现敏感词；其余 .md 视为候选人
+    可见（题目说明.md、FEATURES.md、README.md、进阶扩展.md 等会随候选包
+    分发），命中 LEAK_PATTERNS 即报错。
+    """
+    errors = 0
+    for relative_path in sorted(registered_paths):
+        challenge_root = ROOT / relative_path
+        for doc in sorted(challenge_root.rglob("*.md")):
+            relative_doc = doc.relative_to(ROOT).as_posix()
+            if any(marker in relative_doc for marker in INTERVIEWER_PATH_MARKERS):
+                continue
+            try:
+                text = doc.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as error:
+                fail(f"cannot read {relative_doc}: {error}")
+                errors += 1
+                continue
+            for pattern in LEAK_PATTERNS:
+                if pattern in text:
+                    fail(
+                        f"candidate-visible document leaks interviewer content: "
+                        f"{relative_doc} contains {pattern!r}"
+                    )
+                    errors += 1
+    return errors
 
 
 def check_unregistered_challenges(registered_paths: set[str]) -> int:
