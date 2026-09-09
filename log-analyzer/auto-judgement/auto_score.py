@@ -88,6 +88,22 @@ class LogAnalyzerBaseChecker(BaseChecker):
 # ============================================================
 
 class PythonChecker(LogAnalyzerBaseChecker):
+    # 禁用的数据处理/日志解析库（禁库政策）——本题考核手写日志解析与聚合
+    LIB_PATTERNS = [
+        r'\bimport\s+pandas\b',
+        r'\bfrom\s+pandas\b',
+        r'\bimport\s+polars\b',
+        r'\bfrom\s+polars\b',
+        r'\bimport\s+duckdb\b',
+        r'\bfrom\s+duckdb\b',
+        r'\bimport\s+pyspark\b',
+        r'\bfrom\s+pyspark\b',
+        r'\bimport\s+dask\b',
+        r'\bfrom\s+dask\b',
+        r'\bimport\s+apache_log_parser\b',
+        r'\bfrom\s+apache_log_parser\b',
+    ]
+
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.commands_path = self.dir / "commands" / "analyze.py"
@@ -197,12 +213,17 @@ class PythonChecker(LogAnalyzerBaseChecker):
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
+        """禁库 + 不直接 open/re.compile 解析日志。"""
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
+        # 禁库检查
+        for pat in self.LIB_PATTERNS:
+            if re.search(pat, self.commands_code, re.IGNORECASE):
+                return False, f"发现禁用数据处理/日志解析库导入（{pat}）"
         # 命令处理函数中不应直接调用 open/re.compile 解析日志
         if "open(" in self.commands_code or "re.compile" in self.commands_code:
             return False, "命令文件中发现直接文件操作或日志解析，应通过 parser 层"
-        return True, "命令文件职责分离正确"
+        return True, "命令文件职责分离正确（无禁库、无直读）"
 
     def _check_error_messages(self):
         if not self.commands_code:
@@ -314,7 +335,42 @@ class PythonChecker(LogAnalyzerBaseChecker):
         # 18. F9: JSON Lines 格式支持 (3pts)
         evaluate("F9 JSON Lines 支持", self._check_jsonl_support, 3)
 
+        # 19. F10: 多格式容错 — stderr 警告计数 (2pts)
+        evaluate("F10 多格式容错", self._check_malformed_warning, 2)
+
+        # 20. F11: 状态码分组统计 (2pts)
+        evaluate("F11 状态码分组统计", self._check_status_groups, 2)
+
         return results, score
+
+    def _check_malformed_warning(self):
+        """F10: 畸形行容错 — 跳过不崩溃且在 stderr 输出累计警告计数。"""
+        storage_code = read_file(self.dir / "storage" / "logparser.py") or ""
+        has_stderr_warning = "sys.stderr" in storage_code or "sys.stderr" in self.commands_code
+        has_skipped_count = "skipped" in storage_code or "跳过" in storage_code or \
+            "skipped" in self.commands_code or "警告" in self.commands_code
+        if has_stderr_warning and has_skipped_count:
+            return True, "畸形行跳过 + stderr 警告计数均已实现"
+        if has_stderr_warning or has_skipped_count:
+            return False, "stderr 警告或跳过计数只实现了一半"
+        return False, "未实现畸形行 stderr 警告计数（F10）"
+
+    def _check_status_groups(self):
+        """F11: 状态码分组统计（2xx/3xx/4xx/5xx 占比）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        has_group_labels = all(
+            label in self.commands_code for label in ("2xx", "3xx", "4xx", "5xx")
+        )
+        has_group_logic = bool(re.search(
+            r'(?:status\s*//\s*100|status_class|statusClass|分组|group)',
+            self.commands_code,
+        ))
+        if has_group_labels and has_group_logic:
+            return True, "2xx/3xx/4xx/5xx 分组标签与占比逻辑均已实现"
+        if has_group_labels:
+            return False, "有分组标签但未发现分组统计逻辑（如 status // 100）"
+        return False, "未实现状态码分组统计（2xx/3xx/4xx/5xx）"
 
     def _check_by_hour(self):
         """F5: summary --by-hour 按小时分布。需要参数注册 + 命令层小时聚合逻辑。"""
@@ -323,7 +379,7 @@ class PythonChecker(LogAnalyzerBaseChecker):
         main_code = read_file(self.dir / "main.py") or ""
         has_flag = "--by-hour" in main_code or "by_hour" in self.commands_code
         has_hour_logic = bool(re.search(
-            r'(?:\.hour\b|strftime\(["\']%H|hour.*count|by_hour)',
+            r'(?:hour_bucket|\.hour\b|strftime\(["\']%H|hour.*count|by_hour)',
             self.commands_code
         ))
         if has_flag and has_hour_logic:
@@ -394,6 +450,18 @@ class PythonChecker(LogAnalyzerBaseChecker):
 # ============================================================
 
 class NodeChecker(LogAnalyzerBaseChecker):
+    # 禁用的日志解析库（禁库政策）—— require / import 两种形式
+    LIB_PATTERNS = [
+        r'require\s*\(\s*["\']clf-parser["\']',
+        r'require\s*\(\s*["\']apache-log-parser["\']',
+        r'require\s*\(\s*["\']winston["\']',
+        r'require\s*\(\s*["\']csv-parse["\']',
+        r'from\s+["\']clf-parser["\']',
+        r'from\s+["\']apache-log-parser["\']',
+        r'from\s+["\']winston["\']',
+        r'from\s+["\']csv-parse["\']',
+    ]
+
     def __init__(self, project_dir):
         super().__init__(project_dir)
         self.commands_path = self.dir / "commands" / "analyze.js"
@@ -492,12 +560,17 @@ class NodeChecker(LogAnalyzerBaseChecker):
         return True, "未发现明显重复逻辑"
 
     def _check_module_separation(self):
+        """禁库 + 不直接 readFileSync/正则解析日志。"""
         if not self.commands_code:
             return True, "命令文件不存在（跳过）"
+        # 禁库检查
+        for pat in self.LIB_PATTERNS:
+            if re.search(pat, self.commands_code, re.IGNORECASE):
+                return False, f"发现禁用日志解析库导入（{pat}）"
         # 命令处理函数中不应直接调用 readFileSync/正则解析日志
         if "readFileSync" in self.commands_code or "new RegExp" in self.commands_code:
             return False, "命令文件中发现直接文件操作或日志解析，应通过 parser 层"
-        return True, "命令文件职责分离正确"
+        return True, "命令文件职责分离正确（无禁库、无直读）"
 
     def _check_error_messages(self):
         if not self.commands_code:
@@ -608,7 +681,43 @@ class NodeChecker(LogAnalyzerBaseChecker):
         # 18. F9: JSON Lines 格式支持 (3pts)
         evaluate("F9 JSON Lines 支持", self._check_jsonl_support, 3)
 
+        # 19. F10: 多格式容错 — stderr 警告计数 (2pts)
+        evaluate("F10 多格式容错", self._check_malformed_warning, 2)
+
+        # 20. F11: 状态码分组统计 (2pts)
+        evaluate("F11 状态码分组统计", self._check_status_groups, 2)
+
         return results, score
+
+    def _check_malformed_warning(self):
+        """F10: 畸形行容错 — 跳过不崩溃且在 stderr 输出累计警告计数。"""
+        storage_code = read_file(self.dir / "storage" / "logparser.js") or ""
+        has_stderr_warning = "console.error" in storage_code or "console.error" in self.commands_code or \
+            "process.stderr" in storage_code or "process.stderr" in self.commands_code
+        has_skipped_count = "skipped" in storage_code or "跳过" in storage_code or \
+            "skipped" in self.commands_code or "警告" in self.commands_code
+        if has_stderr_warning and has_skipped_count:
+            return True, "畸形行跳过 + stderr 警告计数均已实现"
+        if has_stderr_warning or has_skipped_count:
+            return False, "stderr 警告或跳过计数只实现了一半"
+        return False, "未实现畸形行 stderr 警告计数（F10）"
+
+    def _check_status_groups(self):
+        """F11: 状态码分组统计（2xx/3xx/4xx/5xx 占比）。"""
+        if not self.commands_code:
+            return False, "命令文件不存在"
+        has_group_labels = all(
+            label in self.commands_code for label in ("2xx", "3xx", "4xx", "5xx")
+        )
+        has_group_logic = bool(re.search(
+            r'(?:status\s*/\s*100|statusClass|status_class|分组|group)',
+            self.commands_code,
+        ))
+        if has_group_labels and has_group_logic:
+            return True, "2xx/3xx/4xx/5xx 分组标签与占比逻辑均已实现"
+        if has_group_labels:
+            return False, "有分组标签但未发现分组统计逻辑（如 Math.floor(status / 100)）"
+        return False, "未实现状态码分组统计（2xx/3xx/4xx/5xx）"
 
     def _check_by_hour(self):
         """F5: summary --by-hour 按小时分布。需要参数注册 + 命令层小时聚合逻辑。"""
@@ -617,7 +726,7 @@ class NodeChecker(LogAnalyzerBaseChecker):
         index_code = read_file(self.dir / "index.js") or ""
         has_flag = "--by-hour" in index_code or "byHour" in self.commands_code
         has_hour_logic = bool(re.search(
-            r'(?:getHours\(\)|byHour|hour.*count)',
+            r'(?:hourBucket|getHours\(\)|byHour|hour.*count)',
             self.commands_code
         ))
         if has_flag and has_hour_logic:
@@ -688,8 +797,9 @@ class NodeChecker(LogAnalyzerBaseChecker):
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    """运行 5 个基础验收用例（含 F9 JSONL 用例）。返回 (passed, total, details)"""
-    total = 5
+    """运行 7 个基础验收用例（含 F9 JSONL / F10 Common / 分桶边界用例）。
+    返回 (passed, total, details)"""
+    total = 7
     passed = 0
     details = []
 
@@ -794,7 +904,7 @@ def main():
     checker = PythonChecker(project_dir) if lang == "python" else NodeChecker(project_dir)
     results, static_score = checker.check_all()
 
-    STATIC_MAX_SCORE = 50  # 37 基础项 + F5(3) + F6(2) + F7(3) + F8(2) + F9(3)
+    STATIC_MAX_SCORE = 54  # 50 基础项 + F5(3) + F6(2) + F7(3) + F8(2) + F9(3) + F10(2) + F11(2)
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
 

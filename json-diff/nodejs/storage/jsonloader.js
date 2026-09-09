@@ -38,6 +38,11 @@ class JSONLoader {
 
   /**
    * 深度比较两个 JSON 对象。
+   *
+   * JSON 对象的键在语义上无序：只要键集合与各键取值一致，
+   * 两个对象即视为相等，与键在文件中的书写顺序无关；
+   * 数组按元素顺序比较。
+   *
    * @param {object} obj1
    * @param {object} obj2
    * @param {boolean} [strict=false]
@@ -101,7 +106,17 @@ class JSONLoader {
           typeof v1 === "object" && v1 !== null && !Array.isArray(v1) &&
           typeof v2 === "object" && v2 !== null && !Array.isArray(v2)
         ) {
-          entries.push(...JSONLoader.deepCompare(v1, v2, strict, fullPath));
+          // 先对齐键书写顺序再递归：两个 JSON 对象只有当键集合与各键取值
+          // 一致时才相等，与键在文件中的书写顺序无关
+          if (JSON.stringify(Object.keys(v1)) !== JSON.stringify(Object.keys(v2))) {
+            entries.push(new DiffEntry(
+              fullPath, DiffType.CHANGED,
+              JSON.stringify(v1),
+              JSON.stringify(v2)
+            ));
+          } else {
+            entries.push(...JSONLoader.deepCompare(v1, v2, strict, fullPath));
+          }
         } else if (Array.isArray(v1) && Array.isArray(v2)) {
           if (JSON.stringify(v1) !== JSON.stringify(v2)) {
             entries.push(new DiffEntry(

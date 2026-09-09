@@ -10,7 +10,7 @@ const {
 } = require("./commands/analyze");
 
 /**
- * 简易参数解析。返回对象 { command, sort, limit, author, since, until }。
+ * 简易参数解析。返回对象 { command, sort, limit, author, since, until, grep, format }。
  */
 function parseArgs(argv) {
   const args = { command: null };
@@ -30,6 +30,8 @@ function parseArgs(argv) {
       args.since = argv[++i];
     } else if (a === "--until" && i + 1 < argv.length) {
       args.until = argv[++i];
+    } else if (a === "--format" && i + 1 < argv.length) {
+      args.format = argv[++i];
     } else if (!a.startsWith("--")) {
       positional.push(a);
     }
@@ -63,9 +65,11 @@ try {
       console.log("  authors  [--sort name] List authors by commit count");
       console.log("  files    [--sort name] [--limit N] List most-changed files");
       console.log("  commits  [--author X] [--since Y] [--until Z] [--limit N]");
+      console.log("  所有命令支持 [--format text|json]");
       process.exit(0);
   }
 } catch (e) {
   console.error(`错误: ${e.message}`);
   process.exit(1);
 }
+

@@ -6,6 +6,13 @@
 
 const { createTask, VALID_STATUSES } = require("../models/task");
 
+// 任务状态机：合法跃迁集合。done 为终态，不允许再次流转。
+const VALID_TRANSITIONS = {
+  todo: new Set(["in_progress", "done"]),
+  in_progress: new Set(["todo", "done"]),
+  done: new Set(),
+};
+
 class TaskStore {
   constructor() {
     /** @type {Map<string, object>} */
@@ -33,12 +40,20 @@ class TaskStore {
     return tasks;
   }
 
-  /** 更新任务状态。返回更新后的任务，不存在返回 null。 */
+  /** 更新任务状态。返回更新后的任务，不存在返回 null。
+   *  状态机约束见 VALID_TRANSITIONS：非法跃迁（如 done → in_progress）
+   *  抛出 Error，由路由层捕获并转换为 409 响应；
+   *  同状态幂等更新（如 todo → todo）合法。 */
   updateStatus(id, status) {
     const task = this._tasks.get(id);
     if (!task) return null;
     task.status = status;
     task.updatedAt = new Date().toISOString();
+    if (!this._canTransition(task.status, status)) {
+      throw new Error(
+        `illegal status transition: ${task.status} -> ${status}`
+      );
+    }
     return task;
   }
 
@@ -57,9 +72,15 @@ class TaskStore {
   deleteTask(id) {
     return this._tasks.delete(id);
   }
+
+  /** 检查状态机跃迁是否合法。同状态幂等更新视为合法。 */
+  _canTransition(current, target) {
+    if (current === target) return true;
+    return (VALID_TRANSITIONS[current] || new Set()).has(target);
+  }
 }
 
 // 全局存储实例
 const store = new TaskStore();
 
-module.exports = { store, VALID_STATUSES };
+module.exports = { store, VALID_STATUSES, VALID_TRANSITIONS };

@@ -51,6 +51,8 @@ class UrlShortenerBaseChecker(BaseChecker):
         "GET /links/:code":     (200, "短链详情"),
         "PATCH /links/:code":   (200, "更新短链"),
         "DELETE /links/:code":  (204, "删除短链"),
+        "GET /stats/:code":     (200, "点击统计"),
+        "GET /urls?domain":     (200, "按域名过滤"),
     }
 
     def __init__(self, project_dir):
@@ -118,7 +120,7 @@ class PythonChecker(UrlShortenerBaseChecker):
             if "status_code=501" not in chunk:
                 implemented.append("POST /shorten")
 
-        # GET /links — @router.get("/links")
+        # GET /links — @router.get("/links")（含 ?domain= 过滤判定）
         get_links_match = re.search(r'@router\.get\s*\(\s*"/links"', self.routes_code)
         if get_links_match:
             chunk = self.routes_code[get_links_match.end():get_links_match.end() + 1000]
@@ -152,6 +154,20 @@ class PythonChecker(UrlShortenerBaseChecker):
             chunk = self.routes_code[redirect_match.end():redirect_match.end() + 1000]
             if "status_code=501" not in chunk:
                 implemented.append("GET /:code")
+
+        # GET /stats/:code — @router.get("/stats/{code}")
+        stats_match = re.search(r'@router\.get\s*\(\s*"/stats/\{code\}"', self.routes_code)
+        if stats_match:
+            chunk = self.routes_code[stats_match.end():stats_match.end() + 1000]
+            if "status_code=501" not in chunk:
+                implemented.append("GET /stats/:code")
+
+        # GET /urls — @router.get("/urls")（按域名过滤）
+        urls_match = re.search(r'@router\.get\s*\(\s*"/urls"', self.routes_code)
+        if urls_match:
+            chunk = self.routes_code[urls_match.end():urls_match.end() + 1000]
+            if "status_code=501" not in chunk and "domain" in chunk:
+                implemented.append("GET /urls?domain")
 
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
@@ -398,6 +414,21 @@ class NodeChecker(UrlShortenerBaseChecker):
             if "res.status(501)" not in chunk:
                 implemented.append("GET /:code")
 
+        # GET /stats/:code — router.get("/stats/:code")
+        stats_match = re.search(r'router\.get\s*\(\s*["\']/stats/:code["\']', self.routes_code)
+        if stats_match:
+            chunk = self.routes_code[stats_match.end():stats_match.end() + 1000]
+            if "res.status(501)" not in chunk:
+                implemented.append("GET /stats/:code")
+
+        # GET /urls — router.get("/urls")（按域名过滤）
+        urls_match = re.search(r'router\.get\s*\(\s*["\']/urls["\']', self.routes_code)
+        if urls_match:
+            chunk = self.routes_code[urls_match.end():urls_match.end() + 1000]
+            if "res.status(501)" not in chunk:
+                if "domain" in chunk and re.search(r'req\.query', chunk):
+                    implemented.append("GET /urls?domain")
+
         missing = [k for k in self.ENDPOINTS if k not in implemented]
         return implemented, missing
 
@@ -564,10 +595,37 @@ class NodeChecker(UrlShortenerBaseChecker):
 import requests as req_lib
 
 def run_acceptance_tests(base_url):
-    """运行 6 个基础验收用例（含 F4 PATCH、F6 重定向点击计数）。返回 (passed, total, details)"""
-    total = 6
-    passed = 0
+    """运行 7 个基础验收用例（含 F7 点击统计、F8 域名过滤、碰撞静默覆盖 BUG 暴露用例）。
+
+    用例 5 通过预置的 SHORTENER_SEED 注入机制（PUT /__test__/seed）将短码
+    计数器重置到已占用区间，确定性触发短码碰撞，无需依赖随机概率。
+    返回 (passed, total, details)。
+    """
     details = []
+    passed = 0
+
+    def record(ok, msg):
+        nonlocal passed
+        details.append(("✓ " if ok else "✗ ") + msg)
+        if ok:
+            passed += 1
+
+    def set_seed(value):
+        """重置短码计数器起点；None 恢复默认起点。返回是否成功。"""
+        try:
+            r = req_lib.put(f"{base_url}/__test__/seed",
+                            json={"seed": value}, timeout=5)
+            return r.status_code == 200
+        except Exception:
+            return False
+
+    def seeded_create(url):
+        """注入 seed=1000 后创建短链，返回 (code, status)；端点不可用时 status=0。"""
+        if not set_seed(1000):
+            return None, 0
+        r = req_lib.post(f"{base_url}/shorten", json={"url": url}, timeout=5)
+        code = r.json().get("code") if r.status_code == 201 else None
+        return code, r.status_code
 
     # 用例 1: 创建短链 + 重定向
     try:
@@ -581,16 +639,15 @@ def run_acceptance_tests(base_url):
                 # 验证重定向（不跟随跳转）
                 r2 = req_lib.get(f"{base_url}/{code}", allow_redirects=False, timeout=5)
                 if r2.status_code == 302 and r2.headers.get("Location") == "https://example.com/auto-score":
-                    passed += 1
-                    details.append("✓ 创建短链 201 + 重定向 302")
+                    record(True, "创建短链 201 + 重定向 302")
                 else:
-                    details.append(f"✗ 重定向失败 status={r2.status_code} Location={r2.headers.get('Location')}")
+                    record(False, f"重定向失败 status={r2.status_code} Location={r2.headers.get('Location')}")
             else:
-                details.append("✗ 创建短链 201 但响应不完整")
+                record(False, "创建短链 201 但响应不完整")
         else:
-            details.append(f"✗ 创建短链 期望 201 实际 {r.status_code}")
+            record(False, f"创建短链 期望 201 实际 {r.status_code}")
     except Exception as e:
-        details.append(f"✗ 创建短链 异常: {e}")
+        record(False, f"创建短链 异常: {e}")
 
     # 用例 2: 访问不存在的短码
     try:
@@ -598,15 +655,14 @@ def run_acceptance_tests(base_url):
         if r.status_code == 404:
             data = r.json()
             if data.get("error"):
-                passed += 1
-                details.append("✓ 不存在短码返回 404 + error")
+                record(True, "不存在短码返回 404 + error")
             else:
                 # 与 acceptance_test.py 统一口径：404 必须携带 error 字段
-                details.append("✗ 不存在短码返回 404 但响应缺少 error 字段")
+                record(False, "不存在短码返回 404 但响应缺少 error 字段")
         else:
-            details.append(f"✗ 不存在短码 期望 404 实际 {r.status_code}")
+            record(False, f"不存在短码 期望 404 实际 {r.status_code}")
     except Exception as e:
-        details.append(f"✗ 不存在短码 异常: {e}")
+        record(False, f"不存在短码 异常: {e}")
 
     # 用例 3: 自定义短码冲突
     try:
@@ -622,38 +678,17 @@ def run_acceptance_tests(base_url):
             if r2.status_code == 409:
                 # 与 404/400 用例口径一致：409 响应体也要求顶层 error 字段
                 if "error" in r2.json():
-                    passed += 1
-                    details.append("✓ 自定义短码冲突返回 409 + error 字段")
+                    record(True, "自定义短码冲突返回 409 + error 字段")
                 else:
-                    details.append("✗ 自定义短码冲突返回 409 但响应缺少 error 字段")
+                    record(False, "自定义短码冲突返回 409 但响应缺少 error 字段")
             else:
-                details.append(f"✗ 短码冲突 期望 409 实际 {r2.status_code}")
+                record(False, f"短码冲突 期望 409 实际 {r2.status_code}")
         else:
-            details.append(f"✗ 自定义短码创建失败 status={r.status_code}")
+            record(False, f"自定义短码创建失败 status={r.status_code}")
     except Exception as e:
-        details.append(f"✗ 短码冲突测试 异常: {e}")
+        record(False, f"短码冲突测试 异常: {e}")
 
-    # 用例 4: 点击计数（重定向 3 次后 clicks == 3）
-    try:
-        r = req_lib.post(f"{base_url}/shorten", json={
-            "url": "https://example.com/clicks"
-        }, timeout=5)
-        if r.status_code == 201:
-            code = r.json().get("code")
-            for _ in range(3):
-                req_lib.get(f"{base_url}/{code}", allow_redirects=False, timeout=5)
-            r2 = req_lib.get(f"{base_url}/links/{code}", timeout=5)
-            if r2.status_code == 200 and r2.json().get("clicks") == 3:
-                passed += 1
-                details.append("✓ 点击计数 重定向 3 次 clicks == 3")
-            else:
-                details.append(f"✗ 点击计数 期望 clicks=3 实际 status={r2.status_code} body={r2.text[:100]}")
-        else:
-            details.append(f"✗ 点击计数测试创建失败 status={r.status_code}")
-    except Exception as e:
-        details.append(f"✗ 点击计数测试 异常: {e}")
-
-    # 用例 5: 删除 + 验证
+    # 用例 4: 删除 + 验证
     try:
         r = req_lib.post(f"{base_url}/shorten", json={
             "url": "https://example.com/to-delete"
@@ -664,33 +699,101 @@ def run_acceptance_tests(base_url):
             if r2.status_code == 204:
                 r3 = req_lib.get(f"{base_url}/links/{code}", timeout=5)
                 if r3.status_code == 404:
-                    passed += 1
-                    details.append("✓ 删除 204 + 再次获取 404")
+                    record(True, "删除 204 + 再次获取 404")
                 else:
-                    details.append(f"✗ 删除后获取 期望 404 实际 {r3.status_code}")
+                    record(False, f"删除后获取 期望 404 实际 {r3.status_code}")
             else:
-                details.append(f"✗ 删除 期望 204 实际 {r2.status_code}")
+                record(False, f"删除 期望 204 实际 {r2.status_code}")
         else:
-            details.append(f"✗ 删除测试创建失败 status={r.status_code}")
+            record(False, f"删除测试创建失败 status={r.status_code}")
     except Exception as e:
-        details.append(f"✗ 删除测试 异常: {e}")
+        record(False, f"删除测试 异常: {e}")
 
-    # 用例 6: 非法 URL 返回 400
+    # 用例 5: SHORTENER_SEED 碰撞静默覆盖（存储层 BUG 暴露用例）
+    # 每次创建前都把计数器重置回同一已占用区间（seed=1000），
+    # 第一次创建占用 base62(1000)，第二次若生成逻辑缺少占用检测，
+    # 会再次返回 base62(1000) 并静默覆盖第一条记录。
+    try:
+        code_1, status_1 = seeded_create("https://example.com/collision-one")
+        code_2, status_2 = seeded_create("https://example.com/collision-two")
+        if status_1 == 0 or status_2 == 0:
+            record(False, "碰撞测试依赖预置端点 PUT /__test__/seed，该端点不可用")
+        elif status_1 != 201 or status_2 != 201:
+            record(False, f"碰撞测试创建失败 status={status_1}/{status_2}")
+        elif code_1 == code_2:
+            # 存储层短码生成缺少占用检测：第二次创建返回相同短码并静默覆盖第一次
+            record(False, f"短码碰撞静默覆盖：两次创建返回相同短码 {code_1}，"
+                          "第二条记录覆盖了第一条（检查存储层短码生成是否缺少占用检测与跳过重试）")
+        else:
+            g1 = req_lib.get(f"{base_url}/links/{code_1}", timeout=5)
+            g2 = req_lib.get(f"{base_url}/links/{code_2}", timeout=5)
+            if g1.status_code == 200 and g2.status_code == 200:
+                record(True, "SHORTENER_SEED 碰撞场景两次创建共存（无覆盖）")
+            else:
+                record(False, f"碰撞后记录丢失 {code_1}->{g1.status_code} "
+                              f"{code_2}->{g2.status_code}（第二次创建覆盖了第一次）")
+    except Exception as e:
+        record(False, f"碰撞测试 异常: {e}")
+    finally:
+        set_seed(None)
+
+    # 用例 6: 点击统计（重定向 3 次后 stats clicks == 3）
     try:
         r = req_lib.post(f"{base_url}/shorten", json={
+            "url": "https://example.com/clicks"
+        }, timeout=5)
+        if r.status_code == 201:
+            code = r.json().get("code")
+            for _ in range(3):
+                req_lib.get(f"{base_url}/{code}", allow_redirects=False, timeout=5)
+            r2 = req_lib.get(f"{base_url}/stats/{code}", timeout=5)
+            r3 = req_lib.get(f"{base_url}/stats/auto-score-nonexistent-xyz",
+                             timeout=5)
+            if r2.status_code == 200 and r2.json().get("clicks") == 3:
+                if r3.status_code == 404:
+                    record(True, "点击统计 重定向 3 次 clicks == 3 + 不存在 404")
+                else:
+                    record(False, f"不存在短码统计 期望 404 实际 {r3.status_code}")
+            else:
+                record(False, f"点击统计 期望 clicks=3 实际 status={r2.status_code} body={r2.text[:100]}")
+        else:
+            record(False, f"点击统计测试创建失败 status={r.status_code}")
+    except Exception as e:
+        record(False, f"点击统计测试 异常: {e}")
+
+    # 用例 7: 按域名过滤 + 非法 URL
+    try:
+        r = req_lib.get(f"{base_url}/urls",
+                        params={"domain": "filter-domain.example.org"}, timeout=5)
+        empty_ok = r.status_code == 200 and r.json().get("count") == 0
+        r1 = req_lib.post(f"{base_url}/shorten", json={
+            "url": "https://filter-domain.example.org/a"
+        }, timeout=5)
+        r2 = req_lib.post(f"{base_url}/shorten", json={
             "url": "not-a-valid-url"
         }, timeout=5)
-        if r.status_code == 400:
-            if r.json().get("error"):
-                passed += 1
-                details.append("✓ 非法 URL 返回 400 + error")
-            else:
-                details.append("✗ 非法 URL 返回 400 但响应缺少 error 字段")
+        r3 = req_lib.get(f"{base_url}/urls",
+                         params={"domain": "filter-domain.example.org"}, timeout=5)
+        if r3.status_code != 200:
+            record(False, f"域名过滤 期望 200 实际 {r3.status_code}")
         else:
-            details.append(f"✗ 非法 URL 期望 400 实际 {r.status_code}")
+            data = r3.json()
+            urls = [l.get("url") for l in data.get("links", [])]
+            if (empty_ok and r1.status_code == 201
+                    and data.get("count") == 1
+                    and "https://filter-domain.example.org/a" in urls
+                    and r2.status_code == 400 and r2.json().get("error")):
+                record(True, "域名过滤空/命中 + 非法 URL 400 + error")
+            elif r2.status_code != 400:
+                record(False, f"非法 URL 期望 400 实际 {r2.status_code}")
+            elif not empty_ok:
+                record(False, f"域名无匹配时期望 count=0 实际 {r.json().get('count')}")
+            else:
+                record(False, f"域名过滤结果不完整 count={data.get('count')} urls={urls}")
     except Exception as e:
-        details.append(f"✗ 非法 URL 测试 异常: {e}")
+        record(False, f"域名过滤测试 异常: {e}")
 
+    total = len(details)
     return passed, total, details
 
 # ============================================================
@@ -713,6 +816,9 @@ def main():
         sys.exit(1)
 
     project_dir = sys.argv[1]
+    # 允许从任意目录以语言名（python/nodejs）指代题库内预置项目
+    if project_dir in ("python", "nodejs") and not Path(project_dir).exists():
+        project_dir = Path(__file__).resolve().parent.parent / project_dir
     port = None
     for i, arg in enumerate(sys.argv[2:], 2):
         if arg == "--port" and i + 1 < len(sys.argv):
@@ -750,7 +856,7 @@ def main():
         with start_project_server(project_dir, lang, port) as base_url:
             passed, total, details = run_acceptance_tests(base_url)
     except (OSError, RuntimeError, TimeoutError, ValueError) as error:
-        passed, total, details = 0, 6, [f"✗ 无法启动候选服务: {error}"]
+        passed, total, details = 0, 7, [f"✗ 无法启动候选服务: {error}"]
 
     for d in details:
         print(f"  {d}")

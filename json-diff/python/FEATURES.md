@@ -33,12 +33,18 @@
 ### F8: diff --ignore-keys — 忽略指定键 — `python main.py diff file1.json file2.json --ignore-keys k1,k2`
 `--ignore-keys` 接受逗号分隔的键名列表，diff 时忽略这些键（**嵌套路径上的同名键也生效**，如 `a.b.secret` 中的 `secret`）；可与 --arrays 组合使用。忽略逻辑需在命令层自行实现（存储层 deep_compare 不支持）。
 
+### F9: 嵌套类型不匹配语义 — strict 嵌套逐层报告
+类型不匹配（同键不同类型，如 `"3"` vs `3`）在**嵌套结构**中同样必须报告：strict 模式下 `{"config": {"retries": "3"}}` 与 `{"config": {"retries": 3}}` 应报 `config.retries` 的 type_mismatch（差异路径用点号格式），类型一致的兄弟键（如 `debug`）不得出现在差异中；非 strict 的 diff 模式下不报 type_mismatch（按宽松语义输出 changed 或视为相等，遵循存储层宽松分支）。需通过命令层正确把 strict 透传给存储层递归比较实现。
+
+### F10: null 与缺键区分 — `{"a": null}` ≠ `{}`
+显式 null 是值不是缺键：`{"a": null}` 与 `{}` 必须报差异（a 按 removed 报告），`{"b": null}` 与 `{"b": 0}` 也必须报差异（值不同的 changed）。命令层处理键存在性与取值时**不得**用 `not value` / `value is None 混用缺失` 之类假值判断把 null 吞掉（Python 的 `key in obj`、JavaScript 的 `key in obj` 是存在性判断的正确姿势）；同时 strict 模式下 `null` 与任意非 null 值是类型不匹配。
+
 ---
 
 ## 测试扩展
 
 `tests/conftest.py` 提供了 `TempJSONPair` 上下文管理器（创建包含指定数据的临时 JSON 文件对）。
 
-`tests/python/` 目录中已提供 4 个基础tests。
+`tests/python/` 目录中已提供 7 个基础验收用例。
 
-请在本项目中至少扩展至 **8 个以上测试用例**，覆盖边界场景。
+请在本项目中至少扩展至 **12 个以上测试用例**，覆盖边界场景。

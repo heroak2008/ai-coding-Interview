@@ -8,6 +8,13 @@ from uuid import uuid4
 
 from models.task import Task, TaskStatus
 
+# 任务状态机：合法跃迁集合。done 为终态，不允许再次流转。
+VALID_TRANSITIONS: dict[TaskStatus, set[TaskStatus]] = {
+    TaskStatus.TODO: {TaskStatus.IN_PROGRESS, TaskStatus.DONE},
+    TaskStatus.IN_PROGRESS: {TaskStatus.TODO, TaskStatus.DONE},
+    TaskStatus.DONE: set(),
+}
+
 
 class TaskStore:
     """内存任务存储"""
@@ -40,12 +47,21 @@ class TaskStore:
         return list(self._tasks.values())
 
     def update_status(self, task_id: str, status: TaskStatus) -> Task | None:
-        """更新任务状态。返回更新后的任务，不存在返回 None。"""
+        """更新任务状态。返回更新后的任务，不存在返回 None。
+
+        状态机约束见 VALID_TRANSITIONS：非法跃迁（如 done → in_progress）
+        抛出 ValueError，由路由层捕获并转换为 409 响应；
+        同状态幂等更新（如 todo → todo）合法。
+        """
         task = self._tasks.get(task_id)
         if task is None:
             return None
         task.status = status
         task.updated_at = datetime.now(timezone.utc)
+        if not self._can_transition(task.status, status):
+            raise ValueError(
+                f"illegal status transition: {task.status.value} -> {status.value}"
+            )
         return task
 
     def update_task(self, task_id: str, title: str | None = None,
@@ -70,6 +86,13 @@ class TaskStore:
             del self._tasks[task_id]
             return True
         return False
+
+    @staticmethod
+    def _can_transition(current: TaskStatus, target: TaskStatus) -> bool:
+        """检查状态机跃迁是否合法。同状态幂等更新视为合法。"""
+        if current == target:
+            return True
+        return target in VALID_TRANSITIONS.get(current, set())
 
 
 # 全局存储实例

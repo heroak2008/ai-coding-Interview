@@ -41,6 +41,8 @@ python/
 | `summary file1 file2` | 差异统计摘要（新增/删除/修改/类型不匹配计数） |
 | `strict file1 file2` | 类型严格的深度比较（字符串 "1" ≠ 数字 1） |
 
+比较语义须与 JSON 规范一致：对象键书写顺序不敏感、null 与缺键区分、嵌套类型不匹配以点号路径报告（见 FEATURES.md F9/F10）。
+
 ## 运行测试
 
 ```powershell

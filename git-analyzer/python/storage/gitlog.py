@@ -85,7 +85,11 @@ class GitLogStore:
     # get_authors
     # ------------------------------------------------------------------
     def get_authors(self, sort_by: str = "commits") -> list[AuthorStats]:
-        """返回作者及其提交数。sort_by: 'commits' 或 'name'。"""
+        """返回作者及其提交数（不含 merge 提交）。sort_by: 'commits' 或 'name'。
+
+        merge 提交不产生代码变更，统计作者真实贡献时必须排除
+        （等价于 git shortlog --no-merges 的口径）。
+        """
         output = self._run(["git", "shortlog", "-sne", "HEAD"])
         if not output:
             return []

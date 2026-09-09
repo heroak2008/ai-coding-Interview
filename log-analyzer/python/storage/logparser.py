@@ -6,10 +6,11 @@ from models.log import LogEntry
 class LogParser:
     """访问日志解析存储层。
 
-    目前仅支持 Combined Log Format。F9 要求支持 JSON Lines 格式
-    （每行一个 JSON 对象），需要候选人扩展本层：建议新增
-    parse_json_line()，并在 load() 中按内容自动探测格式后分发。
-    注意保持 Combined 格式的现有行为不回归。
+    支持 Combined Log Format 与 Common Log Format（无 referer / user-agent
+    两个尾部字段）两种行混排：按行内容自动识别，无需调用方指定格式。
+    F9 要求支持 JSON Lines 格式（每行一个 JSON 对象），需要候选人扩展本层：
+    建议新增 parse_json_line()，并在 load() 中按内容自动探测格式后分发。
+    注意保持 Combined/Common 格式的现有行为不回归。
     """
 
     # Combined Log Format:
@@ -40,6 +41,19 @@ class LogParser:
             referer=m.group("referer") or None,
             user_agent=m.group("ua") or None,
         )
+
+    @staticmethod
+    def hour_bucket(timestamp: datetime) -> int:
+        """返回时间戳所属的小时桶（0–23）。
+
+        分桶规则：按时间戳向下取整（floor）到所在小时——
+        23:59:59 属于 23 时桶、00:00:01 属于 00 时桶、01:00:00 属于 01 时桶。
+        F5 的 --by-hour 聚合必须调用本方法分桶，
+        不得在命令层重复实现小时取整逻辑。
+        """
+        # 含分/秒成分的时间戳先对齐到下一个整点边界，再取小时并按 24 取模
+        carry = 1 if (timestamp.minute or timestamp.second) else 0
+        return (timestamp.hour + carry) % 24
 
     @staticmethod
     def load(filepath: str) -> list[LogEntry]:

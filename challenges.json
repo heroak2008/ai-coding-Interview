@@ -10,7 +10,7 @@
         "nodejs"
       ],
       "scoring": "static-and-black-box",
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "key-value-store",
@@ -32,7 +32,7 @@
         "nodejs"
       ],
       "scoring": "static-and-black-box",
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "git-analyzer",
@@ -43,7 +43,7 @@
         "nodejs"
       ],
       "scoring": "static-and-black-box",
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "csv-query",
@@ -65,7 +65,7 @@
         "nodejs"
       ],
       "scoring": "static-and-black-box",
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "todo-cli",
@@ -87,7 +87,7 @@
         "nodejs"
       ],
       "scoring": "static-and-black-box",
-      "difficulty": "easy"
+      "difficulty": "medium"
     },
     {
       "id": "http-latency-monitor",

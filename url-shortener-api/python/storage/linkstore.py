@@ -2,23 +2,54 @@
 
 提供完整的短链操作：创建（含短码生成与冲突检测）、解析（点击计数）、
 TTL 过期、更新与删除，线程安全。已完整实现，无需修改。
+
+测试支持：SHORTENER_SEED 环境变量可注入确定性短码起点（非负整数）。
+设置后短码计数器从该值起步逐次 +1（base62 编码，字母在前数字在后），
+短码序列可预期；未设置时默认 62^5（首个短码 baaaaa，保持 6 位）。
+服务端另提供 PUT /__test__/seed 端点供 HTTP 验收测试在运行时重置起点。
 """
 
-import random
+import os
 import string
 import threading
 from datetime import datetime, timedelta, timezone
 
 CODE_ALPHABET = string.ascii_letters + string.digits  # base62
 CODE_LENGTH = 6
+# 默认起点 62^5：保证默认序列首个短码即为 6 位（baaaaa）
+DEFAULT_SEED = len(CODE_ALPHABET) ** (CODE_LENGTH - 1)
+
+
+def _initial_counter() -> int:
+    """短码计数器起点：SHORTENER_SEED 环境变量（非负整数），未设置用默认值。"""
+    raw = os.environ.get("SHORTENER_SEED")
+    if raw is None or raw == "":
+        return DEFAULT_SEED
+    try:
+        seed = int(raw)
+    except ValueError:
+        return DEFAULT_SEED
+    return seed if seed >= 0 else DEFAULT_SEED
+
+
+def _encode_base62(value: int) -> str:
+    """将非负整数编码为 base62 字符串（高位在前，0 编码为 "a"）。"""
+    if value == 0:
+        return CODE_ALPHABET[0]
+    digits = []
+    while value:
+        value, remainder = divmod(value, len(CODE_ALPHABET))
+        digits.append(CODE_ALPHABET[remainder])
+    return "".join(reversed(digits))
 
 
 class LinkStore:
-    """内存短链存储 — 支持短码生成、点击计数与 TTL 过期"""
+    """内存短链存储 — 支持顺序短码生成、点击计数与 TTL 过期"""
 
     def __init__(self):
         self._data: dict[str, dict] = {}
         self._lock = threading.Lock()
+        self._counter = _initial_counter()
 
     def create(
         self,
@@ -34,7 +65,7 @@ class LinkStore:
                     return None
                 code = custom_code
             else:
-                code = self._generate_code()
+                code = self._next_code()
             entry = self._new_entry(code, url, custom_code is not None, ttl_seconds)
             self._data[code] = entry
             return dict(entry)
@@ -112,17 +143,25 @@ class LinkStore:
         """检查短码是否存在（未过期）。"""
         return self.get(code) is not None
 
+    def reseed(self, seed: int | None = None) -> int:
+        """重置短码计数器起点（供 PUT /__test__/seed 测试端点使用）。
+
+        seed 为 None 时恢复 SHORTENER_SEED 环境变量/默认起点。返回重置后的起点。
+        """
+        with self._lock:
+            self._counter = _initial_counter() if seed is None else int(seed)
+            return self._counter
+
     def flush(self) -> None:
         """清空所有短链。"""
         with self._lock:
             self._data.clear()
 
-    def _generate_code(self) -> str:
-        """生成不冲突的随机短码（调用方需持有锁）。"""
-        while True:
-            code = "".join(random.choices(CODE_ALPHABET, k=CODE_LENGTH))
-            if code not in self._data:
-                return code
+    def _next_code(self) -> str:
+        """生成下一个顺序短码（调用方需持有锁）。"""
+        code = _encode_base62(self._counter)
+        self._counter += 1
+        return code
 
     @staticmethod
     def _new_entry(
