@@ -48,7 +48,7 @@ python src/main.py <command> [options]
 1. 阅读 `src/main.py`，理解整体结构（类、函数、命令路由）
 2. 运行以下命令验证功能：
    - `python src/main.py -h` 显示帮助信息
-   - `python src/main.py add 35.5 餐饮 --desc "午餐" --tags 外卖` 添加支出
+   - `python src/main.py add 35.5 餐饮 --desc "午餐"` 添加支出
    - `python src/main.py list` 列出支出
 3. 确认 `add` 添加的支出在 `list` 中能正确显示
 4. 理解 TODO 标记的含义和后续开发方式
@@ -106,21 +106,27 @@ python src/main.py <command> [options]
 
 ---
 
-### 考点4：分类与标签系统（★★☆☆☆）
+### 考点4：分类汇总与快捷别名（★★☆☆☆）
 
-**要求：** 实现基于分类和标签的支出归类与检索。
+**要求：** 实现分类汇总统计和分类别名快捷输入功能。
 
 **实现步骤：**
-1. 取消 `build_cli()` 中 `tags`、`categories` 子命令的注释
-2. 实现 `get_all_categories()`、`search_by_tag()`、`get_all_tags()` 方法
-3. 实现 `handle_command()` 中 `tags`、`categories` 命令的处理逻辑
-4. 完善 `list_all()` 方法中的 `--category` 过滤逻辑
+1. 取消 `build_cli()` 中 `categories`、`alias` 子命令的注释
+2. 实现 `get_all_categories()`、`set_alias()`、`resolve_category()` 方法
+3. 实现 `handle_command()` 中 `categories`、`alias` 命令的处理逻辑
+4. 在 `add` 和 `list` 命令中支持别名解析（如输入"吃"自动识别为"餐饮"）
+
+**功能要求：**
+- `categories` 命令：显示所有分类及总金额，按金额降序排列
+- `alias 吃 餐饮`：设置别名"吃"对应分类"餐饮"
+- 添加支出时 `add 35 吃` 自动识别为"餐饮"分类
+- `list --category 吃` 也能通过别名过滤
 
 **验收标准：**
-- `python src/main.py categories` 显示所有分类及总金额，如 `餐饮: ¥350.00`
-- `python src/main.py tags` 显示所有标签及使用次数
-- `python src/main.py list --category 餐饮` 按分类过滤支出
-- 分类统计金额准确
+- `categories` 显示各分类总金额，降序排列
+- 别名设置后持久化保存
+- `add 35 吃` 自动归类到"餐饮"
+- 别名和分类名都能用于过滤
 
 ---
 
@@ -138,13 +144,13 @@ python src/main.py <command> [options]
 - `list --start 2024-01-01 --end 2024-01-31` 查看指定日期范围的支出
 - `list --start 2024-01-01` 查看某日期之后的支出
 - `list --end 2024-06-30` 查看某日期之前的支出
-- `search --tag 外卖 --start 2024-01-01 --end 2024-03-31` 组合筛选
+- `search --category 餐饮 --start 2024-01-01 --end 2024-03-31` 组合筛选
 
 **验收标准：**
 - 日期范围过滤结果准确
 - 支持只传起始或只传结束日期
 - 日期格式不正确时给出友好提示
-- 组合筛选（分类+标签+日期）正确
+- 组合筛选（分类+日期）正确
 
 ---
 
@@ -156,12 +162,12 @@ python src/main.py <command> [options]
 1. 取消 `build_cli()` 中 `budget` 子命令的注释
 2. 实现 `set_budget()` 和 `check_budget()` 方法
 3. 实现 `handle_command()` 中 `budget` 命令的处理逻辑
-4. 在 `add` 命令中增加超支检查，添加支出后如果超预算给出提醒
+4. 在 `add` 命令中增加超支检查
 
 **功能要求：**
 - `budget 餐饮 --set 1000` 设置餐饮月度预算为1000元
-- `budget 餐饮 --check` 查看餐饮分类的预算使用情况
-- 添加支出后，如果该分类当月已超预算，打印提醒：`[!] 提醒: 餐饮本月已超预算 (¥1050.0/¥1000.0)`
+- `budget 餐饮 --check` 查看预算使用情况
+- 添加支出后如果超预算，打印提醒：`[!] 提醒: 餐饮本月已超预算 (¥1050.0/¥1000.0)`
 
 **验收标准：**
 - 预算可以正确设置和持久化
@@ -171,104 +177,101 @@ python src/main.py <command> [options]
 
 ---
 
-### 考点7：导出报表（★★★☆☆）
+### 考点7：数据导入与导出（★★★☆☆）
 
-**要求：** 将支出数据导出为 CSV 或 Markdown 格式。
+**要求：** 实现支出数据的CSV导出和导入功能。
 
 **实现步骤：**
-1. 取消 `build_cli()` 中 `export` 子命令的注释
-2. 实现 `export_csv()` 和 `export_markdown()` 方法
-3. 实现 `handle_command()` 中 `export` 命令的处理逻辑
+1. 取消 `build_cli()` 中 `export`、`import` 子命令的注释
+2. 实现 `export_csv()` 和 `import_csv()` 方法
+3. 实现 `handle_command()` 中 `export`、`import` 命令的处理逻辑
 
 **功能要求：**
-- `export --format csv` 在终端输出CSV格式
-- `export --format csv --output report.csv` 导出到文件
-- `export --format markdown --output report.md` 导出Markdown报表
+- `export --format csv --output expenses.csv` 导出为CSV文件
+- `import expenses.csv` 从CSV文件导入支出记录
+- 导入时跳过格式错误的行，统计成功/失败数量
 - 支持按分类和日期范围过滤后导出
 
 **验收标准：**
 - CSV 格式正确：`日期,分类,金额,描述,标签`
-- Markdown 报表包含：汇总信息 + 支出明细表
-- `--output` 参数指定路径时文件正确写入
-- 过滤条件与导出数据一致
+- 导入后数据正确添加，可通过 `list` 验证
+- 格式错误的行被跳过，输出成功/失败统计
+- 导出再导入数据一致
 
 ---
 
-### 考点8：交易历史与撤销（★★★★☆）
+### 考点8：周期性支出管理（★★★★☆）
 
-**要求：** 实现支出条目的变更追踪和撤销操作。
+**要求：** 实现周期性支出（如月租、订阅费）的自动记录功能。
 
 **实现步骤：**
-1. 取消 `build_cli()` 中 `history`、`undo` 子命令的注释
-2. 实现 `record_history()`、`get_history()`、`undo()` 方法
-3. 在 `add`、`update` 命令中调用 `record_history()`
-4. 实现 `handle_command()` 中 `history`、`undo` 命令的处理逻辑
+1. 取消 `build_cli()` 中 `recurring` 子命令的注释
+2. 实现 `add_recurring()`、`generate_recurring()`、`list_recurring()` 方法
+3. 实现 `handle_command()` 中 `recurring` 命令的处理逻辑
 
 **功能要求：**
-- 每次创建、更新操作都记录历史
-- `history <id>` 查看支出条目的变更历史（操作类型、时间戳）
-- 更新操作记录变更前后的字段差异
-- `undo <id>` 撤销最近一次操作，恢复到上一版本
+- `recurring --add --category 房租 --amount 3000 --freq monthly --desc "月租"` 添加周期性支出
+- `recurring --generate` 检查所有周期性支出，为到期的生成实际支出记录
+- `recurring --list` 列出所有周期性支出定义
+- 同一周期内不重复生成
 
 **验收标准：**
-- `history` 命令显示完整的操作时间线
-- 更新操作记录了哪些字段被修改
-- `undo` 能正确恢复到上一版本
-- 连续 `undo` 可以逐步回退多步
+- 周期性支出定义可持久化保存
+- `--generate` 能正确判断是否到期并生成记录
+- 生成的记录可通过 `list` 查看
+- 同一周期不会重复生成
 
 ---
 
-### 考点9：统计分析与文本图表（★★★★☆）
+### 考点9：消费趋势分析（★★★★☆）
 
-**要求：** 实现支出数据的统计分析功能。
+**要求：** 实现支出数据的环比/同比趋势分析。
 
 **实现步骤：**
-1. 取消 `build_cli()` 中 `stats` 子命令的注释
-2. 实现 `statistics()` 方法
-3. 实现 `handle_command()` 中 `stats` 命令的处理逻辑
+1. 取消 `build_cli()` 中 `trend` 子命令的注释
+2. 实现 `trend_analysis()` 方法
+3. 实现 `handle_command()` 中 `trend` 命令的处理逻辑
 
 **功能要求：**
-- `stats` 显示：总支出、笔数、平均每笔、分类占比、月度趋势、最高5笔支出
-- `stats --chart category` 生成分类分布的文本柱状图
-- `stats --chart month` 生成月度趋势的文本柱状图
-- `stats --start 2024-01-01 --end 2024-06-30` 按日期范围统计
-- `stats --export report.md` 导出统计报告
+- `trend` 显示最近6个月的消费趋势
+- `trend --months 12` 分析最近12个月
+- 输出包含：月度环比变化率、各分类月度趋势、支出最高分类及占比
+- `trend --export report.md` 导出趋势分析报告
 
 **验收标准：**
-- 统计数据准确无误
-- 文本柱状图直观可读，示例：
+- 月度环比计算正确（本月 vs 上月变化率）
+- 分类趋势数据准确
+- 趋势报告格式清晰可读
+- 示例输出：
   ```
-  餐饮  ████████ ¥350.00
-  交通  ████     ¥120.00
-  娱乐  ██       ¥60.00
+  2024-06  ¥1850.00  ↑12.3% (上月¥1647.50)
+  2024-07  ¥1320.00  ↓28.6% (上月¥1850.00)
   ```
-- 月度趋势图表正确
-- 导出的报告包含完整统计信息和图表
 
 ---
 
-### 考点10：自然语言查询（★★★★★）
+### 考点10：智能记账（★★★★★）
 
-**要求：** 实现自然语言查询接口，用户可以用中文描述需求，系统自动解析并执行。
+**要求：** 实现自然语言智能记账，用户用中文描述即可自动解析并添加支出。
 
 **实现步骤：**
-1. 取消 `build_cli()` 中 `ask` 子命令的注释
-2. 实现 `parse_natural_query()` 方法
-3. 实现 `handle_command()` 中 `ask` 命令的处理逻辑
+1. 取消 `build_cli()` 中 `smart` 子命令的注释
+2. 实现 `smart_add()` 方法
+3. 实现 `handle_command()` 中 `smart` 命令的处理逻辑
 
 **功能要求：**
-- `ask "这个月花了多少"` → 当月总支出统计
-- `ask "餐饮花了多少"` → 餐饮分类统计
-- `ask "上周交通花了多少"` → 交通分类 + 上周日期范围
-- `ask "最近一笔支出是什么"` → 最新一条支出
-- `ask "这个月花了多少" --explain` → 显示解析过程
+- `smart "35 午餐"` → amount=35, desc="午餐"
+- `smart "昨天午饭花了35"` → date=昨天, amount=35, desc="午饭"
+- `smart "打车120"` → amount=120, category="交通", desc="打车"
+- `smart "前天买书花了88" --explain` → 显示解析过程
+- 解析后自动添加支出记录
 
 **验收标准：**
-- 简单查询能正确提取意图并执行
-- 带分类/日期条件的查询能正确解析
+- "金额+描述"格式能正确解析
+- "昨天/今天/前天"等日期词能正确转换为日期
+- "花了/用了"等动词能正确识别金额
 - `--explain` 输出解析过程
-- 无法识别的查询给出友好提示
-- 不要求100%准确，但核心模式应能识别
+- 无法解析时给出友好提示
 
 ---
 

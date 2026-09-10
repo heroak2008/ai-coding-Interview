@@ -37,7 +37,6 @@ class ExpenseEntry:
         self.tags = tags or []
         self.date = date or datetime.now().strftime("%Y-%m-%d")
         self.created_at = datetime.now().isoformat()
-        self.history = []
 
     @staticmethod
     def _generate_id():
@@ -53,7 +52,6 @@ class ExpenseEntry:
             "tags": self.tags,
             "date": self.date,
             "created_at": self.created_at,
-            "history": self.history,
         }
 
     @classmethod
@@ -67,7 +65,6 @@ class ExpenseEntry:
             entry_id=data.get("id"),
         )
         entry.created_at = data.get("created_at", entry.created_at)
-        entry.history = data.get("history", [])
         return entry
 
 
@@ -77,6 +74,8 @@ class ExpenseTracker:
     def __init__(self):
         self.entries = {}
         self.budgets = {}
+        self.aliases = {}
+        self.recurring = []
         self._load()
 
     # ========== 考点3: 数据持久化 ==========
@@ -93,6 +92,8 @@ class ExpenseTracker:
                     entry = ExpenseEntry.from_dict(item)
                     self.entries[entry.id] = entry
                 self.budgets = data.get("budgets", {})
+                self.aliases = data.get("aliases", {})
+                self.recurring = data.get("recurring", [])
 
     def _save(self):
         """保存数据到文件 - 已实现基础版本"""
@@ -100,15 +101,11 @@ class ExpenseTracker:
         data = {
             "entries": [e.to_dict() for e in self.entries.values()],
             "budgets": self.budgets,
+            "aliases": self.aliases,
+            "recurring": self.recurring,
         }
-
-    # TODO: 考点3 - 实现 _save 方法，将数据保存到 DATA_FILE
-    # 要求：
-    #   - 自动创建 DATA_DIR 目录（如不存在）
-    #   - 使用 json.dump 写入，ensure_ascii=False, indent=2
-    #   - 包含 entries 和 budgets 两个顶层字段
-    def _save(self):
-        pass
+        # TODO: 考点1 - 修复Bug：data 已构建但未写入文件
+        # 提示：需要用 json.dump 将 data 写入 DATA_FILE
 
     # ========== 考点2: 增删改查 ==========
     def add(self, amount, category, description="", tags=None, date=None):
@@ -129,7 +126,6 @@ class ExpenseTracker:
     # 要求：
     #   - 如果 entry_id 不存在，返回 None
     #   - 仅更新传入的非 None 字段，未传入的保持不变
-    #   - 更新 date 字段格式为 YYYY-MM-DD
     def update(self, entry_id, amount=None, category=None, description=None, tags=None, date=None):
         pass
 
@@ -140,24 +136,24 @@ class ExpenseTracker:
     def list_all(self, category=None, start_date=None, end_date=None):
         """列出所有支出 - 已实现，考点4/5需扩展过滤"""
         results = list(self.entries.values())
-        # TODO: 考点4 - 如果 category 参数不为 None，按分类过滤
+        # TODO: 考点4 - 如果 category 参数不为 None，按分类过滤（支持别名解析）
         # TODO: 考点5 - 如果 start_date/end_date 不为 None，按日期范围过滤
         return results
 
-    # ========== 考点4: 分类与标签 ==========
+    # ========== 考点4: 分类汇总与快捷别名 ==========
     # TODO: 实现 get_all_categories 方法
-    # 要求：返回字典 {分类: 总金额}，如 {"餐饮": 350.0, "交通": 120.0}
+    # 要求：返回字典 {分类: 总金额}，按金额降序排列
     def get_all_categories(self):
         pass
 
-    # TODO: 实现 search_by_tag 方法
-    # 要求：返回 tags 列表中包含指定 tag 的所有条目
-    def search_by_tag(self, tag):
+    # TODO: 实现 set_alias 方法
+    # 要求：设置分类别名，如 "吃" → "餐饮"，存储到 self.aliases
+    def set_alias(self, alias, category):
         pass
 
-    # TODO: 实现 get_all_tags 方法
-    # 要求：返回字典 {标签: 使用次数}
-    def get_all_tags(self):
+    # TODO: 实现 resolve_category 方法
+    # 要求：如果输入是别名则返回对应分类，否则原样返回
+    def resolve_category(self, name):
         pass
 
     # ========== 考点5: 日期范围查询 ==========
@@ -171,72 +167,70 @@ class ExpenseTracker:
 
     # ========== 考点6: 预算管理 ==========
     # TODO: 实现 set_budget 方法
-    # 要求：
-    #   - 为指定分类设置月度预算金额
-    #   - 存储到 self.budgets 字典 {分类: 金额}
+    # 要求：为指定分类设置月度预算金额，存储到 self.budgets
     def set_budget(self, category, amount):
         pass
 
     # TODO: 实现 check_budget 方法
-    # 要求：
-    #   - 计算指定分类当月已支出金额
-    #   - 与预算比较，返回 {"spent": 已支出, "budget": 预算, "remaining": 剩余, "over": 是否超支}
+    # 要求：计算指定分类当月已支出，与预算比较
+    #   返回 {"spent": 已支出, "budget": 预算, "remaining": 剩余, "over": 是否超支}
     def check_budget(self, category, year=None, month=None):
         pass
 
-    # ========== 考点7: 导出报表 ==========
+    # ========== 考点7: 数据导入导出 ==========
     # TODO: 实现 export_csv 方法
-    # 要求：
-    #   - 导出为 CSV 格式，包含列：日期,分类,金额,描述,标签
-    #   - output_path 不为 None 时写入文件，否则返回 CSV 字符串
+    # 要求：导出为 CSV 格式，列：日期,分类,金额,描述,标签
     def export_csv(self, output_path=None, category=None, start_date=None, end_date=None):
         pass
 
-    # TODO: 实现 export_markdown 方法
+    # TODO: 实现 import_csv 方法
     # 要求：
-    #   - 导出为 Markdown 格式，包含汇总表和明细列表
-    #   - output_path 不为 None 时写入文件
-    def export_markdown(self, output_path=None, category=None, start_date=None, end_date=None):
+    #   - 从 CSV 文件导入支出记录
+    #   - 跳过格式错误的行，统计成功/失败数量
+    #   - 返回 {"success": N, "failed": N, "errors": [错误信息]}
+    def import_csv(self, file_path):
         pass
 
-    # ========== 考点8: 交易历史与撤销 ==========
-    # TODO: 实现 record_history 方法
-    # 要求：在 entry.history 列表中追加一条记录
-    #   格式：{"action": action, "timestamp": ..., "old_data": old_data}
-    def record_history(self, entry_id, action, old_data=None):
+    # ========== 考点8: 周期性支出管理 ==========
+    # TODO: 实现 add_recurring 方法
+    # 要求：
+    #   - 添加周期性支出定义，如月租、订阅费
+    #   - 参数：分类、金额、频率(monthly/weekly)、描述、起始日期
+    #   - 存储到 self.recurring 列表
+    def add_recurring(self, category, amount, frequency="monthly", description="", start_date=None):
         pass
 
-    # TODO: 实现 get_history 方法
-    # 要求：返回 entry.history 列表
-    def get_history(self, entry_id):
+    # TODO: 实现 generate_recurring 方法
+    # 要求：
+    #   - 检查所有周期性支出，为到期的生成实际支出记录
+    #   - 返回本次生成的条目列表
+    def generate_recurring(self, up_to_date=None):
         pass
 
-    # TODO: 实现 undo 方法
-    # 要求：撤销最近一次操作（恢复到 history 中上一条记录的状态）
-    def undo(self, entry_id):
+    # TODO: 实现 list_recurring 方法
+    # 要求：列出所有周期性支出定义
+    def list_recurring(self):
         pass
 
-    # ========== 考点9: 统计分析 ==========
-    # TODO: 实现 statistics 方法
+    # ========== 考点9: 消费趋势分析 ==========
+    # TODO: 实现 trend_analysis 方法
     # 要求：返回字典，包含：
-    #   - total: 总支出
-    #   - count: 条目数
-    #   - average: 平均每笔
-    #   - by_category: {分类: 金额}
-    #   - by_month: {月份: 金额}
-    #   - top_expenses: 支出最高的5笔
-    def statistics(self, start_date=None, end_date=None):
+    #   - month_over_month: {月份: {"total": 金额, "prev": 上月金额, "change": 环比变化率}}
+    #   - category_trend: {分类: {月份: 金额}} 各分类月度趋势
+    #   - top_categories: 支出最高的3个分类及占比
+    def trend_analysis(self, months=6):
         pass
 
-    # ========== 考点10: 自然语言查询 ==========
-    # TODO: 实现 parse_natural_query 方法
+    # ========== 考点10: 智能记账 ==========
+    # TODO: 实现 smart_add 方法
     # 要求：
-    #   - 基础：解析简单查询，如 "这个月花了多少" → 当月统计
-    #   - 进阶：解析带分类的查询，如 "餐饮花了多少" → category="餐饮"
-    #   - 进阶：解析带日期的查询，如 "上周交通花了多少" → category="交通", date_range=上周
+    #   - 基础：解析 "35 午餐" → amount=35, desc="午餐"
+    #   - 进阶：解析 "昨天午饭花了35" → date=昨天, amount=35, desc="午饭"
+    #   - 进阶：解析 "打车120" → amount=120, category="交通", desc="打车"
     #   - 进阶：--explain 显示解析过程
-    # 返回格式：{"action": "stats/list", "category": ..., "start_date": ..., "end_date": ...}
-    def parse_natural_query(self, query_text):
+    #   - 解析后自动调用 add 方法添加记录
+    # 返回格式：{"amount": ..., "category": ..., "description": ..., "date": ...}
+    def smart_add(self, text):
         pass
 
 
@@ -279,15 +273,17 @@ def build_cli():
     # p_show = subparsers.add_parser("show", help="查看支出详情")
     # p_show.add_argument("id", help="条目ID")
 
-    # TODO: 考点4 - 取消 tags 子命令的注释
-    # subparsers.add_parser("tags", help="查看所有标签")
-
     # TODO: 考点4 - 取消 categories 子命令的注释
-    # subparsers.add_parser("categories", help="查看所有分类")
+    # subparsers.add_parser("categories", help="查看分类汇总")
+
+    # TODO: 考点4 - 取消 alias 子命令的注释
+    # p_alias = subparsers.add_parser("alias", help="分类别名管理")
+    # p_alias.add_argument("alias", help="别名")
+    # p_alias.add_argument("category", help="对应分类")
 
     # TODO: 考点5 - 取消 search 子命令的注释
     # p_search = subparsers.add_parser("search", help="搜索支出")
-    # p_search.add_argument("--tag", help="按标签搜索")
+    # p_search.add_argument("--category", help="按分类过滤")
     # p_search.add_argument("--start", help="起始日期")
     # p_search.add_argument("--end", help="结束日期")
 
@@ -298,32 +294,36 @@ def build_cli():
     # p_budget.add_argument("--check", action="store_true", help="查看预算使用情况")
 
     # TODO: 考点7 - 取消 export 子命令的注释
-    # p_export = subparsers.add_parser("export", help="导出报表")
-    # p_export.add_argument("--format", choices=["csv", "markdown"], default="csv", help="导出格式")
+    # p_export = subparsers.add_parser("export", help="导出数据")
+    # p_export.add_argument("--format", choices=["csv"], default="csv", help="导出格式")
     # p_export.add_argument("--output", "-o", help="输出文件路径")
     # p_export.add_argument("--category", help="按分类过滤")
     # p_export.add_argument("--start", help="起始日期")
     # p_export.add_argument("--end", help="结束日期")
 
-    # TODO: 考点8 - 取消 history 子命令的注释
-    # p_history = subparsers.add_parser("history", help="查看变更历史")
-    # p_history.add_argument("id", help="条目ID")
+    # TODO: 考点7 - 取消 import 子命令的注释
+    # p_import = subparsers.add_parser("import", help="导入CSV数据")
+    # p_import.add_argument("file", help="CSV文件路径")
 
-    # TODO: 考点8 - 取消 undo 子命令的注释
-    # p_undo = subparsers.add_parser("undo", help="撤销最近操作")
-    # p_undo.add_argument("id", help="条目ID")
+    # TODO: 考点8 - 取消 recurring 子命令的注释
+    # p_rec = subparsers.add_parser("recurring", help="周期性支出管理")
+    # p_rec.add_argument("--add", action="store_true", help="添加周期性支出")
+    # p_rec.add_argument("--category", help="分类")
+    # p_rec.add_argument("--amount", type=float, help="金额")
+    # p_rec.add_argument("--freq", choices=["monthly", "weekly"], default="monthly", help="频率")
+    # p_rec.add_argument("--desc", default="", help="描述")
+    # p_rec.add_argument("--generate", action="store_true", help="生成到期支出")
+    # p_rec.add_argument("--list", action="store_true", help="列出所有周期性支出")
 
-    # TODO: 考点9 - 取消 stats 子命令的注释
-    # p_stats = subparsers.add_parser("stats", help="统计分析")
-    # p_stats.add_argument("--chart", choices=["category", "month"], help="生成文本图表")
-    # p_stats.add_argument("--start", help="起始日期")
-    # p_stats.add_argument("--end", help="结束日期")
-    # p_stats.add_argument("--export", metavar="FILE", help="导出统计报告")
+    # TODO: 考点9 - 取消 trend 子命令的注释
+    # p_trend = subparsers.add_parser("trend", help="消费趋势分析")
+    # p_trend.add_argument("--months", type=int, default=6, help="分析最近N个月")
+    # p_trend.add_argument("--export", metavar="FILE", help="导出趋势报告")
 
-    # TODO: 考点10 - 取消 ask 子命令的注释
-    # p_ask = subparsers.add_parser("ask", help="自然语言查询")
-    # p_ask.add_argument("query", help="自然语言查询语句")
-    # p_ask.add_argument("--explain", action="store_true", help="显示解析过程")
+    # TODO: 考点10 - 取消 smart 子命令的注释
+    # p_smart = subparsers.add_parser("smart", help="智能记账（自然语言）")
+    # p_smart.add_argument("text", help="自然语言描述，如 '昨天午饭花了35'")
+    # p_smart.add_argument("--explain", action="store_true", help="显示解析过程")
 
     return parser
 
@@ -333,8 +333,6 @@ def handle_command(args, tracker):
 
     if args.command == "add":
         entry = tracker.add(args.amount, args.category, args.desc, args.tags, args.date)
-        # TODO: 考点8 - 取消下面这行注释，记录创建历史
-        # tracker.record_history(entry.id, "create")
         print(f"[+] 已添加支出: {entry.id} - {entry.category} ¥{entry.amount:.2f}")
 
     elif args.command == "delete":
@@ -343,7 +341,6 @@ def handle_command(args, tracker):
 
     elif args.command == "update":
         # TODO: 考点2 - 实现 update 命令处理
-        # 提示：考点8 - 更新前记录历史
         pass
 
     elif args.command == "list":
@@ -362,12 +359,12 @@ def handle_command(args, tracker):
         # TODO: 考点2 - 实现 show 命令处理
         pass
 
-    elif args.command == "tags":
-        # TODO: 考点4 - 实现 tags 命令处理
-        pass
-
     elif args.command == "categories":
         # TODO: 考点4 - 实现 categories 命令处理
+        pass
+
+    elif args.command == "alias":
+        # TODO: 考点4 - 实现 alias 命令处理
         pass
 
     elif args.command == "search":
@@ -382,20 +379,20 @@ def handle_command(args, tracker):
         # TODO: 考点7 - 实现 export 命令处理
         pass
 
-    elif args.command == "history":
-        # TODO: 考点8 - 实现 history 命令处理
+    elif args.command == "import":
+        # TODO: 考点7 - 实现 import 命令处理
         pass
 
-    elif args.command == "undo":
-        # TODO: 考点8 - 实现 undo 命令处理
+    elif args.command == "recurring":
+        # TODO: 考点8 - 实现 recurring 命令处理
         pass
 
-    elif args.command == "stats":
-        # TODO: 考点9 - 实现 stats 命令处理
+    elif args.command == "trend":
+        # TODO: 考点9 - 实现 trend 命令处理
         pass
 
-    elif args.command == "ask":
-        # TODO: 考点10 - 实现 ask 命令处理
+    elif args.command == "smart":
+        # TODO: 考点10 - 实现 smart 命令处理
         pass
 
     else:
