@@ -454,7 +454,7 @@ python src/main.py search --category 餐饮 --start 2024-01-01 --end 2024-03-31
 # 考点6: 预算
 python src/main.py budget 餐饮 --set 1000
 python src/main.py budget 餐饮 --check
-python src/main.py add 800 餐饮 --desc "聚餐"  # 应触发超支提醒
+python src/main.py add 1000 餐饮 --desc "聚餐"  # 应触发超支提醒（累积¥1070.5 > 预算¥1000）
 
 # 考点7: 导入导出
 python src/main.py export --format csv --output expenses.csv

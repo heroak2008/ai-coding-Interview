@@ -2,7 +2,7 @@
 记账追踪器 (Expense Tracker) - CLI
 ==================================
 
-本文件为初始框架，已实现基础结构，考生需在此基础上完成考点2-10的功能开发。
+本文件为初始框架，已实现基础结构，考生需在此基础上完成考点1-10的功能开发。
 
 已实现的功能：
   - CLI框架（argparse子命令路由）
@@ -105,7 +105,7 @@ class ExpenseTracker:
             "recurring": self.recurring,
         }
         # TODO: 考点1 - 修复Bug：data 已构建但未写入文件
-        # 提示：需要用 json.dump 将 data 写入 DATA_FILE
+        # 提示：检查 _save 方法是否完整执行了数据持久化
 
     # ========== 考点2: 增删改查 ==========
     def add(self, amount, category, description="", tags=None, date=None):

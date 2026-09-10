@@ -2,7 +2,7 @@
 知识管理系统 (Knowledge Management System) - CLI
 ==============================================
 
-本文件为初始框架，已实现基础结构，考生需在此基础上完成考点2-10的功能开发。
+本文件为初始框架，已实现基础结构，考生需在此基础上完成考点1-10的功能开发。
 
 已实现的功能：
   - CLI框架（argparse子命令路由）
@@ -104,11 +104,8 @@ class KnowledgeManager:
         with open(DATA_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
-    # TODO: 考点3 - 实现 _save 方法，将 self.entries 保存到 DATA_FILE
-    # 要求：
-    #   - 自动创建 DATA_DIR 目录（如不存在）
-    #   - 使用 json.dump 写入，ensure_ascii=False, indent=2
-    #   - 使用 KnowledgeEntry.to_dict() 序列化每个条目
+    # TODO: 考点3 - 增强数据持久化的健壮性
+    # 要求：在 _save / _load 中增加 try-except，处理 JSONDecodeError 和 IOError
     def _save(self):
         pass
 
@@ -198,7 +195,11 @@ class KnowledgeManager:
     # ========== 考点8: 版本历史 ==========
     # TODO: 实现 record_history 方法
     # 要求：在 entry.history 列表中追加一条记录
-    #   格式：{"action": action, "timestamp": ..., "old_data": old_data}
+    #   格式：{"action": action, "timestamp": ..., "snapshot": snapshot}
+    #   snapshot 为本次操作完成后的字段快照，用于 revert 恢复到该状态
+    #   注意：snapshot 不要直接用 entry.to_dict()（其含 history 字段会导致循环引用），
+    #         应排除 history 字段，如：
+    #         snapshot = {k: v for k, v in entry.to_dict().items() if k != "history"}
     def record_history(self, entry_id, action, old_data=None):
         pass
 
@@ -264,7 +265,10 @@ def build_cli():
     # p_show = subparsers.add_parser("show", help="查看知识条目详情")
     # p_show.add_argument("id", help="条目ID")
 
-    # TODO: 考点5 - 取消 search 子命令的注释
+    # TODO: 考点4 - 取消 tags 子命令的注释
+    # subparsers.add_parser("tags", help="查看所有标签")
+
+    # TODO: 考点4 - 取消 search 子命令的注释（--tag 过滤在考点4实现，全文搜索在考点5实现）
     # p_search = subparsers.add_parser("search", help="搜索知识条目")
     # p_search.add_argument("keyword", help="搜索关键词")
     # p_search.add_argument("--tag", help="按标签搜索")
@@ -276,7 +280,7 @@ def build_cli():
 
     # TODO: 考点7 - 取消 export 子命令的注释
     # p_export = subparsers.add_parser("export", help="导出知识条目")
-    # p_export.add_argument("id", help="条目ID")
+    # p_export.add_argument("id", nargs="?", help="条目ID（与 --all 互斥，--all 时不传）")
     # p_export.add_argument("--output", "-o", help="输出文件路径")
     # p_export.add_argument("--all", action="store_true", help="批量导出所有条目")
 
@@ -301,9 +305,6 @@ def build_cli():
     # p_ask.add_argument("query", help="自然语言查询语句")
     # p_ask.add_argument("--explain", action="store_true", help="显示解析过程")
 
-    # TODO: 考点4 - 取消 tags 子命令的注释
-    # subparsers.add_parser("tags", help="查看所有标签")
-
     return parser
 
 
@@ -324,7 +325,8 @@ def handle_command(args, manager):
     elif args.command == "update":
         # TODO: 考点2 - 实现 update 命令处理
         # 提示：调用 manager.update()，成功打印 "[*] 已更新"，失败打印 "[!] 未找到条目"
-        # 提示：考点8 - 更新前记录历史 manager.record_history(entry_id, "update", old_data)
+        # 提示：考点8 - 更新成功后记录历史 manager.record_history(entry_id, "update")
+        #       （snapshot 为更新后的状态，在 update 之后调用）
         pass
 
     elif args.command == "list":
@@ -342,9 +344,8 @@ def handle_command(args, manager):
         pass
 
     elif args.command == "search":
-        # TODO: 考点5 - 实现 search 命令处理
-        # 提示：如果有 --tag 参数，调用 manager.search_by_tag()
-        # 提示：否则调用 manager.search()
+        # TODO: 考点4 - 实现 --tag 搜索分支（调用 manager.search_by_tag()）
+        # TODO: 考点5 - 实现全文搜索分支（调用 manager.search()）
         pass
 
     elif args.command == "relate":
@@ -366,7 +367,8 @@ def handle_command(args, manager):
 
     elif args.command == "revert":
         # TODO: 考点8 - 实现 revert 命令处理
-        # 提示：根据历史记录恢复到指定版本
+        # 提示：revert --to N 将条目恢复到第 N 条历史记录的 snapshot 状态
+        #       （N=0 为创建后的初始状态，可回滚后续的 update）
         pass
 
     elif args.command == "stats":

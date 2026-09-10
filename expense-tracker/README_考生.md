@@ -55,9 +55,9 @@ python src/main.py <command> [options]
 
 ## 考点要求（共10题，由易到难）
 
-### 考点1：验证框架基本功能（★☆☆☆☆）
+### 考点1：熟悉框架并使 add/list 正常工作（★☆☆☆☆）
 
-**要求：** 熟悉项目框架，验证 `add` 和 `list` 基本功能是否符合预期。
+**要求：** 熟悉项目框架，运行并确认 `add` 和 `list` 基本功能正常工作；如发现运行结果与预期不符，定位原因并修复，使 `add` → `list` 流程可用。
 
 **操作步骤：**
 1. 阅读 `src/main.py`，理解整体结构（类、函数、命令路由）
@@ -76,8 +76,7 @@ python src/main.py <command> [options]
 **验收标准：**
 - `add` 命令能创建支出条目并返回ID
 - `list` 命令能展示之前添加的支出，并显示合计金额
-- `add` → `list` 流程正常工作
-- 理解 TODO 标记的含义和后续开发方式
+- `add` → `list` 流程正常工作（数据能跨命令持久化）
 
 ---
 
@@ -107,7 +106,7 @@ python src/main.py <command> [options]
 
 ### 考点3：数据持久化异常处理（★★☆☆☆）
 
-**要求：** 框架已实现基础的 `_load()` 和 `_save()`，数据可以正常保存和加载。但缺少异常处理，异常情况下程序会崩溃，请增强健壮性。
+**要求：** 在考点1使 `add`/`list` 正常工作后，`_load()` 和 `_save()` 已可完成基础的数据保存与加载。本考点在此基础上增强健壮性：当前缺少异常处理，异常情况下程序会崩溃。
 
 **当前问题：**
 - `data/expenses.json` 文件内容为非法JSON时，程序会崩溃
@@ -116,7 +115,7 @@ python src/main.py <command> [options]
 **实现步骤：**
 1. 在 `_load()` 中增加 `try-except`，处理 `json.JSONDecodeError` 和 `IOError`
 2. 在 `_save()` 中增加异常处理，写入失败时打印警告而非崩溃
-3. 在 `delete`、`update` 等方法中调用 `self._save()`（框架中 add 已调用）
+3. 确认 `delete`、`update` 等修改数据的方法中已调用 `self._save()`（`add` 方法中已有调用）
 
 **验收标准：**
 - 添加支出后，`data/expenses.json` 文件存在且内容正确

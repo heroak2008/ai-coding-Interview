@@ -56,9 +56,9 @@ python src/main.py <command> [options]
 
 ## 考点要求（共10题，由易到难）
 
-### 考点1：验证框架基本功能（★☆☆☆☆）
+### 考点1：熟悉框架并使 add/list 正常工作（★☆☆☆☆）
 
-**要求：** 熟悉项目框架，验证 `add` 和 `list` 基本功能是否符合预期。
+**要求：** 熟悉项目框架，运行并确认 `add` 和 `list` 基本功能正常工作；如发现运行结果与预期不符，定位原因并修复，使 `add` → `list` 流程可用。
 
 **操作步骤：**
 1. 阅读 `src/main.py`，理解整体结构（类、函数、命令路由）
@@ -77,8 +77,7 @@ python src/main.py <command> [options]
 **验收标准：**
 - `add` 命令能创建条目并返回ID
 - `list` 命令能展示之前添加的条目
-- `add` → `list` 流程正常工作
-- 理解 TODO 标记的含义和后续开发方式
+- `add` → `list` 流程正常工作（数据能跨命令持久化）
 
 ---
 
@@ -107,7 +106,7 @@ python src/main.py <command> [options]
 ---
 ### 考点3：数据持久化异常处理（★★☆☆☆）
 
-**要求：** 框架已实现基础的 `_load()` 和 `_save()`，数据可以正常保存和加载。但缺少异常处理，异常情况下程序会崩溃，请增强健壮性。
+**要求：** 在考点1使 `add`/`list` 正常工作后，`_load()` 和 `_save()` 已可完成基础的数据保存与加载。本考点在此基础上增强健壮性：当前缺少异常处理，异常情况下程序会崩溃。
 
 **当前问题：**
 - `data/knowledge_base.json` 文件内容为非法JSON时，程序会崩溃
@@ -116,7 +115,7 @@ python src/main.py <command> [options]
 **实现步骤：**
 1. 在 `_load()` 中增加 `try-except`，处理 `json.JSONDecodeError` 和 `IOError`
 2. 在 `_save()` 中增加异常处理，写入失败时打印警告而非崩溃
-3. 在 `delete`、`update` 等方法中调用 `self._save()`（框架中 add 已调用）
+3. 确认 `delete`、`update` 等修改数据的方法中已调用 `self._save()`（`add` 方法中已有调用）
 
 **验收标准：**
 - 添加条目后，`data/knowledge_base.json` 文件存在且内容正确
@@ -131,10 +130,10 @@ python src/main.py <command> [options]
 **要求：** 实现基于标签的知识分类与检索。
 
 **实现步骤：**
-1. 取消 `build_cli()` 中 `tags` 子命令的注释
+1. 取消 `build_cli()` 中 `tags`、`search` 子命令的注释
 2. 实现 `KnowledgeManager.search_by_tag()` 方法
 3. 实现 `KnowledgeManager.get_all_tags()` 方法
-4. 实现 `handle_command()` 中 `tags` 命令的处理逻辑
+4. 实现 `handle_command()` 中 `tags` 命令及 `search --tag` 分支的处理逻辑
 5. 完善 `list_all()` 方法中的 `--category` 过滤逻辑
 
 **验收标准：**
@@ -150,9 +149,8 @@ python src/main.py <command> [options]
 **要求：** 实现不区分大小写的全文搜索。
 
 **实现步骤：**
-1. 取消 `build_cli()` 中 `search` 子命令的注释
-2. 实现 `KnowledgeManager.search()` 方法
-3. 实现 `handle_command()` 中 `search` 命令的处理逻辑
+1. 实现 `KnowledgeManager.search()` 方法（`search` 子命令已在考点4取消注释）
+2. 实现 `handle_command()` 中 `search` 命令的全文搜索分支（无 `--tag` 时调用 `manager.search()`）
 
 **功能要求：**
 - `search <keyword>` 在标题和内容中搜索关键词
@@ -227,17 +225,17 @@ python src/main.py <command> [options]
 5. 实现 `handle_command()` 中 `history`、`revert` 命令的处理逻辑
 
 **功能要求：**
-- 每次创建、更新操作都记录历史
+- 每次创建、更新操作都记录历史（记录操作完成后的字段快照 snapshot）
 - `history <id>` 查看条目的变更历史（操作类型、时间戳）
 - 更新操作记录变更前后的字段差异
 - `history <id> --diff <序号>` 查看某次变更的具体差异
-- `revert <id> --to <序号>` 回滚到指定历史版本
+- `revert <id> --to <序号>` 恢复到第 N 条历史记录的状态（`--to 0` 为创建后的初始状态，可回滚后续 update）
 
 **验收标准：**
 - `history` 命令显示完整的操作时间线
 - 更新操作记录了哪些字段被修改
 - `--diff` 显示具体的字段级差异（旧值 → 新值）
-- `revert` 能正确恢复到历史版本
+- `revert --to 0` 能恢复到创建后的初始状态（回滚后续更新）
 
 ---
 
