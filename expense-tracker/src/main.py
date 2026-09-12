@@ -104,8 +104,7 @@ class ExpenseTracker:
             "aliases": self.aliases,
             "recurring": self.recurring,
         }
-        # TODO: 考点1 - 修复Bug：data 已构建但未写入文件
-        # 提示：检查 _save 方法是否完整执行了数据持久化
+        # TODO: 考点1 - 确保数据持久化正常工作
 
     # ========== 考点2: 增删改查 ==========
     def add(self, amount, category, description="", tags=None, date=None):
