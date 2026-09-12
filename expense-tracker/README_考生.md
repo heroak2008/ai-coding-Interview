@@ -307,6 +307,65 @@ python src/main.py <command> [options]
 
 ---
 
+## 自测参考
+
+完成各考点后，可使用以下命令自行验证功能是否正确（与考官验收命令一致）：
+
+```bash
+# 考点1: 验证框架
+python src/main.py -h
+python src/main.py add 35.5 餐饮 --desc "午餐" --tags 外卖
+python src/main.py list
+
+# 考点2: CRUD
+python src/main.py add 120.0 交通 --desc "打车" --tags 出行
+python src/main.py add 299.0 娱乐 --desc "电影票" --tags 电影 周末
+python src/main.py show <id>
+python src/main.py update <id> --amount 45.0 --desc "晚餐"
+python src/main.py delete <id>
+
+# 考点3: 持久化（重启后验证）
+python src/main.py list
+
+# 考点4: 分类与别名
+python src/main.py categories
+python src/main.py alias 吃 餐饮
+python src/main.py add 35 吃 --desc "早餐"
+python src/main.py list --category 吃
+
+# 考点5: 日期范围
+python src/main.py list --start 2024-01-01 --end 2024-12-31
+python src/main.py list --start 2024-06-01
+python src/main.py search --category 餐饮 --start 2024-01-01 --end 2024-03-31
+
+# 考点6: 预算
+python src/main.py budget 餐饮 --set 1000
+python src/main.py budget 餐饮 --check
+python src/main.py add 1000 餐饮 --desc "聚餐"  # 累积超1000时应触发超支提醒
+
+# 考点7: 导入导出
+python src/main.py export --format csv --output expenses.csv
+python src/main.py import expenses.csv
+
+# 考点8: 周期性支出
+python src/main.py recurring --add --category 房租 --amount 3000 --freq monthly --desc "月租"
+python src/main.py recurring --list
+python src/main.py recurring --generate
+
+# 考点9: 趋势分析
+python src/main.py trend
+python src/main.py trend --months 12
+python src/main.py trend --export trend_report.md
+
+# 考点10: 智能记账
+python src/main.py smart "35 午餐"
+python src/main.py smart "昨天午饭花了35"
+python src/main.py smart "打车120"
+python src/main.py smart "前天买书花了88" --explain
+```
+
+---
+
 ## 通用要求
 
 1. **错误处理**：所有命令应有友好的错误提示，不允许出现未捕获的异常

@@ -297,6 +297,67 @@ python src/main.py <command> [options]
 
 ---
 
+## 自测参考
+
+完成各考点后，可使用以下命令自行验证功能是否正确（与考官验收命令一致）：
+
+```bash
+# 考点1: 验证框架
+python src/main.py -h
+python src/main.py add "测试标题" "测试内容"
+python src/main.py list
+
+# 考点2: CRUD
+python src/main.py add "Python入门" "Python是一种解释型编程语言" --tags 编程 Python --category 编程
+python src/main.py add "数据结构" "常见数据结构包括数组、链表、树" --tags 编程 数据结构 --category 编程
+python src/main.py add "线性代数" "矩阵运算和向量空间" --tags 数学 线性代数 --category 数学
+python src/main.py show <id>
+python src/main.py update <id> --title "Python高级编程"
+python src/main.py delete <id>
+
+# 考点3: 持久化（重启后验证）
+python src/main.py list
+
+# 考点4: 标签
+python src/main.py tags
+python src/main.py search "编程" --tag 编程
+python src/main.py list --category 编程
+
+# 考点5: 搜索
+python src/main.py search "Python"
+python src/main.py search "Python 数据结构"
+
+# 考点6: 关联
+python src/main.py relate <id1> <id2>
+python src/main.py show <id1>
+
+# 考点7: 导出
+python src/main.py export <id> --output output.md
+python src/main.py export --all --output ./exports/
+
+# 考点8: 历史
+python src/main.py update <id> --content "更新后的内容"
+python src/main.py history <id>
+python src/main.py history <id> --diff 1
+python src/main.py revert <id> --to 0
+
+# 考点9: 统计
+python src/main.py stats
+python src/main.py stats --chart tag
+python src/main.py stats --chart category
+python src/main.py stats --timeline
+python src/main.py stats --export report.md
+
+# 考点10: 自然语言查询
+python src/main.py ask "查找关于Python的条目"
+python src/main.py ask "编程分类下的Python条目"
+python src/main.py ask "标签为算法的数学条目"
+python src/main.py ask "最近更新的编程条目"
+python src/main.py ask "查找关于Python的条目" --explain
+```
+
+---
+
 ## 通用要求
 
 1. **错误处理**：所有命令应有友好的错误提示，不允许出现未捕获的异常
