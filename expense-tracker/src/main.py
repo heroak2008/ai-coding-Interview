@@ -203,6 +203,8 @@ class ExpenseTracker:
     # TODO: 实现 generate_recurring 方法
     # 要求：
     #   - 检查所有周期性支出，为到期的生成实际支出记录
+    #   - 到期定义：对 monthly 频率，当前自然月未生成过即到期
+    #   - 同一自然月内多次调用不重复生成
     #   - 返回本次生成的条目列表
     def generate_recurring(self, up_to_date=None):
         pass

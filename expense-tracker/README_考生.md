@@ -221,7 +221,7 @@ python src/main.py <command> [options]
 
 ### 考点8：周期性支出管理（★★★★☆）
 
-**要求：** 实现周期性支出（如月租、订阅费）的自动记录功能。
+**要求：** 实现周期性支出（如月租、订阅费）的自动记录功能。用户定义一笔周期性支出后，运行生成命令时系统自动为到期的周期创建实际支出记录。
 
 **实现步骤：**
 1. 取消 `build_cli()` 中 `recurring` 子命令的注释
@@ -229,16 +229,26 @@ python src/main.py <command> [options]
 3. 实现 `handle_command()` 中 `recurring` 命令的处理逻辑
 
 **功能要求：**
-- `recurring --add --category 房租 --amount 3000 --freq monthly --desc "月租"` 添加周期性支出
-- `recurring --generate` 检查所有周期性支出，为到期的生成实际支出记录
-- `recurring --list` 列出所有周期性支出定义
-- 同一周期内不重复生成
+
+| 命令 | 说明 | 示例 |
+|------|------|------|
+| `recurring --add` | 添加周期性支出定义，起始日期默认为当天 | `recurring --add --category 房租 --amount 3000 --freq monthly --desc "月租"` |
+| `recurring --list` | 列出所有周期性支出定义（含分类、金额、频率、起始日期、上次生成月份） | `recurring --list` |
+| `recurring --generate` | 为所有到期的周期性支出生成实际支出记录 | `recurring --generate` |
+
+**到期与去重规则（关键）：**
+- **到期定义**：对于 `monthly` 频率，若当前自然月（如 2024-06）尚未为该定义生成过记录，则视为到期
+- **生成记录的日期**：为运行 `--generate` 当天的日期
+- **去重**：同一自然月内多次运行 `--generate`，不会为同一周期性支出定义重复生成记录
+- **跨月生成**：若上次生成在 2024-06，到 2024-07 再次运行 `--generate` 时应生成新记录
+- 频率支持 `monthly`（每月）；`weekly`（每周）为可选扩展
 
 **验收标准：**
-- 周期性支出定义可持久化保存
-- `--generate` 能正确判断是否到期并生成记录
-- 生成的记录可通过 `list` 查看
-- 同一周期不会重复生成
+- 周期性支出定义可持久化保存（与普通支出分开存储）
+- `recurring --add` 后 `recurring --list` 能看到该定义
+- `recurring --generate` 为到期项生成支出记录，生成的记录可通过 `list` 查看
+- 同一自然月内多次 `--generate` 不重复生成
+- 跨月后再次 `--generate` 能生成新周期的记录
 
 ---
 
