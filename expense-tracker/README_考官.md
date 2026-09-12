@@ -439,34 +439,48 @@ python src/main.py add 299.0 娱乐 --desc "电影票" --tags 电影 周末
 python src/main.py show <id>
 python src/main.py update <id> --amount 45.0 --desc "晚餐"
 python src/main.py delete <id>
+python src/main.py delete nonexistent_id  # 应给出友好提示，不崩溃
 
-# 考点3: 持久化（重启后验证）
-python src/main.py list
+# 考点3: 持久化异常处理
+python src/main.py list  # 重启后验证数据仍在
+# 手动删除 data/expenses.json 后运行：
+python src/main.py list  # 应从空数据开始，不崩溃
+# 手动将 data/expenses.json 内容改为非法JSON后运行：
+python src/main.py list  # 应给出友好提示，不崩溃
 
 # 考点4: 分类与别名
 python src/main.py categories
 python src/main.py alias 吃 餐饮
 python src/main.py add 35 吃 --desc "早餐"
 python src/main.py list --category 吃
+python src/main.py list --category 餐饮  # 分类名也能过滤
 
 # 考点5: 日期范围
 python src/main.py list --start 2024-01-01 --end 2024-12-31
 python src/main.py list --start 2024-06-01
+python src/main.py list --end 2024-06-30  # 只传结束日期
 python src/main.py search --category 餐饮 --start 2024-01-01 --end 2024-03-31
+python src/main.py list --start invalid_date  # 日期格式错误，应给出友好提示
 
 # 考点6: 预算
 python src/main.py budget 餐饮 --set 1000
 python src/main.py budget 餐饮 --check
 python src/main.py add 1000 餐饮 --desc "聚餐"  # 应触发超支提醒（累积¥1070.5 > 预算¥1000）
+python src/main.py add 50 娱乐 --desc "游戏"  # 未设预算的分类，不应提醒
 
 # 考点7: 导入导出
 python src/main.py export --format csv --output expenses.csv
-python src/main.py import expenses.csv
+python src/main.py import expenses.csv  # 导出再导入，验证数据一致
+# 手动在CSV中添加一行格式错误的数据后导入：
+python src/main.py import expenses_with_errors.csv  # 应跳过错误行，输出成功/失败统计
 
 # 考点8: 周期性支出
 python src/main.py recurring --add --category 房租 --amount 3000 --freq monthly --desc "月租"
 python src/main.py recurring --list
-python src/main.py recurring --generate
+python src/main.py recurring --generate  # 生成当月记录
+python src/main.py recurring --generate  # 同月再次运行，不应重复生成
+# 模拟跨月（修改系统日期或手动修改上次生成月份后）：
+python src/main.py recurring --generate  # 跨月后应生成新记录
 
 # 考点9: 趋势分析
 python src/main.py trend
@@ -478,4 +492,5 @@ python src/main.py smart "35 午餐"
 python src/main.py smart "昨天午饭花了35"
 python src/main.py smart "打车120"
 python src/main.py smart "前天买书花了88" --explain
+python src/main.py smart "你好世界"  # 无法解析，应给出友好提示
 ```

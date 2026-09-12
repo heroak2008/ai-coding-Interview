@@ -314,9 +314,14 @@ python src/main.py add "线性代数" "矩阵运算和向量空间" --tags 数�
 python src/main.py show <id>
 python src/main.py update <id> --title "Python高级编程"
 python src/main.py delete <id>
+python src/main.py delete nonexistent_id  # 应给出友好提示，不崩溃
 
-# 考点3: 持久化（重启后验证）
-python src/main.py list
+# 考点3: 持久化异常处理
+python src/main.py list  # 重启后验证数据仍在
+# 手动删除 data/knowledge_base.json 后运行：
+python src/main.py list  # 应从空数据开始，不崩溃
+# 手动将 data/knowledge_base.json 内容改为非法JSON后运行：
+python src/main.py list  # 应给出友好提示，不崩溃
 
 # 考点4: 标签
 python src/main.py tags
@@ -329,7 +334,10 @@ python src/main.py search "Python 数据结构"
 
 # 考点6: 关联
 python src/main.py relate <id1> <id2>
-python src/main.py show <id1>
+python src/main.py show <id1>  # 应看到 id2
+python src/main.py show <id2>  # 应看到 id1（双向关联）
+python src/main.py relate <id1> <id2>  # 重复关联，不应产生重复
+python src/main.py relate <id1> <id1>  # 自关联，应给出错误提示
 
 # 考点7: 导出
 python src/main.py export <id> --output output.md
@@ -354,6 +362,7 @@ python src/main.py ask "编程分类下的Python条目"
 python src/main.py ask "标签为算法的数学条目"
 python src/main.py ask "最近更新的编程条目"
 python src/main.py ask "查找关于Python的条目" --explain
+python src/main.py ask "你好世界"  # 无法识别，应给出友好提示
 ```
 
 ---
