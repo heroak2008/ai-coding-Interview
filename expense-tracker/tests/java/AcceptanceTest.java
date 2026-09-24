@@ -7,7 +7,8 @@ import java.io.InputStreamReader;
 
 /**
  * expense-tracker 验收测试（Java 版）。
- * 运行方式：mvn compile && java -cp target/classes:lib/gson-2.10.1.jar expansetracker.AcceptanceTest
+ * 运行方式：将此文件放入 Maven 项目 src/test/java/expensetracker/ 后，
+ *   mvn test-compile exec:java -Dexec.mainClass="expensetracker.AcceptanceTest" -Dexec.args="../sample-data/expenses.csv"
  */
 public class AcceptanceTest {
 
@@ -22,8 +23,9 @@ public class AcceptanceTest {
         // 用例 1: 基线 analyze 命令
         try {
             ProcessBuilder pb = new ProcessBuilder(
-                "java", "-cp", "target/classes:lib/gson-2.10.1.jar",
-                "expansetracker.Main", "analyze", "--input", csvPath
+                "mvn", "exec:java",
+                "-Dexec.mainClass=expansetracker.Main",
+                "-Dexec.args=analyze --input " + csvPath
             );
             pb.directory(new java.io.File("../java"));
             Process p = pb.start();

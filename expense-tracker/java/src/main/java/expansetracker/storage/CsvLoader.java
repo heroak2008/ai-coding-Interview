@@ -3,12 +3,15 @@ package expansetracker.storage;
 import expansetracker.model.Expense;
 
 import java.io.BufferedReader;
-import java.io.FileReader;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -30,7 +33,8 @@ public class CsvLoader {
 
     public List<Expense> load() {
         List<Expense> expenses = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(new FileReader(path.toFile()))) {
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(path.toFile()), StandardCharsets.UTF_8))) {
             String headerLine = reader.readLine();
             if (headerLine == null) return expenses;
             String[] headers = headerLine.split(",");
@@ -40,7 +44,7 @@ public class CsvLoader {
                 String[] values = line.split(",", -1);
                 if (values.length < headers.length) continue;
                 try {
-                    Map<String, String> row = new HashMap<>();
+                    Map<String, String> row = new LinkedHashMap<>();
                     for (int i = 0; i < headers.length; i++) {
                         row.put(headers[i], values[i]);
                     }
@@ -69,7 +73,7 @@ public class CsvLoader {
      * 按 count 降序排列，count 相同时按 date 升序排列（L3 验收标准第 2 条）。
      */
     public static List<Map<String, Object>> detectDuplicates(List<Expense> expenses) {
-        Map<String, List<String>> groups = new HashMap<>();
+        Map<String, List<String>> groups = new LinkedHashMap<>();
         for (Expense e : expenses) {
             String key = Math.round(e.getAmount() * 100) / 100.0 + "|" + e.getCategory() + "|" + e.getDate();
             groups.computeIfAbsent(key, k -> new ArrayList<>()).add(e.getId());
@@ -79,7 +83,7 @@ public class CsvLoader {
         for (Map.Entry<String, List<String>> entry : groups.entrySet()) {
             if (entry.getValue().size() > 1) {
                 String[] parts = entry.getKey().split("\\|", 3);
-                Map<String, Object> dup = new HashMap<>();
+                Map<String, Object> dup = new LinkedHashMap<>();
                 dup.put("amount", Double.parseDouble(parts[0]));
                 dup.put("category", parts[1]);
                 dup.put("date", parts[2]);

@@ -102,7 +102,15 @@ class ExpenseTrackerChecker(BaseChecker):
     def _count_test_cases(self):
         if not self.test_code:
             return 0, "测试文件不存在", {}
-        cases = re.findall(r'^def test_(\w+)', self.test_code, re.MULTILINE)
+        if self.lang == "python":
+            cases = re.findall(r'^def test_(\w+)', self.test_code, re.MULTILINE)
+        elif self.lang == "java":
+            cases = re.findall(r'void\s+test(\w+)\s*\(', self.test_code)
+        elif self.lang == "nodejs":
+            cases = re.findall(r'function\s+test(\w+)|const\s+test(\w+)\s*=|test(\w+)\s*=\s*\(', self.test_code)
+            cases = [c1 or c2 or c3 for c1, c2, c3 in cases]
+        else:
+            cases = re.findall(r'^def test_(\w+)', self.test_code, re.MULTILINE)
         per_level = {"L1": 0, "L2": 0, "L3": 0}
         for name in cases:
             lower = name.lower()

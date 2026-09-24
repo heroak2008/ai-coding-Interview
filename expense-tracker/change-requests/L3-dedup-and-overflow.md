@@ -6,6 +6,8 @@
 
 ## 输入
 
+> 以下命令以 Python 为例。Java 请用 `mvn exec:java -Dexec.args="..."`，Node.js 请用 `node main.js ...`，参数名跨语言一致。
+
 ```bash
 python main.py analyze --input expenses.csv --dedup
 python main.py analyze --input expenses.csv --budget '{"shopping":600}' --overflow
@@ -76,7 +78,7 @@ python main.py analyze --input expenses.csv --budget '{"shopping":600}' --dedup 
 
 ## 验收标准
 
-1. `--dedup` 检测同金额+同分类+同日的重复消费（在 `storage/csv_loader.py` 的 `detect_duplicates()` 中实现）
+1. `--dedup` 检测同金额+同分类+同日的重复消费（在存储层的 `detect_duplicates()` / `detectDuplicates()` 方法中实现）
 2. 重复组按 count 降序排列，count 相同时按 date 升序排列
 3. `--overflow` 必须与 `--budget` 同时使用，否则报错退出（退出码 2，错误消息：`"--overflow requires --budget"`）
 4. `--overflow` 仅输出超支分类的列表

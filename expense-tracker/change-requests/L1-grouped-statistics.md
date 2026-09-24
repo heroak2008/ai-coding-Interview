@@ -6,6 +6,8 @@
 
 ## 输入
 
+> 以下命令以 Python 为例。Java 请用 `mvn exec:java -Dexec.args="..."`，Node.js 请用 `node main.js ...`，参数名跨语言一致。
+
 ```bash
 python main.py analyze --input expenses.csv --group-by category
 ```

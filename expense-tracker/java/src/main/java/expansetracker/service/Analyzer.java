@@ -6,7 +6,7 @@ import expansetracker.model.DateRange;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,10 +18,10 @@ import java.util.Map;
 public class Analyzer {
 
     public Map<String, Object> analyze(List<Expense> expenses) {
-        Map<String, Object> result = new HashMap<>();
+        Map<String, Object> result = new LinkedHashMap<>();
 
         if (expenses.isEmpty()) {
-            Map<String, Object> summary = new HashMap<>();
+            Map<String, Object> summary = new LinkedHashMap<>();
             summary.put("total", 0.0);
             summary.put("count", 0);
             summary.put("dateRange", null);
@@ -49,7 +49,7 @@ public class Analyzer {
             dateRange = new DateRange(dates.get(0), dates.get(dates.size() - 1));
         }
 
-        Map<String, Object> summary = new HashMap<>();
+        Map<String, Object> summary = new LinkedHashMap<>();
         summary.put("total", Math.round(total * 100) / 100.0);
         summary.put("count", count);
         summary.put("dateRange", dateRange);
@@ -58,7 +58,7 @@ public class Analyzer {
 
         List<Map<String, Object>> expenseList = new ArrayList<>();
         for (Expense e : expenses) {
-            Map<String, Object> item = new HashMap<>();
+            Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", e.getId());
             item.put("date", e.getDate());
             item.put("amount", e.getAmount());

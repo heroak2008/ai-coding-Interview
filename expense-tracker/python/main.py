@@ -1,4 +1,7 @@
-"""expense-tracker — 记账分析命令行工具"""
+"""expense-tracker — 记账分析命令行工具。
+
+基线入口已完整实现。候选人需按 L1/L2/L3 扩展命令行参数。
+"""
 
 import argparse
 import json

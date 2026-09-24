@@ -5,12 +5,12 @@ import com.google.gson.GsonBuilder;
 import expansetracker.service.Analyzer;
 import expansetracker.storage.CsvLoader;
 
-import java.util.HashMap;
+
 import java.util.Map;
 
 /**
  * expense-tracker — 记账分析命令行工具。
- * 基线入口已完整实现。候选人需按 L1/L2/L3 扩展 argparse 参数。
+ * 基线入口已完整实现。候选人需按 L1/L2/L3 扩展命令行参数。
  */
 public class Main {
     public static void main(String[] args) {
