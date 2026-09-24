@@ -31,7 +31,7 @@ class ExpenseTrackerChecker(BaseChecker):
         self.main_code = read_file(self.main_path)
         self.analyzer_path = self.dir / "services" / "analyzer.py"
         self.analyzer_code = read_file(self.analyzer_path)
-        self.test_path = self.dir / "tests" / "test_analyzer.py"
+        self.test_path = self.dir.parent / "tests" / "python" / "acceptance_test.py"
         self.test_code = read_file(self.test_path) if self.test_path.exists() else None
 
     def _check_baseline(self):
@@ -74,9 +74,15 @@ class ExpenseTrackerChecker(BaseChecker):
 
     def _count_test_cases(self):
         if not self.test_code:
-            return 0, "测试文件不存在"
-        cases = re.findall(r'^def test_\w+', self.test_code, re.MULTILINE)
-        return len(cases), f"发现 {len(cases)} 个测试函数"
+            return 0, "测试文件不存在", {}
+        cases = re.findall(r'^def test_(\w+)', self.test_code, re.MULTILINE)
+        per_level = {"L1": 0, "L2": 0, "L3": 0}
+        for name in cases:
+            lower = name.lower()
+            for level in per_level:
+                if lower.startswith(level.lower()):
+                    per_level[level] += 1
+        return len(cases), f"发现 {len(cases)} 个测试函数", per_level
 
     def check_all(self):
         score = 0
@@ -94,14 +100,22 @@ class ExpenseTrackerChecker(BaseChecker):
         evaluate("L2 预算与趋势", self._check_l2, 10)
         evaluate("L3 重复检测与溢出", self._check_l3, 10)
 
-        count, msg = self._count_test_cases()
-        test_ok = count >= 8
+        count, msg, per_level = self._count_test_cases()
+        test_ok = count >= 9
+        level_detail = "".join(f" {k}:{v}" for k, v in per_level.items())
         results["测试用例数量"] = {
             "pass": test_ok,
-            "message": msg + (" (达标)" if test_ok else " (不达标，需要 >= 8)"),
-            "score": 5 if test_ok else (2 if count >= 4 else 0),
+            "message": msg + f" ({level_detail.strip()})" + (" (达标)" if test_ok else " (不达标，需要 >= 9)"),
+            "score": 5 if test_ok else (3 if count >= 6 else (1 if count >= 3 else 0)),
         }
         score += results["测试用例数量"]["score"]
+
+        for level, cnt in per_level.items():
+            results[f"{level} 测试分布"] = {
+                "pass": cnt >= 3,
+                "message": f"{level} 命名测试 {cnt} 个（建议 >= 3，命名前缀 test_{level.lower()}_）",
+                "score": 0,
+            }
 
         return results, score
 

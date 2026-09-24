@@ -6,7 +6,7 @@ id,date,amount,category,description,paymentMethod
 5,2024-01-12,55.00,food,晚餐,wechat
 6,2024-01-15,80.00,transport,加油,cash
 7,2024-01-18,150.00,entertainment,电影+晚餐,wechat
-8,2024-01-20,45.50,food,午餐,cash
+8,2024-01-05,45.50,food,午餐,cash
 9,2024-01-22,300.00,shopping,电子产品,alipay
 10,2024-01-25,60.00,food,聚餐,credit_card
 11,2024-02-01,90.00,transport,机票,credit_card

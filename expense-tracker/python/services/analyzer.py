@@ -1,6 +1,7 @@
 """消费分析服务
 
-提供基线分析功能。已完整实现，无需修改。
+提供基线分析功能。基线 analyze() 已完整实现。
+候选人需按 L1/L2/L3 验收标准在本模块中扩展分组、预算、趋势、重复检测等功能。
 """
 
 from models.expense import Expense, Summary, DateRange

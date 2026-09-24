@@ -20,20 +20,37 @@ python main.py analyze --input expenses.csv --group-by category
   "expenses": [ ... ],
   "groups": [
     {
-      "name": "food",
-      "total": 321.00,
-      "count": 6,
-      "avgAmount": 53.50
+      "name": "shopping",
+      "total": 700.00,
+      "count": 3,
+      "avgAmount": 233.33
     },
-    ...
+    {
+      "name": "food",
+      "total": 321.50,
+      "count": 7,
+      "avgAmount": 45.93
+    },
+    {
+      "name": "transport",
+      "total": 290.00,
+      "count": 3,
+      "avgAmount": 96.67
+    },
+    {
+      "name": "entertainment",
+      "total": 225.00,
+      "count": 2,
+      "avgAmount": 112.50
+    }
   ]
 }
 ```
 
 ## 验收标准
 
-1. `--group-by category` 按消费分类分组
-2. `--group-by payment` 按支付方式分组
+1. `--group-by category` 按消费分类分组，`name` 字段为分类名（如 "food"、"transport"）
+2. `--group-by payment` 按支付方式分组，`name` 字段为支付方式名（如 "cash"、"credit_card"）
 3. 不使用 `--group-by` 时输出与基线完全一致（无 groups 字段）
 4. 分组键不存在的记录（如空字符串分类）归入 "unknown" 组
-5. groups 按 total 降序排列
+5. groups 按 total 降序排列，total 相同时按 name 升序排列
