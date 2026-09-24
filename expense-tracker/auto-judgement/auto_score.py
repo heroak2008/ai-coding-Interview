@@ -27,24 +27,51 @@ class ExpenseTrackerChecker(BaseChecker):
 
     def __init__(self, project_dir):
         super().__init__(project_dir)
-        self.main_path = self.dir / "main.py"
+        self.lang = self._detect_lang()
+        if self.lang == "python":
+            self.main_path = self.dir / "main.py"
+            self.analyzer_path = self.dir / "services" / "analyzer.py"
+            self.test_path = self.dir.parent / "tests" / "python" / "acceptance_test.py"
+        elif self.lang == "java":
+            self.main_path = self.dir / "src" / "main" / "java" / "expansetracker" / "Main.java"
+            self.analyzer_path = self.dir / "src" / "main" / "java" / "expansetracker" / "service" / "Analyzer.java"
+            self.test_path = self.dir.parent / "tests" / "java" / "AcceptanceTest.java"
+        elif self.lang == "nodejs":
+            self.main_path = self.dir / "main.js"
+            self.analyzer_path = self.dir / "services" / "analyzer.js"
+            self.test_path = self.dir.parent / "tests" / "nodejs" / "acceptance_test.js"
+        else:
+            self.main_path = self.dir / "main.py"
+            self.analyzer_path = self.dir / "services" / "analyzer.py"
+            self.test_path = self.dir.parent / "tests" / "python" / "acceptance_test.py"
         self.main_code = read_file(self.main_path)
-        self.analyzer_path = self.dir / "services" / "analyzer.py"
         self.analyzer_code = read_file(self.analyzer_path)
-        self.test_path = self.dir.parent / "tests" / "python" / "acceptance_test.py"
         self.test_code = read_file(self.test_path) if self.test_path.exists() else None
+
+    def _detect_lang(self):
+        if (self.dir / "main.py").exists():
+            return "python"
+        if (self.dir / "pom.xml").exists():
+            return "java"
+        if (self.dir / "package.json").exists():
+            return "nodejs"
+        return "python"
 
     def _check_baseline(self):
         if not self.main_code:
-            return False, "main.py 不存在"
-        if "analyze" in self.main_code and "CsvLoader" in self.main_code:
-            return True, "基线功能完整"
+            return False, f"入口文件不存在 ({self.lang})"
+        if self.lang == "python" and "analyze" in self.main_code and "CsvLoader" in self.main_code:
+            return True, "基线功能完整 (Python)"
+        if self.lang == "java" and "analyze" in self.main_code and "CsvLoader" in self.main_code:
+            return True, "基线功能完整 (Java)"
+        if self.lang == "nodejs" and "analyze" in self.main_code and "CsvLoader" in self.main_code:
+            return True, "基线功能完整 (Node.js)"
         return False, "基线功能不完整"
 
     def _check_l1(self):
         if not self.main_code:
-            return False, "main.py 不存在"
-        if "--group-by" in self.main_code or "group_by" in self.main_code:
+            return False, "入口文件不存在"
+        if "--group-by" in self.main_code or "group_by" in self.main_code or "groupBy" in self.main_code:
             return True, "L1 --group-by 已实现"
         if self.analyzer_code and "group" in self.analyzer_code.lower():
             return True, "L1 分组统计已实现"
@@ -52,7 +79,7 @@ class ExpenseTrackerChecker(BaseChecker):
 
     def _check_l2(self):
         if not self.main_code:
-            return False, "main.py 不存在"
+            return False, "入口文件不存在"
         has_budget = "--budget" in self.main_code or "budget" in self.main_code.lower()
         has_trend = "--trend" in self.main_code or "trend" in self.main_code.lower()
         if has_budget and has_trend:
@@ -65,7 +92,7 @@ class ExpenseTrackerChecker(BaseChecker):
 
     def _check_l3(self):
         if not self.main_code:
-            return False, "main.py 不存在"
+            return False, "入口文件不存在"
         has_dedup = "--dedup" in self.main_code or "dedup" in self.main_code.lower()
         has_overflow = "--overflow" in self.main_code or "overflow" in self.main_code.lower()
         if has_dedup and has_overflow:
@@ -121,7 +148,19 @@ class ExpenseTrackerChecker(BaseChecker):
 
 
 if __name__ == "__main__":
-    project_dir = sys.argv[1] if len(sys.argv) > 1 else "../python"
+    # 默认自动检测语言目录：python > java > nodejs
+    if len(sys.argv) > 1:
+        project_dir = sys.argv[1]
+    else:
+        _base = Path(__file__).resolve().parent.parent
+        if (_base / "python" / "main.py").exists():
+            project_dir = str(_base / "python")
+        elif (_base / "java" / "pom.xml").exists():
+            project_dir = str(_base / "java")
+        elif (_base / "nodejs" / "package.json").exists():
+            project_dir = str(_base / "nodejs")
+        else:
+            project_dir = str(_base / "python")
     checker = ExpenseTrackerChecker(project_dir)
     results, score = checker.check_all()
     print_static_results(results)
