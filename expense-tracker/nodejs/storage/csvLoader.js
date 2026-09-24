@@ -5,7 +5,7 @@ import { Expense } from '../models/expense.js';
 /**
  * CSV 数据加载层。
  * load() 已完整实现，无需修改。
- * detectDuplicates() 为 L3 预留骨架，排序逻辑需候选人按 L3 验收标准完善。
+ * detectDuplicates() 为 L3 骨架方法，需候选人按 L3 验收标准完整实现。
  */
 export class CsvLoader {
   constructor(filePath) {
@@ -47,34 +47,13 @@ export class CsvLoader {
   }
 
   /**
-   * 检测重复消费记录。
+   * 检测重复消费记录（L3 需候选人实现）。
    * 判定条件：同金额 + 同分类 + 同日。
    * 返回重复组列表，每项含 amount, category, date, count, ids。
    * 按 count 降序排列，count 相同时按 date 升序排列（L3 验收标准第 2 条）。
    */
   static detectDuplicates(expenses) {
-    const groups = new Map();
-    for (const e of expenses) {
-      const key = `${Math.round(e.amount * 100) / 100}|${e.category}|${e.date}`;
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(e.id);
-    }
-
-    const duplicates = [];
-    for (const [key, ids] of groups) {
-      if (ids.length > 1) {
-        const [amount, category, date] = key.split('|');
-        duplicates.push({
-          amount: parseFloat(amount),
-          category,
-          date,
-          count: ids.length,
-          ids,
-        });
-      }
-    }
-
-    duplicates.sort((a, b) => b.count - a.count);
-    return duplicates;
+    // TODO: 候选人按 L3 验收标准实现重复检测逻辑
+    return [];
   }
 }

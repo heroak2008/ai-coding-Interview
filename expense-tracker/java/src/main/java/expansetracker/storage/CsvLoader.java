@@ -1,6 +1,6 @@
-package expansetracker.storage;
+package expensetracker.storage;
 
-import expansetracker.model.Expense;
+import expensetracker.model.Expense;
 
 import java.io.BufferedReader;
 import java.io.FileInputStream;
@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * CSV 数据加载层。
  * load() 已完整实现，无需修改。
- * detectDuplicates() 为 L3 预留骨架，排序逻辑需候选人按 L3 验收标准完善。
+ * detectDuplicates() 为 L3 骨架方法，需候选人按 L3 验收标准完整实现。
  */
 public class CsvLoader {
     private final Path path;
@@ -67,33 +67,13 @@ public class CsvLoader {
     }
 
     /**
-     * 检测重复消费记录。
+     * 检测重复消费记录（L3 需候选人实现）。
      * 判定条件：同金额 + 同分类 + 同日。
      * 返回重复组列表，每项含 amount, category, date, count, ids。
      * 按 count 降序排列，count 相同时按 date 升序排列（L3 验收标准第 2 条）。
      */
     public static List<Map<String, Object>> detectDuplicates(List<Expense> expenses) {
-        Map<String, List<String>> groups = new LinkedHashMap<>();
-        for (Expense e : expenses) {
-            String key = Math.round(e.getAmount() * 100) / 100.0 + "|" + e.getCategory() + "|" + e.getDate();
-            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(e.getId());
-        }
-
-        List<Map<String, Object>> duplicates = new ArrayList<>();
-        for (Map.Entry<String, List<String>> entry : groups.entrySet()) {
-            if (entry.getValue().size() > 1) {
-                String[] parts = entry.getKey().split("\\|", 3);
-                Map<String, Object> dup = new LinkedHashMap<>();
-                dup.put("amount", Double.parseDouble(parts[0]));
-                dup.put("category", parts[1]);
-                dup.put("date", parts[2]);
-                dup.put("count", entry.getValue().size());
-                dup.put("ids", entry.getValue());
-                duplicates.add(dup);
-            }
-        }
-
-        duplicates.sort((a, b) -> Integer.compare((int) b.get("count"), (int) a.get("count")));
-        return duplicates;
+        // TODO: 候选人按 L3 验收标准实现重复检测逻辑
+        return new ArrayList<>();
     }
 }

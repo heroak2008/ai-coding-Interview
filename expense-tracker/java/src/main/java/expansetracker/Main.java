@@ -1,9 +1,9 @@
-package expansetracker;
+package expensetracker;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import expansetracker.service.Analyzer;
-import expansetracker.storage.CsvLoader;
+import expensetracker.service.Analyzer;
+import expensetracker.storage.CsvLoader;
 
 
 import java.util.Map;

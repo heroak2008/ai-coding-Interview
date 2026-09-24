@@ -1,8 +1,8 @@
-package expansetracker.service;
+package expensetracker.service;
 
-import expansetracker.model.Expense;
-import expansetracker.model.Summary;
-import expansetracker.model.DateRange;
+import expensetracker.model.Expense;
+import expensetracker.model.Summary;
+import expensetracker.model.DateRange;
 
 import java.util.ArrayList;
 import java.util.Comparator;

@@ -10,7 +10,7 @@ let passed = 0;
 let failed = 0;
 
 function runCmd(cmd) {
-  return execSync(cmd, { captureOutput: true, timeout: 30000 }).toString();
+  return execSync(cmd, { encoding: 'utf8', timeout: 30000 });
 }
 
 function assert(condition, message) {

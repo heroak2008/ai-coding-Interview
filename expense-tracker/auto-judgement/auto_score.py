@@ -33,8 +33,8 @@ class ExpenseTrackerChecker(BaseChecker):
             self.analyzer_path = self.dir / "services" / "analyzer.py"
             self.test_path = self.dir.parent / "tests" / "python" / "acceptance_test.py"
         elif self.lang == "java":
-            self.main_path = self.dir / "src" / "main" / "java" / "expansetracker" / "Main.java"
-            self.analyzer_path = self.dir / "src" / "main" / "java" / "expansetracker" / "service" / "Analyzer.java"
+            self.main_path = self.dir / "src" / "main" / "java" / "expensetracker" / "Main.java"
+            self.analyzer_path = self.dir / "src" / "main" / "java" / "expensetracker" / "service" / "Analyzer.java"
             self.test_path = self.dir.parent / "tests" / "java" / "AcceptanceTest.java"
         elif self.lang == "nodejs":
             self.main_path = self.dir / "main.js"
@@ -146,11 +146,14 @@ class ExpenseTrackerChecker(BaseChecker):
         score += results["测试用例数量"]["score"]
 
         for level, cnt in per_level.items():
+            level_ok = cnt >= 3
+            level_score = 1 if level_ok else 0
             results[f"{level} 测试分布"] = {
-                "pass": cnt >= 3,
-                "message": f"{level} 命名测试 {cnt} 个（建议 >= 3，命名前缀 test_{level.lower()}_）",
-                "score": 0,
+                "pass": level_ok,
+                "message": f"{level} 命名测试 {cnt} 个（需 >= 3，命名前缀 test_{level.lower()}_）",
+                "score": level_score,
             }
+            score += level_score
 
         return results, score
 
@@ -170,6 +173,7 @@ if __name__ == "__main__":
         else:
             project_dir = str(_base / "python")
     checker = ExpenseTrackerChecker(project_dir)
-    results, score = checker.check_all()
-    print_static_results(results)
-    print_summary(score)
+    results, static_score = checker.check_all()
+    STATIC_MAX_SCORE = 41  # 基线5 + L1(8) + L2(10) + L3(10) + 测试数量5 + 每级分布3
+    print_static_results(results, static_score, STATIC_MAX_SCORE)
+    print_summary(static_score, 0, STATIC_MAX_SCORE)

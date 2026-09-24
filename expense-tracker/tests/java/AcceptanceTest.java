@@ -7,8 +7,9 @@ import java.io.InputStreamReader;
 
 /**
  * expense-tracker 验收测试（Java 版）。
- * 运行方式：将此文件放入 Maven 项目 src/test/java/expensetracker/ 后，
- *   mvn test-compile exec:java -Dexec.mainClass="expensetracker.AcceptanceTest" -Dexec.args="../sample-data/expenses.csv"
+ * 运行方式：将此文件放入 Maven 项目 src/test/java/（默认包）后，
+ *   mvn test-compile exec:java -Dexec.mainClass="AcceptanceTest" -Dexec.args="../sample-data/expenses.csv"
+ * 注意：assert 语句需通过 -ea 生效；命令行运行时请在 MAVEN_OPTS 中加 -ea，或在 IDE 中启用断言。
  */
 public class AcceptanceTest {
 
@@ -24,7 +25,7 @@ public class AcceptanceTest {
         try {
             ProcessBuilder pb = new ProcessBuilder(
                 "mvn", "exec:java",
-                "-Dexec.mainClass=expansetracker.Main",
+                "-Dexec.mainClass=expensetracker.Main",
                 "-Dexec.args=analyze --input " + csvPath
             );
             pb.directory(new java.io.File("../java"));

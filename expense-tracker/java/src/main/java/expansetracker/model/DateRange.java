@@ -1,4 +1,4 @@
-package expansetracker.model;
+package expensetracker.model;
 
 public class DateRange {
     private final String from;
