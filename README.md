@@ -1,243 +1,39 @@
 # AI Coding 机试题库
 
-> 本仓库包含用于面试的 AI Coding 机试题，每道题包含预初始化项目和专属验收工具。
+本仓库是一套用于现场 AI Coding 面试的多语言题库，每道题包含预初始化项目和专属验收工具，重点评估候选人的需求拆解、代码阅读、AI 协作、实现验证和工程判断能力，而不只考察最终代码是否运行。
 
----
+## 题目索引
 
-## 目录结构
+| 题目 | 类型 | 语言 | 评分方式 |
+|---|---|---|---|
+| Task Manager API | REST API | Python, Node.js | 静态检查 + 黑盒验收 |
+| Key-Value Store | REST API | Python, Node.js | 静态检查 + 黑盒验收 |
+| URL Shortener API | REST API | Python, Node.js | 静态检查 + 黑盒验收 |
+| Git Analyzer | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| CSV Query | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| JSON Diff | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| Todo CLI | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| Log Analyzer | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| HTTP Latency Monitor | 增量需求变更 CLI | Python | 隔离候选包 + 分级黑盒评分 |
+| Incremental Parser | CLI / 解析器 | Python, Go | 静态检查 + 隐藏验收 |
+| Schema Validator | SDK | Python, Go | 静态检查 + 隐藏验收 |
+| Communication Tool | 通信与协议 | C, Python | 编译测试 |
+| Diff Tool | 算法与格式化 | C, Python | 编译测试 |
+| Rent Agent LLM Contract | Agent 可靠性改造 | Python 标准库 | 离线 mock 评分 |
+| Proc Monitor | CLI 工具 | Python, Node.js | 静态检查 + 黑盒验收 |
+| Cron Doctor | CLI 工具 | Python, Node.js | 静态检查 + 黑盒验收 |
+| GPA Calculator | CLI 工具 | Java, Python, Node.js | 静态检查 + 黑盒验收 |
+| Habit Tracker | CLI 工具 | Java, Python, Node.js | 静态检查 + 黑盒验收 |
 
-```
-.
-├── README.md                    # 本文件
-├── 题目规划.md                   # 新6道题目规划文档
-├── 面试官指南.md                  # 面试流程、追问题库 + 打分表（🖥️自动/👤人工）
-├── .gitignore
-├── auto-judgement/                     # 共享评分框架（各考题引用）
-│   └── base_checker.py
-│
-├── event-scheduler/              # 考题 1：事件调度器 REST API
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # FastAPI 预初始化项目
-│   └── nodejs/                  # Express 预初始化项目
-│
-├── log-parser/                   # 考题 2：日志解析器 CLI
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── json-transformer/             # 考题 3：JSON 转换器 CLI
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-├── inventory-manager/            # 考题 4：库存管理器 REST API
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # FastAPI 预初始化项目
-│   └── nodejs/                  # Express 预初始化项目
-│
-├── env-file-manager/             # 考题 5：环境变量管理器 CLI
-│   ├── 题目说明.md
-│   ├── 进阶扩展.md
-│   ├── auto-judgement/
-│   │   └── auto_score.py
-│   ├── tests/
-│   │   ├── python/
-│   │   └── nodejs/
-│   ├── python/                  # Python CLI 预初始化项目
-│   └── nodejs/                  # Node.js CLI 预初始化项目
-│
-└── expense-tracker/              # 考题 6：记账分析器 CLI（逐级闯关）
-    ├── 题目说明.md
-    ├── 进阶扩展.md
-    ├── change-requests/          # L1/L2/L3 按难度分级的需求变更单
-    ├── auto-judgement/
-    │   └── auto_score.py
-    ├── sample-data/              # 示例 CSV 数据
-    └── python/                   # 完整可运行的 Python 基线
-```
+机器可读的完整索引位于 [`challenges.json`](challenges.json)，面试流程和观察维度见 [`面试官指南.md`](面试官指南.md)。
 
-## 考题总览
+## 使用方式
 
-| 考题 | 目录 | 类型 | 核心特色 | 难度 | 预计工时 |
-|---|---|---|---|---|---|
-| Event Scheduler | `event-scheduler/` | REST API | tick 时间推进 + 3态状态机 | 中等 | 30–45 min |
-| Log Parser | `log-parser/` | CLI 工具 | 日志解析 + 错误模式聚合 | 中等 | 30–45 min |
-| JSON Transformer | `json-transformer/` | CLI 工具 | JSON 查询转换 + 嵌套路径 | 中等 | 30–45 min |
-| Inventory Manager | `inventory-manager/` | REST API | 库存预留扣减 + 自动状态判定 | 中等 | 30–45 min |
-| Env File Manager | `env-file-manager/` | CLI 工具 | .env 解析 + 差异比较 + 合并策略 | 中等 | 30–45 min |
-| Expense Tracker | `expense-tracker/` | CLI 逐级闯关 | 逐级需求变更（分组→预算→重复检测） | L1 必做 → L2/L3 拔高 | 标准 30 min |
-
-## 考题详情
-
-### 考题 1：Event Scheduler（事件调度器）
-
-**类型**：REST API | **技术栈**：Python/FastAPI 或 Node.js/Express
-
-管理定时事件，支持创建、查询、更新、删除事件，以及通过 tick 机制推进时间触发到期事件。
-
-**数据模型**：Event(id, name, description, triggerAt, status[scheduled/triggered/completed], createdAt, updatedAt)
-
-**6 个接口**：
-
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| `POST` | `/events` | 创建事件 (201) |
-| `GET` | `/events` | 查询事件列表（`?status=` 过滤） |
-| `GET` | `/events/{id}` | 获取事件详情 |
-| `PATCH` | `/events/{id}` | 更新事件 |
-| `DELETE` | `/events/{id}` | 删除事件 (204) |
-| `POST` | `/events/tick` | 推进时间，触发到期事件 |
-
-**核心考察点**：
-- tick 请求体格式需阅读存储层代码发现
-- 状态转换合法性（非法转换返回 400）
-- `GET /events` 与 `GET /events/{id}` 路由顺序陷阱
-
----
-
-### 考题 2：Log Parser（日志解析器）
-
-**类型**：CLI 工具 | **技术栈**：Python/argparse 或 Node.js
-
-解析应用日志文件，统计日志级别分布、提取错误模式、生成时间线统计。
-
-**数据模型**：LogEntry(timestamp, level, message, source), LevelStats, ErrorPattern, TimeBucket
-
-**4 个子命令**：
-
-| 命令 | 功能 |
-|---|---|
-| `parse <file>` | 解析日志，输出结构化条目 |
-| `stats <file> [--level LEVEL]` | 统计各级别日志数量 |
-| `errors <file> [--pattern REGEX] [--limit N]` | 提取错误模式 |
-| `timeline <file> [--interval 1m|1h|1d]` | 时间线分布统计 |
-
-**核心考察点**：
-- `--pattern` 默认值为 `ERROR|Exception|Failed`（需阅读代码发现）
-- `--level` 非法值校验
-- 空文件/全无效行处理
-
----
-
-### 考题 3：JSON Transformer（JSON 转换器）
-
-**类型**：CLI 工具 | **技术栈**：Python/argparse 或 Node.js
-
-对 JSON 数据执行查询转换操作：选择字段、条件过滤、嵌套扁平化、文件合并。
-
-**数据模型**：TransformResult(format, data, stats), FlattenOptions(separator, maxDepth)
-
-**4 个子命令**：
-
-| 命令 | 功能 |
-|---|---|
-| `select <file> --fields a,b,c` | 选择字段输出（支持嵌套路径 `user.name`） |
-| `filter <file> --where "status=active,age!=0"` | 条件过滤行（仅 `=` 和 `!=`） |
-| `flatten <file> [--separator .] [--max-depth N]` | 嵌套对象扁平化 |
-| `merge <file1> <file2>` | 合并两个 JSON（覆盖策略） |
-
-**核心考察点**：
-- 嵌套路径访问（点号路径，不存在返回 null）
-- filter 表达式解析（值类型自动推断）
-- flatten 的 `--max-depth` 行为
-
----
-
-### 考题 4：Inventory Manager（库存管理器）
-
-**类型**：REST API | **技术栈**：Python/FastAPI 或 Node.js/Express
-
-管理商品库存，支持创建商品、预留库存（直接扣减）、补货，以及自动状态判定。
-
-**数据模型**：Item(id, name, quantity, reorderThreshold, status[in_stock/low_stock/out_of_stock], createdAt, updatedAt)
-
-**6 个接口**：
-
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| `POST` | `/items` | 创建商品 (201) |
-| `GET` | `/items` | 查询商品列表（`?status=` 过滤） |
-| `GET` | `/items/{id}` | 获取商品详情 |
-| `POST` | `/items/{id}/reserve` | 预留库存（body: `{"quantity": int}`） |
-| `PATCH` | `/items/{id}/restock` | 补货（body: `{"quantity": int}`） |
-| `DELETE` | `/items/{id}` | 删除商品 (204) |
-
-**核心考察点**：
-- 库存不足返回 422
-- `POST /items/{id}/reserve` 路由冲突陷阱
-- 自动状态判定（无需手动设置 status）
-
----
-
-### 考题 5：Env File Manager（环境变量管理器）
-
-**类型**：CLI 工具 | **技术栈**：Python/argparse 或 Node.js
-
-管理 .env 环境变量文件，支持解析、差异比较、合并和格式校验。
-
-**数据模型**：EnvEntry(key, value, is_quoted, line_number), EnvDiff, MergeResult, ValidationResult
-
-**4 个子命令**：
-
-| 命令 | 功能 |
-|---|---|
-| `parse <file>` | 解析 .env 文件，输出结构化键值对 |
-| `diff <file1> <file2>` | 比较两个 .env 文件的差异 |
-| `merge <file1> <file2> [--strategy overwrite|skip]` | 合并两个 .env 文件 |
-| `validate <file>` | 校验 .env 文件格式合法性 |
-
-**核心考察点**：
-- 引号处理（解析后不含引号，输出时需还原）
-- `merge --strategy` 默认值为 `overwrite`
-- `validate` 校验规则（无 `=` 号、空键名、重复键）
-
----
-
-### 考题 6：Expense Tracker（记账分析器 — 逐级闯关）
-
-**类型**：CLI 逐级闯关 | **技术栈**：Python/argparse（仅 Python 版本）
-
-在已完整可运行的基线上逐级完成需求变更。基线功能：解析 CSV 记账记录，统计总支出。
-
-**数据模型**：Expense(id, date, amount, category, description, paymentMethod), Summary(total, count, dateRange, avgAmount)
-
-**三级需求变更**：
-
-| 级别 | 变更内容 | 核心要求 |
-|---|---|---|
-| **L1** | 分组统计 | 新增 `--group-by category|payment`，输出 groups 数组 |
-| **L2** | 预算对比与趋势 | 新增 `--budget <json>` 预算对比 + `--trend monthly|weekly` 趋势分析 |
-| **L3** | 重复检测与溢出告警 | 新增 `--dedup` 重复消费检测 + `--overflow` 分类预算溢出告警 |
-
-**核心考察点**：
-- L1：分组键不存在的处理
-- L2：预算 JSON 格式、缺失月份处理
-- L3：重复判定逻辑、`--overflow` 与 `--budget` 联动
-- 回归测试：高级别变更不能破坏低级别功能
+1. 面试官根据技术栈和目标级别选择题目。
+2. 只向候选人提供对应的候选项目，不要暴露 `auto-judgement`、`进阶扩展.md` 或模拟面试记录。
+3. 候选人先运行基线、阅读已有模型和存储层，再实现 `FEATURES.md` 中的需求。
+4. 面试结束后，由面试官在隔离环境运行题目自己的评分入口。
+5. 自动评分只覆盖可机器验证部分，最终结论必须结合人工观察。
 
 ## 公共 vs 考题专属
 
@@ -246,7 +42,7 @@
 | 公共 | 面试流程、评分标准、追问、Checklist | 根目录 |
 | 考题专属 | 题目描述、预初始化代码、验收脚本、进阶扩展或分级需求变更单 | 各考题目录内 |
 
-新增考题只需在根目录下新建一个目录，其他考题不受影响。
+新增考题只需在根目录下新建一个目录，并同步更新 [`challenges.json`](challenges.json)，其他考题不受影响。
 
 ## 快速启动
 
@@ -292,12 +88,62 @@ node index.js
 python env-file-manager/python/main.py parse .env
 
 # Node.js
-node env-file-manager/nodejs/index.js parse .env
+node E:\Code\leetcode\json-diff\nodejs\index.js diff file1.json file2.json
 
-# === expense-tracker（CLI 逐级闯关）===
-cd expense-tracker/python
-pip install -r requirements.txt
-python main.py analyze --input expenses.csv
+# === todo-cli（CLI 工具）===
+# Python
+python E:\Code\leetcode\todo-cli\python\main.py add "买牛奶"
+python E:\Code\leetcode\todo-cli\python\main.py list
+
+# Node.js
+node E:\Code\leetcode\todo-cli\nodejs\index.js add "买牛奶"
+node E:\Code\leetcode\todo-cli\nodejs\index.js list
+
+# === log-analyzer（CLI 工具）===
+# Python
+python E:\Code\leetcode\log-analyzer\python\main.py summary access.log
+
+# Node.js
+node E:\Code\leetcode\log-analyzer\nodejs\index.js summary access.log
+
+# === url-shortener-api（REST API）===
+# Python
+cd url-shortener-api/python
+.\setup.ps1
+.venv\Scripts\activate
+uvicorn main:app --reload --port 3000
+
+# Node.js
+cd url-shortener-api/nodejs
+npm install
+node index.js
+
+# === http-latency-monitor（CLI 需求变更）===
+.\http-latency-monitor\scripts\check-baseline.ps1
+
+# === proc-monitor（CLI 工具）===
+# 验收脚本通过环境变量 PROC_MONITOR_FAKE=1 注入 FakeProcStore 固定指标，保证可复现
+# Python
+cd proc-monitor/python
+.\setup.ps1
+PROC_MONITOR_FAKE=1 python main.py inspect 1001          # Windows 用 $env:PROC_MONITOR_FAKE=1
+
+# Node.js
+cd proc-monitor/nodejs
+npm install
+PROC_MONITOR_FAKE=1 node index.js inspect 1001
+
+# === cron-doctor（CLI 工具）===
+# crontab 是静态文件 + --from 显式 UTC 参数，触发时间完全可复现，无需注入
+# Python
+cd cron-doctor/python
+.\setup.ps1
+python main.py next mycrontab 2 --from 2026-01-01T00:00:00Z --count 5
+
+# Node.js
+cd cron-doctor/nodejs
+npm install
+node index.js next mycrontab 2 --from 2026-01-01T00:00:00Z --count 5
 ```
 
 ## 验收测试
@@ -319,13 +165,42 @@ python acceptance_test.py
 cd inventory-manager/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 
-# === env-file-manager ===
-cd env-file-manager/tests/python && pip install -r requirements.txt
+# === json-diff ===
+cd json-diff/tests/python && pip install -r requirements.txt
 python acceptance_test.py
 
-# === expense-tracker（基线回归）===
-cd expense-tracker/python
-python -m pytest tests/
+# === todo-cli ===
+cd todo-cli/tests/python && pip install -r requirements.txt
+python acceptance_test.py
+
+# === log-analyzer ===
+cd log-analyzer/tests/python && pip install -r requirements.txt
+python acceptance_test.py
+
+# === url-shortener-api ===
+cd url-shortener-api/tests/python && pip install -r requirements.txt
+BASE_URL=http://localhost:3000 python acceptance_test.py
+
+# === http-latency-monitor（基线回归）===
+.\http-latency-monitor\scripts\check-baseline.ps1
+
+# === proc-monitor ===
+cd proc-monitor/tests/python && pip install -r requirements.txt
+python acceptance_test.py                      # 自动注入 PROC_MONITOR_FAKE=1
+cd proc-monitor/tests/nodejs && npm install
+node acceptance-test.js                         # 自动注入 PROC_MONITOR_FAKE=1
+
+# === cron-doctor ===
+cd cron-doctor/tests/python && pip install -r requirements.txt
+python acceptance_test.py                      # 用 TempCrontab 固定夹具 + --from 基准时间
+cd cron-doctor/tests/nodejs && npm install
+node acceptance-test.js
 ```
 
-前 5 道题的验收脚本仅覆盖 4 个核心用例，候选人需自行扩展。Expense Tracker 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。
+标准 REST/CLI 题的验收脚本仅覆盖核心用例，候选人需自行扩展。HTTP Latency Monitor 使用累计行为评分器，按 baseline → L1 → L2 → L3 逐级验收。proc-monitor 的采集层可注入（环境变量 `PROC_MONITOR_FAKE=1` 或 `set_test_store()`），验收脚本据此复现固定指标，不依赖真实进程。cron-doctor 的可复现性来自静态 crontab 夹具 + 显式 `--from` UTC 参数，触发时间完全确定；并禁用 croniter/cron-parser 等定时库（auto_score 静态强制）。
+
+## 仓库维护
+
+仓库完整性检查由 `.github\workflows\repository-integrity.yml` 执行，包括题目清单、Python/Node.js 语法、Go 编译和 C 编译。贡献规范见 [`CONTRIBUTING.md`](CONTRIBUTING.md)，安全问题报告方式见 [`SECURITY.md`](SECURITY.md)。
+
+本仓库目前未声明开源许可证；在仓库所有者明确许可前，不应假定代码可在仓库之外复制、修改或重新发布。

@@ -1,0 +1,15 @@
+{
+  "agent_host": "127.0.0.1",
+  "agent_port": 8191,
+  "user_id": "INTERVIEW_MOCK",
+  "house_api_base": "http://127.0.0.1:9",
+  "model_port": 9,
+  "model_path": "/v1/chat/completions",
+  "house_api_timeout": 0.2,
+  "model_timeout": 0.2,
+  "max_houses": 5,
+  "fetch_page_size": 10000,
+  "prompt_token_budget": 950,
+  "log_dir": "logs",
+  "round_log": ""
+}

@@ -1,0 +1,8 @@
+{
+  "name": "proc-monitor-tests",
+  "version": "1.0.0",
+  "description": "Acceptance tests for proc-monitor (Node.js)",
+  "scripts": {
+    "test": "node acceptance-test.js"
+  }
+}

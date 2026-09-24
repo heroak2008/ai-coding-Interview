@@ -1,0 +1,36 @@
+Baseline
+  PASS source compiles
+  PASS candidate-visible tests
+专项检查
+  PASS canonical defaults                  3/3
+  PASS unknown top-level rejection         2/2
+  PASS container type validation           3/3
+  PASS dynamic slot whitelist              3/3
+  PASS clear de-duplication                2/2
+  PASS sort contract                       3/3
+  PASS valid action references             2/2
+  PASS invalid action rejection            3/3
+  PASS optional non-action payload         1/1
+  PASS invalid JSON fallback               3/3
+  PASS invalid schema fallback             3/3
+  PASS model unavailable fast fallback     3/3
+  PASS final failure reason                1/1
+  PASS token budget regression             2/2
+  PASS candidate test count                3/3  found=23 (>=8: 3; >=4: 1)
+动态验收: 23/23 个测试通过
+
+============================================================
+建议评分汇总
+============================================================
+  专项检查: 37/37
+  动态验收: 5/5
+  自动评分: 42/42
+
+  自动评分建议: 42/42 分
+  （此分数对应总评分中约 42 分的可自动化部分）
+
+  剩余 58 分需面试官人工评定
+  人工维度: 需求拆解、AI 使用过程、调试过程、沟通表达、代码讲解
+
+最终分 = 自动评分建议 + 人工评分（满分 100）；按通用分层标准判定。
+本命令成功退出仅表示评分完成，不代表候选人通过。

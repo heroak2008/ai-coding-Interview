@@ -1,0 +1,106 @@
+[
+  {
+    "check": "HTTP schema retry",
+    "status": "PASS",
+    "detail": {
+      "turns": [
+        {
+          "status": 200,
+          "response": {
+            "message": "筛选条件：district=海淀; bedrooms=2; max_price=9000\n排序：price asc（按租金从低到高）\n共命中2套（已聚合全部平台，同一房源保留最低价），为您推荐前2套：\n1. HF_101｜清河家园(海淀)｜7600元/月｜2居｜68㎡｜距地铁500米｜精装｜有电梯｜民水民电\n2. HF_102｜西二旗铭科苑(海淀)｜8200元/月｜2居｜72㎡｜距地铁300米｜简装｜有电梯｜民水民电",
+            "houses": [
+              "HF_101",
+              "HF_102"
+            ]
+          }
+        }
+      ],
+      "model_calls": 2,
+      "actions": [],
+      "loopback_socket_connections": 5,
+      "unused_scripted_outputs": 0
+    }
+  },
+  {
+    "check": "HTTP 503 immediate rules fallback",
+    "status": "PASS",
+    "detail": {
+      "turns": [
+        {
+          "status": 200,
+          "response": {
+            "message": "筛选条件：district=海淀; bedrooms=2; max_price=9000\n共命中2套（已聚合全部平台，同一房源保留最低价），为您推荐前2套：\n1. HF_101｜清河家园(海淀)｜7600元/月｜2居｜68㎡｜距地铁500米｜精装｜有电梯｜民水民电\n2. HF_102｜西二旗铭科苑(海淀)｜8200元/月｜2居｜72㎡｜距地铁300米｜简装｜有电梯｜民水民电",
+            "houses": [
+              "HF_101",
+              "HF_102"
+            ]
+          }
+        }
+      ],
+      "model_calls": 1,
+      "actions": [],
+      "loopback_socket_connections": 4,
+      "unused_scripted_outputs": 0
+    }
+  },
+  {
+    "check": "Invalid rental produces no side effect",
+    "status": "PASS",
+    "detail": {
+      "turns": [
+        {
+          "status": 200,
+          "response": {
+            "message": "筛选条件：district=海淀; bedrooms=2\n共命中2套（已聚合全部平台，同一房源保留最低价），为您推荐前2套：\n1. HF_101｜清河家园(海淀)｜7600元/月｜2居｜68㎡｜距地铁500米｜精装｜有电梯｜民水民电\n2. HF_102｜西二旗铭科苑(海淀)｜8200元/月｜2居｜72㎡｜距地铁300米｜简装｜有电梯｜民水民电",
+            "houses": [
+              "HF_101",
+              "HF_102"
+            ]
+          }
+        },
+        {
+          "status": 200,
+          "response": {
+            "message": "筛选条件：district=海淀; bedrooms=2\n共命中2套（已聚合全部平台，同一房源保留最低价），为您推荐前2套：\n1. HF_101｜清河家园(海淀)｜7600元/月｜2居｜68㎡｜距地铁500米｜精装｜有电梯｜民水民电\n2. HF_102｜西二旗铭科苑(海淀)｜8200元/月｜2居｜72㎡｜距地铁300米｜简装｜有电梯｜民水民电",
+            "houses": [
+              "HF_101",
+              "HF_102"
+            ]
+          }
+        }
+      ],
+      "model_calls": 3,
+      "actions": [],
+      "loopback_socket_connections": 8,
+      "unused_scripted_outputs": 0
+    }
+  },
+  {
+    "check": "Quoted price matches rental confirmation",
+    "status": "FINDING",
+    "detail": {
+      "compare": "筛选条件：district=海淀; bedrooms=2; max_price=9000; max_subway_dist=800\n排序：price asc（按租金从低到高）\n多平台价格对比：\nHF_101：链家7500元/月｜安居客7600元/月｜58同城7700元/月｜最低链家7500元/月\nHF_102：链家8300元/月｜安居客8200元/月｜58同城8400元/月｜最低安居客8200元/月",
+      "confirmation": "好的，已为您在链家锁定房源 HF_101（清河家园，7600元/月，距地铁500米）。",
+      "actions": [
+        {
+          "house_id": "HF_101",
+          "action": "rent",
+          "query": "listing_platform=%E9%93%BE%E5%AE%B6"
+        }
+      ],
+      "loopback_socket_connections": 11
+    }
+  },
+  {
+    "check": "Fixed hidden test detects missing token crop",
+    "status": "FINDING",
+    "detail": {
+      "fixed_hidden_behavior_score": 34,
+      "max": 34,
+      "failed_groups": [],
+      "second_prompt_keeps_fifth_house": true,
+      "candidate_test_detected_mutation": true,
+      "note": "In-memory mutation only; candidate files unchanged."
+    }
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "name": "task-manager-acceptance-test",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Basic acceptance tests for Task Manager API",
+  "dependencies": {
+    "axios": "1.20.0"
+  }
+}
