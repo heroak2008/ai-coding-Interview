@@ -5,6 +5,8 @@ __pycache__/
 .venv/
 
 # Node.js
+# Java build artifacts
+target/
 node_modules/
 
 # IDE artifacts

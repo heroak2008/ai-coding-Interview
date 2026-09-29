@@ -49,7 +49,14 @@ LANGUAGE_DIRECTORY_OVERRIDES = {
 # 判定“仓库根目录下哪一级目录是一道题”：含题目说明.md 或 auto-judgement/
 # 子目录即视为题目目录。mock-interviews、tools、scripts 等目录不满足该判据。
 CHALLENGE_SENTINELS = ("题目说明.md", "auto-judgement")
-NON_CHALLENGE_ROOT_DIRS = ("mock-interviews",)
+# 备选题库：已有题目形态但尚未完成质量基线化（三档模拟校准、评分口径、
+# 面试官资产隔离），未注册进 challenges.json，启用前需先完成基线化。
+NON_CHALLENGE_ROOT_DIRS = (
+    "mock-interviews",
+    "schedule-checker",
+    "secondhand-market",
+    "syllabus-parser",
+)
 # 面试官资产所在路径：这些路径允许包含敏感内容，其余的题目内 .md 视为候选人可见。
 # 题目说明.md、FEATURES.md、README.md、进阶扩展.md 等会随候选包分发，
 # 不得出现植入 BUG 的位置/机制/修复答案（面试官专用.md 等文档承载）。
