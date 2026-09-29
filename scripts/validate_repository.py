@@ -53,15 +53,9 @@ CHALLENGE_SENTINELS = ("题目说明.md", "auto-judgement")
 # 面试官资产隔离），未注册进 challenges.json，启用前需先完成基线化。
 NON_CHALLENGE_ROOT_DIRS = (
     "mock-interviews",
-    "env-file-manager",
-    "event-scheduler",
-    "inventory-manager",
-    "json-transformer",
-    "log-parser",
     "schedule-checker",
     "secondhand-market",
     "syllabus-parser",
-    "expense-tracker",
 )
 # 面试官资产所在路径：这些路径允许包含敏感内容，其余的题目内 .md 视为候选人可见。
 # 题目说明.md、FEATURES.md、README.md、进阶扩展.md 等会随候选包分发，
