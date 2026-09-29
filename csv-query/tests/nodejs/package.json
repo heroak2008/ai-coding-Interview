@@ -1,0 +1,6 @@
+{
+  "name": "csv-query-acceptance-tests",
+  "version": "1.0.0",
+  "description": "csv-query acceptance tests",
+  "main": "acceptance-test.js"
+}
