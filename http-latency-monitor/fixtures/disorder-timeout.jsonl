@@ -1,0 +1,8 @@
+{"messageId":"l3-r1-s","requestId":"l3-r1","type":"response","timestampMs":1120,"statusCode":200}
+{"messageId":"l3-r1-s","requestId":"l3-r1","type":"response","timestampMs":1120,"statusCode":200}
+{"messageId":"l3-r1-q","requestId":"l3-r1","type":"request","timestampMs":1000,"method":"GET","apiName":"query-session","source":"client","target":"smf"}
+{"messageId":"l3-r2-q","requestId":"l3-r2","type":"request","timestampMs":2000,"method":"POST","apiName":"create-session","source":"client","target":"smf"}
+{"messageId":"l3-r2-s","requestId":"l3-r2","type":"response","timestampMs":8001,"statusCode":504}
+{"messageId":"l3-r3-q","requestId":"l3-r3","type":"request","timestampMs":7000,"method":"GET","apiName":"discover-service","source":"client","target":"nrf"}
+{"messageId":"l3-r4-s","requestId":"l3-r4","type":"response","timestampMs":7350,"statusCode":204}
+{"messageId":"l3-r4-q","requestId":"l3-r4","type":"request","timestampMs":7200,"method":"DELETE","apiName":"delete-policy","source":"client","target":"pcf"}

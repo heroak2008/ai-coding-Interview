@@ -1,0 +1,14 @@
+{"messageId":"l2-r01-q","requestId":"l2-r01","type":"request","timestampMs":1000,"method":"GET","apiName":"query","source":"client","target":"service"}
+{"messageId":"l2-r01-s","requestId":"l2-r01","type":"response","timestampMs":1010,"statusCode":200}
+{"messageId":"l2-r02-q","requestId":"l2-r02","type":"request","timestampMs":1100,"method":"GET","apiName":"query","source":"client","target":"service"}
+{"messageId":"l2-r02-s","requestId":"l2-r02","type":"response","timestampMs":1120,"statusCode":200}
+{"messageId":"l2-r03-q","requestId":"l2-r03","type":"request","timestampMs":1200,"method":"GET","apiName":"query","source":"client","target":"service"}
+{"messageId":"l2-r03-s","requestId":"l2-r03","type":"response","timestampMs":1230,"statusCode":200}
+{"messageId":"l2-r04-q","requestId":"l2-r04","type":"request","timestampMs":1300,"method":"GET","apiName":"query","source":"client","target":"service"}
+{"messageId":"l2-r04-s","requestId":"l2-r04","type":"response","timestampMs":1340,"statusCode":200}
+{"messageId":"l2-r05-q","requestId":"l2-r05","type":"request","timestampMs":1400,"method":"GET","apiName":"query","source":"client","target":"service"}
+{"messageId":"l2-r05-s","requestId":"l2-r05","type":"response","timestampMs":1450,"statusCode":200}
+{"messageId":"l2-r06-q","requestId":"l2-r06","type":"request","timestampMs":1500,"method":"GET","apiName":"query","source":"client","target":"service"}
+{"messageId":"l2-r06-s","requestId":"l2-r06","type":"response","timestampMs":1600,"statusCode":200}
+{"messageId":"l2-r07-q","requestId":"l2-r07","type":"request","timestampMs":1600,"method":"GET","apiName":"query","source":"client","target":"service"}
+{"messageId":"l2-r07-s","requestId":"l2-r07","type":"response","timestampMs":1700,"statusCode":200}
