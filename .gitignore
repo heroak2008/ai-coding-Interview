@@ -19,6 +19,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# Project data
+data/
+
 # Stale directory (locked by IDE process)
 starter/
 
