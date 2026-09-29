@@ -53,6 +53,7 @@ jobs:
         project:
           - gpa-calculator/java
           - habit-tracker/java
+          - expense-tracker/java
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

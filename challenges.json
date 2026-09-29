@@ -219,12 +219,12 @@
         "python"
       ],
       "scoring": "static-and-black-box",
-      "difficulty": "medium"
+      "difficulty": "easy"
     },
     {
       "id": "event-scheduler",
       "path": "event-scheduler",
-      "type": "cli",
+      "type": "rest-api",
       "languages": [
         "nodejs",
         "python"
@@ -235,7 +235,7 @@
     {
       "id": "inventory-manager",
       "path": "inventory-manager",
-      "type": "cli",
+      "type": "rest-api",
       "languages": [
         "nodejs",
         "python"
@@ -251,7 +251,7 @@
         "python"
       ],
       "scoring": "static-and-black-box",
-      "difficulty": "medium"
+      "difficulty": "easy"
     },
     {
       "id": "log-parser",

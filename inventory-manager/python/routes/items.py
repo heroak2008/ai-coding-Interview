@@ -1,64 +1,64 @@
-"""任务路由处理器
+"""商品路由处理器
 """
 
 from fastapi import APIRouter, HTTPException, Query
 
-from models.task import CreateTaskRequest, TaskStatus, UpdateStatusRequest
+from models.item import CreateItemRequest, ItemStatus, ReserveRequest, RestockRequest
 from storage.store import store
 
-router = APIRouter(prefix="/tasks", tags=["tasks"])
+router = APIRouter(prefix="/items", tags=["items"])
 
 
 # ================================================================
-# F1: POST /tasks — 创建任务
+# F1: POST /items — 创建商品
 # ================================================================
 @router.post("", status_code=201)
-async def create_task():
+async def create_item(req: CreateItemRequest):
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
 # ================================================================
-# F2: GET /tasks — 查询任务列表
-# F3: GET /tasks?status=xxx — 按状态过滤
+# F2: GET /items — 查询商品列表
+# F3: GET /items?status=xxx — 按状态过滤
 # ================================================================
 @router.get("")
-async def list_tasks():
+async def list_items(status: ItemStatus | None = Query(default=None)):
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
 # ================================================================
-# F4: GET /tasks/{id} — 获取单个任务
+# F4: GET /items/{id} — 获取商品详情
 # ================================================================
-@router.get("/{task_id}")
-async def get_task(task_id: str):
+@router.get("/{item_id}")
+async def get_item(item_id: str):
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
 # ================================================================
-# F5: PATCH /tasks/{id}/status — 更新任务状态
+# F5: POST /items/{id}/reserve — 预留库存
 # ================================================================
-@router.patch("/{task_id}/status")
-async def update_status(task_id: str):
+@router.post("/{item_id}/reserve")
+async def reserve_item(item_id: str, req: ReserveRequest):
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
 # ================================================================
-# F6: PATCH /tasks/{id} — 更新任务内容（title/description）
+# F6: PATCH /items/{id}/restock — 补货
 # ================================================================
-@router.patch("/{task_id}")
-async def update_task(task_id: str):
+@router.patch("/{item_id}/restock")
+async def restock_item(item_id: str, req: RestockRequest):
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")
 
 
 # ================================================================
-# F5: DELETE /tasks/{id} — 删除任务
+# F7: DELETE /items/{id} — 删除商品
 # ================================================================
-@router.delete("/{task_id}", status_code=204)
-async def delete_task(task_id: str):
+@router.delete("/{item_id}", status_code=204)
+async def delete_item(item_id: str):
     # TODO: implement
     raise HTTPException(status_code=501, detail="not implemented")

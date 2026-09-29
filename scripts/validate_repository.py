@@ -53,18 +53,26 @@ NON_CHALLENGE_ROOT_DIRS = ("mock-interviews",)
 # 面试官资产所在路径：这些路径允许包含敏感内容，其余的题目内 .md 视为候选人可见。
 # 题目说明.md、FEATURES.md、README.md、进阶扩展.md 等会随候选包分发，
 # 不得出现植入 BUG 的位置/机制/修复答案（面试官专用.md 等文档承载）。
-INTERVIEWER_PATH_MARKERS = ("面试官专用", "面试官指南", "面试官文件", "auto-judgement")
+INTERVIEWER_PATH_MARKERS = ("面试官专用", "面试官指南", "面试官文件", "auto-judgement", "README_考官", "README_考生版")
 # 候选人可见文档中出现这些强特征词即视为泄露。
 LEAK_PATTERNS = (
     "面试官专用",
     "面试官注记",
     "面试官追问",
     "面试官检查方式",
+    "面试建议",
+    "核心陷阱",
+    "追问题库",
     "植入",
     "暴露用例",
     "参考修复",
     "预置 Bug",
     "预置缺陷",
+    "内置Bug",
+    "Bug说明",
+    "评分权重",
+    "考官专用",
+    "考生不可查看",
 )
 
 

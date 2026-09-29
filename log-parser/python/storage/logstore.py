@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from models.log import LogEntry, LevelStats, ErrorPattern, TimeBucket
+from models.log import LogEntry, LevelStats
 
 VALID_LEVELS = {"DEBUG", "INFO", "WARN", "ERROR"}
 
@@ -86,11 +86,11 @@ class LogStore:
 
         return result
 
-    def get_errors(self, pattern: str | None = None, limit: int | None = None) -> list[ErrorPattern]:
-        """提取错误模式。pattern 默认为 DEFAULT_ERROR_PATTERN。
-        
-        注意：错误消息的模式归一化（normalize_message）需在命令层实现，
-        存储层仅返回匹配的原始消息列表。
+    def get_errors(self, pattern: str | None = None, limit: int = 0) -> list[LogEntry]:
+        """提取匹配错误模式的原始条目。pattern 默认为 DEFAULT_ERROR_PATTERN。
+
+        注意：错误消息的模式归一化（normalize_message）与聚合分组需在命令层实现，
+        存储层仅返回匹配的原始 LogEntry 列表。
         """
         if pattern is None:
             pattern = DEFAULT_ERROR_PATTERN
@@ -103,11 +103,11 @@ class LogStore:
 
         return matched
 
-    def get_timeline(self, interval: str = "1h") -> list[TimeBucket]:
-        """生成时间线分布统计。interval: 1m/1h/1d。
-        
+    def get_timeline(self, interval: str = "1h") -> list[LogEntry]:
+        """返回用于时间线统计的有效条目。interval: 1m/1h/1d。
+
         注意：时间桶的分桶逻辑（floor_dt）需在命令层实现，
-        存储层仅返回有效条目列表。
+        存储层仅返回有效 LogEntry 列表。
         """
         entries = self.load()
         valid_entries = [e for e in entries if e.valid]

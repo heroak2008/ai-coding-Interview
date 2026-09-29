@@ -14,9 +14,8 @@ class EventStatus(str, Enum):
 class Event(BaseModel):
     """事件模型
 
-    注意：内部字段使用 snake_case（trigger_at, created_at, updated_at），
-    但对外 API 契约使用 camelCase（triggerAt, createdAt, updatedAt）。
-    候选人需配置 model_config 或 alias 使序列化输出符合题目说明的字段名。
+    内部字段使用 snake_case（trigger_at, created_at, updated_at），
+    序列化行为需与题目说明中的 API 字段契约对齐，实现方式自行推导。
     """
     model_config = ConfigDict(populate_by_name=True)
 
