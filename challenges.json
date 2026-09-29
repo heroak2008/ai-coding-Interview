@@ -198,6 +198,70 @@
       ],
       "scoring": "static-and-black-box",
       "difficulty": "medium"
+    },
+    {
+      "id": "expense-tracker",
+      "path": "expense-tracker",
+      "type": "cli",
+      "languages": [
+        "java",
+        "nodejs",
+        "python"
+      ],
+      "scoring": "static-and-black-box",
+      "difficulty": "medium"
+    },
+    {
+      "id": "env-file-manager",
+      "path": "env-file-manager",
+      "type": "cli",
+      "languages": [
+        "python"
+      ],
+      "scoring": "static-and-black-box",
+      "difficulty": "medium"
+    },
+    {
+      "id": "event-scheduler",
+      "path": "event-scheduler",
+      "type": "cli",
+      "languages": [
+        "nodejs",
+        "python"
+      ],
+      "scoring": "static-and-black-box",
+      "difficulty": "medium"
+    },
+    {
+      "id": "inventory-manager",
+      "path": "inventory-manager",
+      "type": "cli",
+      "languages": [
+        "nodejs",
+        "python"
+      ],
+      "scoring": "static-and-black-box",
+      "difficulty": "medium"
+    },
+    {
+      "id": "json-transformer",
+      "path": "json-transformer",
+      "type": "cli",
+      "languages": [
+        "python"
+      ],
+      "scoring": "static-and-black-box",
+      "difficulty": "medium"
+    },
+    {
+      "id": "log-parser",
+      "path": "log-parser",
+      "type": "cli",
+      "languages": [
+        "python"
+      ],
+      "scoring": "static-and-black-box",
+      "difficulty": "medium"
     }
   ]
 }
