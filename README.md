@@ -47,50 +47,45 @@
 ## 快速启动
 
 ```bash
-# === task-manager-api（REST API）===
+# === event-scheduler（REST API）===
 # Python
-cd task-manager-api/python
-.\setup.ps1
-.venv\Scripts\activate
+cd event-scheduler/python
+pip install -r requirements.txt
 uvicorn main:app --reload --port 3000
 
 # Node.js
-cd task-manager-api/nodejs
+cd event-scheduler/nodejs
 npm install
 node index.js
 
-# === git-analyzer（CLI 工具）===
-# 在任意 git 仓库目录中运行
-cd path/to/any/git/repo
-
+# === log-parser（CLI 工具）===
 # Python
-python E:\Code\leetcode\git-analyzer\python\main.py summary
+python log-parser/python/main.py parse app.log
 
 # Node.js
-node E:\Code\leetcode\git-analyzer\nodejs\index.js summary
+node log-parser/nodejs/index.js parse app.log
 
-# === csv-query（CLI 工具）===
+# === json-transformer（CLI 工具）===
 # Python
-python E:\Code\leetcode\csv-query\python\main.py select --csv data.csv --columns name,age
+python json-transformer/python/main.py select --fields name,age data.json
 
 # Node.js
-node E:\Code\leetcode\csv-query\nodejs\index.js select --csv data.csv --columns name,age
+node json-transformer/nodejs/index.js select --fields name,age data.json
 
-# === key-value-store（REST API）===
+# === inventory-manager（REST API）===
 # Python
-cd key-value-store/python
-.\setup.ps1
-.venv\Scripts\activate
+cd inventory-manager/python
+pip install -r requirements.txt
 uvicorn main:app --reload --port 3000
 
 # Node.js
-cd key-value-store/nodejs
+cd inventory-manager/nodejs
 npm install
 node index.js
 
-# === json-diff（CLI 工具）===
+# === env-file-manager（CLI 工具）===
 # Python
-python E:\Code\leetcode\json-diff\python\main.py diff file1.json file2.json
+python env-file-manager/python/main.py parse .env
 
 # Node.js
 node E:\Code\leetcode\json-diff\nodejs\index.js diff file1.json file2.json
@@ -151,25 +146,23 @@ npm install
 node index.js next mycrontab 2 --from 2026-01-01T00:00:00Z --count 5
 ```
 
-## tests
+## 验收测试
 
 ```bash
-# === task-manager-api ===
-cd task-manager-api/tests/nodejs && npm install
-BASE_URL=http://localhost:3000 node acceptance-test.js
-cd task-manager-api/tests/python && pip install -r requirements.txt
+# === event-scheduler ===
+cd event-scheduler/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 
-# === git-analyzer ===
-cd git-analyzer/tests/python && pip install -r ../../python/requirements.txt
+# === log-parser ===
+cd log-parser/tests/python && pip install -r requirements.txt
 python acceptance_test.py
 
-# === csv-query ===
-cd csv-query/tests/python && pip install -r requirements.txt
+# === json-transformer ===
+cd json-transformer/tests/python && pip install -r requirements.txt
 python acceptance_test.py
 
-# === key-value-store ===
-cd key-value-store/tests/python && pip install -r requirements.txt
+# === inventory-manager ===
+cd inventory-manager/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 
 # === json-diff ===

@@ -1,0 +1,16 @@
+id,date,amount,category,description,paymentMethod
+1,2024-01-05,45.50,food,午餐,cash
+2,2024-01-06,120.00,transport,打车,credit_card
+3,2024-01-07,35.00,food,咖啡,alipay
+4,2024-01-10,200.00,shopping,衣服,credit_card
+5,2024-01-12,55.00,food,晚餐,wechat
+6,2024-01-15,80.00,transport,加油,cash
+7,2024-01-18,150.00,entertainment,电影+晚餐,wechat
+8,2024-01-05,45.50,food,午餐,cash
+9,2024-01-22,300.00,shopping,电子产品,alipay
+10,2024-01-25,60.00,food,聚餐,credit_card
+11,2024-02-01,90.00,transport,机票,credit_card
+12,2024-02-05,45.50,food,午餐,cash
+13,2024-02-10,75.00,entertainment,KTV,wechat
+14,2024-02-15,200.00,shopping,鞋子,alipay
+15,2024-02-20,35.00,food,早餐,cash

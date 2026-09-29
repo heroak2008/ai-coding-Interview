@@ -1,0 +1,16 @@
+2024-01-15 10:00:00 INFO [app] Application started
+2024-01-15 10:01:00 DEBUG [db] Connecting to database
+2024-01-15 10:02:00 INFO [app] User login successful
+2024-01-15 10:05:00 WARN [cache] Cache miss for key user:123
+2024-01-15 10:10:00 ERROR [auth] Login failed for user admin
+2024-01-15 10:11:00 ERROR [auth] Login failed for user guest
+2024-01-15 10:15:00 INFO [app] Processing order 1001
+2024-01-15 10:20:00 ERROR [db] Connection timeout after 30s
+2024-01-15 10:25:00 WARN [app] Slow query detected: 2500ms
+2024-01-15 10:30:00 INFO [app] Order 1001 completed
+2024-01-15 11:00:00 ERROR [auth] Login failed for user test
+2024-01-15 11:05:00 DEBUG [cache] Cache hit for key product:456
+2024-01-15 11:10:00 INFO [app] User logout
+2024-01-15 11:30:00 ERROR [db] Query failed: table not found
+2024-01-15 12:00:00 INFO [app] Scheduled task started
+2024-01-15 12:30:00 WARN [memory] High memory usage: 85%
