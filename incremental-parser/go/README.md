@@ -1,5 +1,7 @@
 # incremental-parser
 
+> 环境要求: Go 1.21+（推荐双击 setup.cmd 自动校验环境）
+
 增量协议解析 CLI 工具 — Go 实现
 
 ## 运行

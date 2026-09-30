@@ -1,5 +1,7 @@
 # Key-Value Store API — Java / Spring Boot
 
+> 环境要求: JDK 17+（推荐双击 setup.cmd 自动校验；或用 mvnw.cmd，无需预装 Maven）
+
 ## 快速启动
 
 ```bash

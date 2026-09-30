@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
-"""按统一模板生成 11 道题的 setup.ps1 + setup.cmd。"""
+"""按统一模板生成各题各语言目录的 setup.ps1 + setup.cmd（Python/Node.js/Java/Go/C）。"""
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# maven-wrapper 模板（scripts/assets/mvnw/ 下三件套：mvnw.cmd + .mvn/wrapper/*）
+MVNW_ASSETS = ROOT / "scripts" / "assets" / "mvnw"
 
 # 题名 | 用法提示（两段式：激活后命令示例）
 SPECS = {
@@ -226,6 +228,299 @@ def write_node_engines(target: Path, min_node: int) -> None:
     pkg_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+# ---- Java 侧 ----
+# 题名 | 用法提示 | 构建启动命令
+JAVA_SPECS = {
+    "gpa-calculator":    ("gpa-calculator (Java)",    'mvnw.cmd exec:java "-Dexec.args=calc"'),
+    "habit-tracker":     ("habit-tracker (Java)",     'mvnw.cmd exec:java "-Dexec.args=habit"  # 参数见 FEATURES.md'),
+    "expense-tracker":   ("expense-tracker (Java)",   'mvnw.cmd exec:java "-Dexec.args=analyze --input ../sample-data/expenses.csv"'),
+    "key-value-store":   ("key-value-store (Java)",   'mvnw.cmd spring-boot:run  # 默认端口 3000'),
+    "task-manager-api":  ("task-manager-api (Java)",  'mvnw.cmd spring-boot:run  # 默认端口 3000'),
+    "url-shortener-api": ("url-shortener-api (Java)", 'mvnw.cmd spring-boot:run  # 默认端口 3000'),
+}
+
+JAVA_PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title}
+# 用法（任选其一）:
+#   双击同目录 setup.cmd，或
+#   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
+#
+# 本脚本校验 JDK 后，用 Maven Wrapper（mvnw.cmd）做一次编译验证。
+# Maven 本身无需预装——wrapper 首次运行会自动下载。
+
+$ErrorActionPreference = "Stop"
+$MinJava = 17
+
+# ---- 1. 解析可用的 JDK（javac 才代表 JDK；java 可能只是 JRE/占位符）----
+$javaHome = $null
+foreach ($name in @("javac", "java")) {{
+    $cmd = Get-Command $name -ErrorAction SilentlyContinue
+    if (-not $cmd) {{ continue }}
+    if ($cmd.Source -match "\\\\WindowsApps\\\\") {{ continue }}
+    try {{
+        $ver = & $cmd.Source -version 2>&1
+        if ($ver -match 'version "(\d+)') {{
+            $maj = [int]$Matches[1]
+            # JDK8 的版本号是 1.8 形式，主版本取第二段
+            if ($maj -eq 1 -and $ver -match 'version 1\.(\d+)') {{ $maj = [int]$Matches[1] }}
+            if ($maj -ge $MinJava) {{
+                # JAVA_HOME 取编译器所在目录向上推（jdk/bin/javac.exe -> jdk）
+                $binDir = Split-Path $cmd.Source -Parent
+                $javaHome = Split-Path $binDir -Parent
+                break
+            }}
+        }}
+    }} catch {{ }}
+}}
+
+if (-not $javaHome) {{
+    Write-Host "[错误] 未找到 JDK $MinJava+（javac）。注意: 仅装 JRE 或 Windows 商店占位符不够。" -ForegroundColor Red
+    Write-Host "请任选其一安装后重试:" -ForegroundColor Yellow
+    Write-Host "  1. https://adoptium.net/  下载 Temurin JDK 17+ LTS"
+    Write-Host "  2. winget install EclipseAdoptium.Temurin.17.JDK"
+    Write-Host "  3. IntelliJ IDEA / VS Code 的 Java 扩展会引导安装 JDK"
+    exit 1
+}}
+
+$env:JAVA_HOME = $javaHome
+$env:PATH = "$javaHome\\bin;" + $env:PATH
+
+Write-Host "Setting up {title}..." -ForegroundColor Cyan
+Write-Host "JAVA_HOME = $javaHome"
+$javacVer = & (Join-Path $javaHome "bin" "javac.exe") -version 2>&1
+Write-Host "javac $javacVer"
+
+# ---- 2. 确认 Maven Wrapper 就位 ----
+$mvnw = Join-Path $PSScriptRoot "mvnw.cmd"
+if (-not (Test-Path $mvnw)) {{
+    Write-Host "[错误] 未找到 mvnw.cmd（Maven Wrapper），请联系面试官重新打包。" -ForegroundColor Red
+    exit 1
+}}
+
+# ---- 3. 编译验证（首次运行 wrapper 会自动下载 Maven，需联网）----
+Write-Host "Compiling (首次运行会自动下载 Maven 与依赖，需联网)..."
+Push-Location $PSScriptRoot
+try {{
+    & cmd /c "mvnw.cmd -B -q compile"
+    if ($LASTEXITCODE -ne 0) {{
+        Pop-Location
+        Write-Host ""
+        Write-Host "[错误] 编译失败。常见原因:" -ForegroundColor Red
+        Write-Host "  - 网络不通/需要代理: 配置代理后重跑（Maven 中央仓库 repo.maven.apache.org）"
+        Write-Host "  - 公司内网: 在 %USERPROFILE%\\.m2\\settings.xml 配置内部镜像"
+        Write-Host "  - 手动重试: 在本目录执行 mvnw.cmd compile"
+        exit 1
+    }}
+}} finally {{
+    Pop-Location
+}}
+
+# ---- 4. 收尾提示 ----
+Write-Host ""
+Write-Host "Setup complete!" -ForegroundColor Green
+Write-Host "运行: {usage}" -ForegroundColor Yellow
+'''
+
+
+def deploy_mvnw(target: Path) -> None:
+    """把 maven-wrapper 三件套复制进题目 java/ 目录。"""
+    import shutil
+    if not MVNW_ASSETS.exists():
+        print(f"WARN mvnw assets missing: {MVNW_ASSETS}")
+        return
+    shutil.copy2(MVNW_ASSETS / "mvnw.cmd", target / "mvnw.cmd")
+    wrapper_dir = target / ".mvn" / "wrapper"
+    wrapper_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(MVNW_ASSETS / ".mvn" / "wrapper" / "maven-wrapper.jar",
+                 wrapper_dir / "maven-wrapper.jar")
+    props = wrapper_dir / "maven-wrapper.properties"
+    if not props.exists():
+        props.write_text(
+            "distributionUrl=https://repo.maven.apache.org/maven2/org/apache/maven/"
+            "apache-maven/3.9.9/apache-maven-3.9.9-bin.zip\n"
+            "wrapperUrl=https://repo.maven.apache.org/maven2/org/apache/maven/wrapper/"
+            "maven-wrapper/3.3.2/maven-wrapper-3.3.2.jar\n",
+            encoding="utf-8",
+        )
+
+
+# ---- Go 侧 ----
+GO_SPECS = {
+    "incremental-parser": ("incremental-parser (Go)", 'go run main.go parse events.log'),
+    "schema-validator":   ("schema-validator (Go)",   'go run main.go  # 用法见 FEATURES.md'),
+}
+
+GO_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
+# 用法（任选其一）:
+#   双击同目录 setup.cmd，或
+#   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
+
+$ErrorActionPreference = "Stop"
+$MinGo = 21
+
+# ---- 1. 解析可用的 Go ----
+$goExe = $null
+$cmd = Get-Command go -ErrorAction SilentlyContinue
+if ($cmd) {{
+    try {{
+        $ver = & $cmd.Source version 2>&1
+        if ($LASTEXITCODE -eq 0 -and $ver -match "go(\\d+)\\.(\\d+)") {{
+            if ([int]$Matches[1] -gt 1 -or [int]$Matches[2] -ge $MinGo) {{ $goExe = $cmd.Source }}
+        }}
+    }} catch {{ }}
+}}
+
+if (-not $goExe) {{
+    Write-Host "[错误] 未找到可用的 Go $MinGo.+（go.mod 声明的最低版本）。" -ForegroundColor Red
+    Write-Host "请任选其一安装后重试:" -ForegroundColor Yellow
+    Write-Host "  1. https://go.dev/dl/  下载安装（安装器默认配置 PATH）"
+    Write-Host "  2. winget install GoLang.Go"
+    exit 1
+}}
+
+Write-Host "Setting up {title}..." -ForegroundColor Cyan
+$goVer = & $goExe version
+Write-Host "$goVer ($goExe)"
+
+# ---- 2. 构建冒烟（go.mod 无外部依赖时离线可过）----
+Write-Host "Building (go build)..."
+Push-Location $PSScriptRoot
+try {{
+    & $goExe build ./...
+    if ($LASTEXITCODE -ne 0) {{
+        Pop-Location
+        Write-Host ""
+        Write-Host "[错误] 构建失败。常见原因:" -ForegroundColor Red
+        Write-Host "  - 网络不通/需要代理: go env -w GOPROXY=https://goproxy.cn,direct（国内镜像）"
+        Write-Host "  - 手动重试: 在本目录执行 go build ./..."
+        exit 1
+    }}
+}} finally {{
+    Pop-Location
+}}
+
+# ---- 3. 收尾提示 ----
+Write-Host ""
+Write-Host "Setup complete!" -ForegroundColor Green
+Write-Host "运行: {usage}" -ForegroundColor Yellow
+'''
+
+
+# ---- C 侧（Comm/Diff 的 c-* 目录，Makefile 构建）----
+C_SPECS = {
+    "Comm-Interview/c-comm-interview": ("c-comm-interview (C)", 'make test && ./test_basic  # 详见 README.md'),
+    "Diff-Interview/c-diff-interview": ("c-diff-interview (C)", 'make test && ./test_basic  # 详见 README.md'),
+}
+
+C_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
+# 用法（任选其一）:
+#   双击同目录 setup.cmd，或
+#   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
+#
+# 本题标准构建方式是 Makefile（gcc + make）。
+# Windows 上推荐在 WSL 或 MSYS2 环境中完成；本脚本负责检测并给出指引。
+
+$ErrorActionPreference = "Stop"
+
+Write-Host "Setting up {title}..." -ForegroundColor Cyan
+
+$gcc = Get-Command gcc -ErrorAction SilentlyContinue
+$make = Get-Command make -ErrorAction SilentlyContinue
+
+if ($gcc -and $make) {{
+    Write-Host "检测到构建工具链:"
+    Write-Host "  gcc  = $($gcc.Source)"
+    Write-Host "  make = $($make.Source)"
+    Write-Host "构建冒烟 (make all)..."
+    Push-Location $PSScriptRoot
+    try {{
+        & make all
+        if ($LASTEXITCODE -ne 0) {{
+            Pop-Location
+            Write-Host "[错误] make 失败，请检查上方编译错误。" -ForegroundColor Red
+            exit 1
+        }}
+        Write-Host ""
+        Write-Host "Setup complete!" -ForegroundColor Green
+        Write-Host "运行: {usage}" -ForegroundColor Yellow
+    }} finally {{
+        Pop-Location
+    }}
+    exit 0
+}}
+
+# 工具链不完整: 给指引
+Write-Host "[提示] 未检测到完整的 gcc + make 工具链（当前: gcc=$(!!$gcc), make=$(!!$make)）。" -ForegroundColor Yellow
+Write-Host ""
+Write-Host "本题的 C 实现可通过以下任一方式完成:"
+Write-Host "  1. WSL（推荐）: wsl --install 后在 Ubuntu 中 apt install build-essential，"
+Write-Host "     然后在项目目录执行 make test"
+Write-Host "  2. MSYS2: https://www.msys2.org/ 安装后 pacman -S mingw-w64-ucrt-x86_64-gcc make"
+Write-Host "  3. 改做本题的 Python 版本（python-comm-interview / python-diff-interview），"
+Write-Host "     仅标准库、无需编译器"
+exit 1
+'''
+
+
+# ---- Comm/Diff Python 侧（纯标准库，轻量 setup）----
+PY_LITE_SPECS = {
+    "Comm-Interview/python-comm-interview": ("python-comm-interview", 'python -m unittest discover -s tests -v'),
+    "Diff-Interview/python-diff-interview": ("python-diff-interview", 'python -m unittest discover -s tests -v'),
+}
+
+PY_LITE_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
+# 用法（任选其一）:
+#   双击同目录 setup.cmd，或
+#   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
+
+$ErrorActionPreference = "Stop"
+$MinMajor, $MinMinor = 3, 10
+
+Write-Host "Setting up {title}..." -ForegroundColor Cyan
+
+# ---- 校验 Python（本项目仅标准库，无需安装依赖）----
+$pythonExe = $null
+foreach ($name in @("py", "python", "python3")) {{
+    $cmd = Get-Command $name -ErrorAction SilentlyContinue
+    if (-not $cmd) {{ continue }}
+    if ($cmd.Source -match "\\\\WindowsApps\\\\") {{ continue }}
+    try {{
+        $ver = & $cmd.Source --version 2>&1
+        if ($LASTEXITCODE -eq 0 -and $ver -match "Python (\\d+)\\.(\\d+)") {{
+            $maj, $min = [int]$Matches[1], [int]$Matches[2]
+            if ($maj -gt $MinMajor -or ($maj -eq $MinMajor -and $min -ge $MinMinor)) {{
+                if ($name -eq "py") {{ $pythonExe = @($cmd.Source, "-3") }}
+                else {{ $pythonExe = @($cmd.Source) }}
+                break
+            }}
+        }}
+    }} catch {{ continue }}
+}}
+
+if (-not $pythonExe) {{
+    Write-Host "[错误] 未找到可用的 Python $MinMajor.$MinMinor+（跳过了 Windows 商店占位符）。" -ForegroundColor Red
+    Write-Host "请任选其一安装后重试:" -ForegroundColor Yellow
+    Write-Host "  1. https://www.python.org/downloads/  安装时勾选 'Add python.exe to PATH'"
+    Write-Host "  2. winget install Python.Python.3.12"
+    exit 1
+}}
+
+Write-Host "本项目仅使用 Python 标准库，无需安装依赖。"
+Push-Location $PSScriptRoot
+try {{
+    & $pythonExe[0] $pythonExe[1..($pythonExe.Count-1)] -c "import src; print('src 包导入正常')"
+    if ($LASTEXITCODE -ne 0) {{
+        Write-Host "[提示] src 包导入检查未通过（可能尚有未实现的 TODO），这不影响环境初始化。" -ForegroundColor Yellow
+    }}
+}} finally {{
+    Pop-Location
+}}
+
+Write-Host ""
+Write-Host "Setup complete!" -ForegroundColor Green
+Write-Host "运行测试: {usage}" -ForegroundColor Yellow
+'''
+
+
 def main() -> int:
     for dirname, (title, usage) in SPECS.items():
         target = ROOT / dirname / "python"
@@ -248,6 +543,47 @@ def main() -> int:
         (target / "setup.cmd").write_bytes(CMD_TEMPLATE.format(title=title).encode("ascii"))
         write_node_engines(target, min_node)
         print(f"OK {dirname}/nodejs (node>={min_node})")
+
+    for dirname, (title, usage) in JAVA_SPECS.items():
+        target = ROOT / dirname / "java"
+        if not target.is_dir():
+            print(f"SKIP missing dir: {target}")
+            continue
+        ps = JAVA_PS_TEMPLATE.format(title=title, usage=usage)
+        (target / "setup.ps1").write_bytes(b"\xef\xbb\xbf" + ps.encode("utf-8"))
+        (target / "setup.cmd").write_bytes(CMD_TEMPLATE.format(title=title).encode("ascii"))
+        deploy_mvnw(target)
+        print(f"OK {dirname}/java (mvnw + setup)")
+
+    for dirname, (title, usage) in GO_SPECS.items():
+        target = ROOT / dirname / "go"
+        if not target.is_dir():
+            print(f"SKIP missing dir: {target}")
+            continue
+        ps = GO_PS_TEMPLATE.format(title=title, usage=usage)
+        (target / "setup.ps1").write_bytes(b"\xef\xbb\xbf" + ps.encode("utf-8"))
+        (target / "setup.cmd").write_bytes(CMD_TEMPLATE.format(title=title).encode("ascii"))
+        print(f"OK {dirname}/go")
+
+    for dirname, (title, usage) in C_SPECS.items():
+        target = ROOT / dirname
+        if not target.is_dir():
+            print(f"SKIP missing dir: {target}")
+            continue
+        ps = C_PS_TEMPLATE.format(title=title, usage=usage)
+        (target / "setup.ps1").write_bytes(b"\xef\xbb\xbf" + ps.encode("utf-8"))
+        (target / "setup.cmd").write_bytes(CMD_TEMPLATE.format(title=title).encode("ascii"))
+        print(f"OK {dirname}")
+
+    for dirname, (title, usage) in PY_LITE_SPECS.items():
+        target = ROOT / dirname
+        if not target.is_dir():
+            print(f"SKIP missing dir: {target}")
+            continue
+        ps = PY_LITE_PS_TEMPLATE.format(title=title, usage=usage)
+        (target / "setup.ps1").write_bytes(b"\xef\xbb\xbf" + ps.encode("utf-8"))
+        (target / "setup.cmd").write_bytes(CMD_TEMPLATE.format(title=title).encode("ascii"))
+        print(f"OK {dirname}")
     return 0
 
 
