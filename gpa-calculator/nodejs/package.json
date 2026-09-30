@@ -1,1 +1,12 @@
-{"name":"gpa-calculator","version":"1.0.0","description":"GPA calculator CLI tool","main":"index.js","scripts":{"test":"node --test"}}
+{
+  "name": "gpa-calculator",
+  "version": "1.0.0",
+  "description": "GPA calculator CLI tool",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

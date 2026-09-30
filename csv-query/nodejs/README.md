@@ -6,6 +6,7 @@ CSV 查询命令行工具，提供类 SQL 的子命令操作 CSV 文件。
 
 ```powershell
 # 安装依赖（无外部依赖，仅 node:test 用于测试）
+# 推荐双击同目录 setup.cmd 自动初始化；手动方式:
 npm install
 
 # 运行查询命令

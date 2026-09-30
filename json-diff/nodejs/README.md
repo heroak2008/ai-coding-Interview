@@ -5,8 +5,8 @@ JSON 深度对比命令行工具。
 ## 快速开始
 
 ```powershell
-# 安装依赖（无外部依赖）
-npm install
+# 环境初始化（推荐双击同目录 setup.cmd，自动校验 Node.js 版本）
+# 手动方式: npm install
 
 # 比较两个 JSON 文件
 node E:\Code\leetcode\json-diff\nodejs\index.js diff a.json b.json

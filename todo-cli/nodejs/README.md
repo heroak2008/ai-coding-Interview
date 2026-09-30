@@ -5,15 +5,15 @@
 ## 快速开始
 
 ```powershell
-# 安装依赖（无外部依赖）
-npm install
+# 环境初始化（推荐双击同目录 setup.cmd，自动校验 Node.js 版本）
+# 手动方式: npm install
 
 # 管理待办事项
-node E:\Code\leetcode\todo-cli\nodejs\index.js add "买牛奶"
-node E:\Code\leetcode\todo-cli\nodejs\index.js list
-node E:\Code\leetcode\todo-cli\nodejs\index.js done 1
-node E:\Code\leetcode\todo-cli\nodejs\index.js remove 1
-node E:\Code\leetcode\todo-cli\nodejs\index.js search 牛奶
+node index.js add "买牛奶"
+node index.js list
+node index.js done 1
+node index.js remove 1
+node index.js search 牛奶
 ```
 
 ## 项目结构

@@ -5,5 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

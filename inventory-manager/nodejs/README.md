@@ -3,6 +3,7 @@
 ## 快速启动
 
 ```bash
+# 推荐双击同目录 setup.cmd 自动初始化；手动方式:
 npm install
 node index.js
 ```

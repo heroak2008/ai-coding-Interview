@@ -5,8 +5,8 @@ Web 访问日志分析命令行工具。
 ## 快速开始
 
 ```powershell
-# 安装依赖（无外部依赖）
-npm install
+# 环境初始化（推荐双击同目录 setup.cmd，自动校验 Node.js 版本）
+# 手动方式: npm install
 
 # 分析访问日志
 node E:\Code\leetcode\log-analyzer\nodejs\index.js summary access.log
