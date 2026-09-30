@@ -6,7 +6,7 @@ Git 仓库分析命令行工具。
 
 ```powershell
 # 初始化环境
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 进入任意 git 仓库目录
 cd E:\projects\my-repo

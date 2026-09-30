@@ -4,7 +4,7 @@
 
 ```bash
 # 首次运行：创建虚拟环境并安装依赖
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 激活虚拟环境
 .venv\Scripts\activate

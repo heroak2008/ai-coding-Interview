@@ -6,7 +6,7 @@
 
 ```powershell
 # 初始化环境
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 监控单个进程
 python main.py inspect 1001

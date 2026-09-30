@@ -6,7 +6,7 @@
 
 ```powershell
 # 初始化环境
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 管理待办事项
 python E:\Code\leetcode\todo-cli\python\main.py add "买牛奶"

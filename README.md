@@ -109,7 +109,7 @@ node E:\Code\leetcode\log-analyzer\nodejs\index.js summary access.log
 # === url-shortener-api（REST API）===
 # Python
 cd url-shortener-api/python
-.\setup.ps1
+.\setup.cmd / setup.ps1
 .venv\Scripts\activate
 uvicorn main:app --reload --port 3000
 
@@ -125,7 +125,7 @@ node index.js
 # 验收脚本通过环境变量 PROC_MONITOR_FAKE=1 注入 FakeProcStore 固定指标，保证可复现
 # Python
 cd proc-monitor/python
-.\setup.ps1
+.\setup.cmd / setup.ps1
 PROC_MONITOR_FAKE=1 python main.py inspect 1001          # Windows 用 $env:PROC_MONITOR_FAKE=1
 
 # Node.js
@@ -137,7 +137,7 @@ PROC_MONITOR_FAKE=1 node index.js inspect 1001
 # crontab 是静态文件 + --from 显式 UTC 参数，触发时间完全可复现，无需注入
 # Python
 cd cron-doctor/python
-.\setup.ps1
+.\setup.cmd / setup.ps1
 python main.py next mycrontab 2 --from 2026-01-01T00:00:00Z --count 5
 
 # Node.js

@@ -6,7 +6,7 @@ JSON 深度对比命令行工具。
 
 ```powershell
 # 初始化环境
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 比较两个 JSON 文件
 python E:\Code\leetcode\json-diff\python\main.py diff a.json b.json

@@ -6,7 +6,7 @@ CSV 查询命令行工具，提供类 SQL 的子命令操作 CSV 文件。
 
 ```powershell
 # 初始化环境
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 运行查询命令
 python E:\Code\leetcode\csv-query\python\main.py select --csv data.csv --columns name,age

@@ -6,7 +6,7 @@ Web 访问日志分析命令行工具。
 
 ```powershell
 # 初始化环境
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 分析访问日志
 python E:\Code\leetcode\log-analyzer\python\main.py summary access.log

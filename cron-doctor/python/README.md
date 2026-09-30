@@ -6,7 +6,7 @@ crontab 校验与预测命令行工具，校验表达式合法性、预测未来
 
 ```powershell
 # 初始化环境
-.\setup.ps1
+setup.cmd（双击）或 .\setup.ps1
 
 # 校验 crontab
 python main.py lint mycrontab
