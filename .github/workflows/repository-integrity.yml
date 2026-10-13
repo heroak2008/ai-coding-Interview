@@ -68,8 +68,8 @@ jobs:
     strategy:
       matrix:
         project:
-          - Comm-Interview/c-comm-interview
-          - Diff-Interview/c-diff-interview
+          - Comm-Interview/c
+          - Diff-Interview/c
     steps:
       - uses: actions/checkout@v4
       - working-directory: ${{ matrix.project }}

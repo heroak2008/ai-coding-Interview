@@ -1,4 +1,4 @@
-﻿# Windows 环境初始化脚本 — python-comm-interview
+﻿# Windows 环境初始化脚本 — Diff-Interview (Python)
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
@@ -6,7 +6,7 @@
 $ErrorActionPreference = "Stop"
 $MinMajor, $MinMinor = 3, 10
 
-Write-Host "Setting up python-comm-interview..." -ForegroundColor Cyan
+Write-Host "Setting up Diff-Interview (Python)..." -ForegroundColor Cyan
 
 # ---- 校验 Python（本项目仅标准库，无需安装依赖）----
 $pythonExe = $null

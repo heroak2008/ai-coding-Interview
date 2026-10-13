@@ -15,7 +15,7 @@
 ## 目录结构
 
 ```
-python-comm-interview/
+python/
 ├── README.md            # 本文件
 ├── 基础.md              # 4道基础题说明
 ├── 扩展.md              # 2道扩展题说明

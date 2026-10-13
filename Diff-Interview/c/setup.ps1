@@ -1,4 +1,4 @@
-﻿# Windows 环境初始化脚本 — c-diff-interview (C)
+﻿# Windows 环境初始化脚本 — Diff-Interview (C) (C)
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
@@ -8,7 +8,7 @@
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "Setting up c-diff-interview (C)..." -ForegroundColor Cyan
+Write-Host "Setting up Diff-Interview (C)..." -ForegroundColor Cyan
 
 $gcc = Get-Command gcc -ErrorAction SilentlyContinue
 $make = Get-Command make -ErrorAction SilentlyContinue
@@ -42,6 +42,6 @@ Write-Host "本题的 C 实现可通过以下任一方式完成:"
 Write-Host "  1. WSL（推荐）: wsl --install 后在 Ubuntu 中 apt install build-essential，"
 Write-Host "     然后在项目目录执行 make test"
 Write-Host "  2. MSYS2: https://www.msys2.org/ 安装后 pacman -S mingw-w64-ucrt-x86_64-gcc make"
-Write-Host "  3. 改做本题的 Python 版本（python-comm-interview / python-diff-interview），"
+Write-Host "  3. 改做本题的 Python 版本（../python 目录，仅标准库、无需编译器），"
 Write-Host "     仅标准库、无需编译器"
 exit 1
