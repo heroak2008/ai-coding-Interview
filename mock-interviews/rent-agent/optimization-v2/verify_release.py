@@ -57,7 +57,7 @@ def main():
         run([RENT / "scripts" / "prepare_candidate.py", "--output", candidate])
         audit["package_files"] = sorted(str(path.relative_to(candidate))
                                         for path in candidate.rglob("*") if path.is_file())
-        for forbidden in ("auto-judgement", "面试官指南.md", "AI_USAGE.md"):
+        for forbidden in ("auto-judgement", "面试官专用.md", "面试官指南.md", "AI_USAGE.md"):
             if (candidate / forbidden).exists():
                 raise AssertionError("interviewer content leaked into candidate package")
         if (candidate / "agent" / "parser.py").read_bytes() != (RENT / "agent" / "parser.py").read_bytes():

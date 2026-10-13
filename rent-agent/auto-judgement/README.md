@@ -16,7 +16,7 @@ python ..\scripts\score_candidate.py --candidate-root <候选包目录>
 - 专项 case 与候选模块导入各有 20 秒超时；超时按该 case 失败处理，不挂死评分器。
 - `baseline` 仅供候选包生成时检查环境，仍要求编译和测试全部通过。
 
-详细分值及人工汇总方式见 [面试官指南](../面试官指南.md#四隐藏评分)。评分器自身回归测试（不进入候选包）：
+详细分值及人工汇总方式见 [面试官专用](../面试官专用.md#四隐藏评分)。评分器自身回归测试（不进入候选包）：
 
 ```powershell
 python -B -m unittest discover -s auto-judgement/tests -v
