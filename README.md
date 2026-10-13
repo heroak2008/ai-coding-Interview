@@ -120,7 +120,8 @@ npm install
 node index.js
 
 # === http-latency-monitor（CLI 需求变更）===
-.\http-latency-monitor\scripts\check-baseline.ps1
+# 基线直接运行（详见题目内 题目说明.md）
+python http-latency-monitor\python\main.py analyze --input http-latency-monitor\fixtures\baseline.jsonl
 
 # === proc-monitor（CLI 工具）===
 # 验收脚本通过环境变量 PROC_MONITOR_FAKE=1 注入 FakeProcStore 固定指标，保证可复现
@@ -182,8 +183,10 @@ python acceptance_test.py
 cd url-shortener-api/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 
-# === http-latency-monitor（基线回归）===
-.\http-latency-monitor\scripts\check-baseline.ps1
+# === http-latency-monitor（面试官打包，含基线自动检查）===
+python http-latency-monitor\scripts\prepare_candidate.py --output <独立目录>
+# 面试后隐藏评分
+python http-latency-monitor\scripts\score_candidate.py --candidate-root <候选包目录>
 
 # === proc-monitor ===
 cd proc-monitor/tests/python && pip install -r requirements.txt
