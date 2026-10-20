@@ -34,7 +34,8 @@ docs/specs/       设计文档
 ## 运行
 解压包后（或仓库根目录）：
 ```powershell
-# 双击 start.cmd，或任选其一（依赖：仅 Python 标准库，无需 pip 安装）：
+# 环境初始化（校验 Python，纯标准库无需装依赖）：双击 setup.cmd
+# 启动服务：双击 start.cmd，或任选其一：
 start.cmd
 python agent/main.py
 uv run python agent/main.py

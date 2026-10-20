@@ -407,8 +407,8 @@ Write-Host "运行: {usage}" -ForegroundColor Yellow
 
 # ---- C 侧（Comm/Diff 的 c-* 目录，Makefile 构建）----
 C_SPECS = {
-    "Comm-Interview/c-comm-interview": ("c-comm-interview (C)", 'make test && ./test_basic  # 详见 README.md'),
-    "Diff-Interview/c-diff-interview": ("c-diff-interview (C)", 'make test && ./test_basic  # 详见 README.md'),
+    "Comm-Interview/c": ("Comm-Interview (C)", 'make test && ./test_basic  # 详见 README.md'),
+    "Diff-Interview/c": ("Diff-Interview (C)", 'make test && ./test_basic  # 详见 README.md'),
 }
 
 C_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
@@ -455,7 +455,7 @@ Write-Host "本题的 C 实现可通过以下任一方式完成:"
 Write-Host "  1. WSL（推荐）: wsl --install 后在 Ubuntu 中 apt install build-essential，"
 Write-Host "     然后在项目目录执行 make test"
 Write-Host "  2. MSYS2: https://www.msys2.org/ 安装后 pacman -S mingw-w64-ucrt-x86_64-gcc make"
-Write-Host "  3. 改做本题的 Python 版本（python-comm-interview / python-diff-interview），"
+Write-Host "  3. 改做本题的 Python 版本（../python 目录），"
 Write-Host "     仅标准库、无需编译器"
 exit 1
 '''
@@ -463,8 +463,8 @@ exit 1
 
 # ---- Comm/Diff Python 侧（纯标准库，轻量 setup）----
 PY_LITE_SPECS = {
-    "Comm-Interview/python-comm-interview": ("python-comm-interview", 'python -m unittest discover -s tests -v'),
-    "Diff-Interview/python-diff-interview": ("python-diff-interview", 'python -m unittest discover -s tests -v'),
+    "Comm-Interview/python": ("Comm-Interview (Python)", 'python -m unittest discover -s tests -v'),
+    "Diff-Interview/python": ("Diff-Interview (Python)", 'python -m unittest discover -s tests -v'),
 }
 
 PY_LITE_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}

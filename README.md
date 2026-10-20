@@ -29,7 +29,7 @@
 
 ## 使用方式
 
-1. 面试官根据技术栈和目标级别选择题目。
+1. 面试官根据技术栈和目标级别选择题目，**选题前先查 [`题目使用记录.md`](题目使用记录.md)，避免向不同候选人重复使用同一道题**；确定后在使用记录中登记。
 2. 只向候选人提供对应的候选项目，不要暴露 `auto-judgement`、`进阶扩展.md` 或模拟面试记录。
 3. 候选人先运行基线、阅读已有模型和存储层，再实现 `FEATURES.md` 中的需求。
 4. 面试结束后，由面试官在隔离环境运行题目自己的评分入口。
@@ -50,7 +50,8 @@
 # === event-scheduler（REST API）===
 # Python
 cd event-scheduler/python
-pip install -r requirements.txt
+.\setup.cmd / setup.ps1
+.venv\Scripts\activate
 uvicorn main:app --reload --port 3000
 
 # Node.js
@@ -119,7 +120,8 @@ npm install
 node index.js
 
 # === http-latency-monitor（CLI 需求变更）===
-.\http-latency-monitor\scripts\check-baseline.ps1
+# 基线直接运行（详见题目内 题目说明.md）
+python http-latency-monitor\python\main.py analyze --input http-latency-monitor\fixtures\baseline.jsonl
 
 # === proc-monitor（CLI 工具）===
 # 验收脚本通过环境变量 PROC_MONITOR_FAKE=1 注入 FakeProcStore 固定指标，保证可复现
@@ -181,8 +183,10 @@ python acceptance_test.py
 cd url-shortener-api/tests/python && pip install -r requirements.txt
 BASE_URL=http://localhost:3000 python acceptance_test.py
 
-# === http-latency-monitor（基线回归）===
-.\http-latency-monitor\scripts\check-baseline.ps1
+# === http-latency-monitor（面试官打包，含基线自动检查）===
+python http-latency-monitor\scripts\prepare_candidate.py --output <独立目录>
+# 面试后隐藏评分
+python http-latency-monitor\scripts\score_candidate.py --candidate-root <候选包目录>
 
 # === proc-monitor ===
 cd proc-monitor/tests/python && pip install -r requirements.txt

@@ -126,8 +126,8 @@
       "path": "Comm-Interview",
       "type": "communication",
       "languages": [
-        "c-comm-interview",
-        "python-comm-interview"
+        "c",
+        "python"
       ],
       "scoring": "test-suite",
       "difficulty": "expert"
@@ -137,8 +137,8 @@
       "path": "Diff-Interview",
       "type": "algorithm",
       "languages": [
-        "c-diff-interview",
-        "python-diff-interview"
+        "c",
+        "python"
       ],
       "scoring": "test-suite",
       "difficulty": "expert"
