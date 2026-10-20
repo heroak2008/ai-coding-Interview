@@ -9,26 +9,33 @@
 $ErrorActionPreference = "Stop"
 $MinJava = 17
 
-# ---- 1. 解析可用的 JDK（javac 才代表 JDK；java 可能只是 JRE/占位符）----
+# ---- 1. Locate a complete JDK, including JAVA_HOME and PATH shims ----
 $javaHome = $null
+$javaCandidates = @()
+if ($env:JAVA_HOME) { $javaCandidates += (Join-Path $env:JAVA_HOME "bin/java.exe") }
 foreach ($name in @("javac", "java")) {
-    $cmd = Get-Command $name -ErrorAction SilentlyContinue
-    if (-not $cmd) { continue }
-    if ($cmd.Source -match "\\\\WindowsApps\\\\") { continue }
+    $candidate = Get-Command $name -ErrorAction SilentlyContinue
+    if ($candidate -and $candidate.Source -notmatch '\\WindowsApps\\') {
+        $javaCandidates += (Join-Path (Split-Path $candidate.Source -Parent) "java.exe")
+    }
+}
+foreach ($javaExe in ($javaCandidates | Select-Object -Unique)) {
+    if (-not (Test-Path -LiteralPath $javaExe)) { continue }
+    $previousPreference = $ErrorActionPreference
     try {
-        $ver = & $cmd.Source -version 2>&1
-        if ($ver -match 'version "(\d+)') {
-            $maj = [int]$Matches[1]
-            # JDK8 的版本号是 1.8 形式，主版本取第二段
-            if ($maj -eq 1 -and $ver -match 'version 1\.(\d+)') { $maj = [int]$Matches[1] }
-            if ($maj -ge $MinJava) {
-                # JAVA_HOME 取编译器所在目录向上推（jdk/bin/javac.exe -> jdk）
-                $binDir = Split-Path $cmd.Source -Parent
-                $javaHome = Split-Path $binDir -Parent
-                break
-            }
+        # java and javac print versions to stderr under Windows PowerShell 5.1.
+        $ErrorActionPreference = "Continue"
+        $settings = (& $javaExe -XshowSettings:properties -version 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or $settings -notmatch '(?m)^\s*java\.home\s*=\s*(.+)\r?$') { continue }
+        $candidateHome = $Matches[1].Trim()
+        $compiler = Join-Path $candidateHome "bin/javac.exe"
+        if (-not (Test-Path -LiteralPath $compiler)) { continue }
+        $versionText = (& $compiler -version 2>&1 | Out-String)
+        if ($LASTEXITCODE -eq 0 -and $versionText -match 'javac\s+(\d+)' -and [int]$Matches[1] -ge $MinJava) {
+            $javaHome = $candidateHome
+            break
         }
-    } catch { }
+    } catch { continue } finally { $ErrorActionPreference = $previousPreference }
 }
 
 if (-not $javaHome) {
@@ -41,16 +48,17 @@ if (-not $javaHome) {
 }
 
 $env:JAVA_HOME = $javaHome
-$env:PATH = "$javaHome\\bin;" + $env:PATH
+$env:PATH = (Join-Path $javaHome "bin") + ";" + $env:PATH
 
 Write-Host "Setting up habit-tracker (Java)..." -ForegroundColor Cyan
 Write-Host "JAVA_HOME = $javaHome"
-$javacVer = & (Join-Path $javaHome "bin" "javac.exe") -version 2>&1
-Write-Host "javac $javacVer"
+$javacVer = $versionText.Trim()
+Write-Host $javacVer
+Write-Host "PowerShell: `$env:JAVA_HOME = '$javaHome'" -ForegroundColor Yellow
 
 # ---- 2. 确认 Maven Wrapper 就位 ----
 $mvnw = Join-Path $PSScriptRoot "mvnw.cmd"
-if (-not (Test-Path $mvnw)) {
+if (-not (Test-Path $mvnw) -or -not (Test-Path (Join-Path $PSScriptRoot ".mvn/wrapper/maven-wrapper.properties"))) {
     Write-Host "[错误] 未找到 mvnw.cmd（Maven Wrapper），请联系面试官重新打包。" -ForegroundColor Red
     exit 1
 }
@@ -59,9 +67,9 @@ if (-not (Test-Path $mvnw)) {
 Write-Host "Compiling (首次运行会自动下载 Maven 与依赖，需联网)..."
 Push-Location $PSScriptRoot
 try {
-    & cmd /c "mvnw.cmd -B -q compile"
+    & $mvnw -B -q test-compile
     if ($LASTEXITCODE -ne 0) {
-        Pop-Location
+
         Write-Host ""
         Write-Host "[错误] 编译失败。常见原因:" -ForegroundColor Red
         Write-Host "  - 网络不通/需要代理: 配置代理后重跑（Maven 中央仓库 repo.maven.apache.org）"
@@ -76,4 +84,4 @@ try {
 # ---- 4. 收尾提示 ----
 Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
-Write-Host "运行: mvnw.cmd exec:java "-Dexec.args=habit"  # 参数见 FEATURES.md" -ForegroundColor Yellow
+Write-Host '运行: .\mvnw.cmd exec:java "-Dexec.args=habit"  # 参数见 FEATURES.md' -ForegroundColor Yellow

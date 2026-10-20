@@ -1,4 +1,10 @@
 @echo off
-rem schema-validator environment setup launcher (bypasses PowerShell execution policy)
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1"
-pause
+setlocal
+rem python environment setup launcher
+pushd "%~dp0"
+if errorlevel 1 exit /b 1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1"
+set "_setup_exit=%errorlevel%"
+popd
+if /i not "%~1"=="--no-pause" pause
+exit /b %_setup_exit%

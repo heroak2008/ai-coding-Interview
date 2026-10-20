@@ -22,7 +22,7 @@ SPECS = {
     "inventory-manager": ("inventory-manager", 'uvicorn main:app --reload --port 3000'),
 }
 
-PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title} (Python)
+PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title} (Python)
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
@@ -39,20 +39,23 @@ function Fail($msg) {{
 
 # ---- 1. 解析可用的 Python（py -3 -> python -> python3）----
 $pythonExe = $null
+$pythonArgs = @()
 foreach ($name in @("py", "python", "python3")) {{
     $cmd = Get-Command $name -ErrorAction SilentlyContinue
     if (-not $cmd) {{ continue }}
     # Windows 商店占位符判定：路径位于 WindowsApps 下
-    if ($cmd.Source -match "\\\\WindowsApps\\\\") {{ continue }}
+    if ($cmd.Source -match "\\WindowsApps\\") {{ continue }}
     try {{
-        $ver = & $cmd.Source --version 2>&1
+        $probeArgs = @("--version")
+        if ($name -eq "py") {{ $probeArgs = @("-3", "--version") }}
+        $ver = & $cmd.Source @probeArgs 2>&1
         if ($LASTEXITCODE -ne 0) {{ continue }}
-        if ($ver -match "Python (\\d+)\\.(\\d+)") {{
+        if ($ver -match "Python (\d+)\.(\d+)") {{
             $maj, $min = [int]$Matches[1], [int]$Matches[2]
             if ($maj -gt $MinMajor -or ($maj -eq $MinMajor -and $min -ge $MinMinor)) {{
                 # py 启动器需加 -3；其余直接用解析到的可执行文件
-                if ($name -eq "py") {{ $pythonExe = @($cmd.Source, "-3") }}
-                else {{ $pythonExe = @($cmd.Source) }}
+                $pythonExe = @($cmd.Source)
+                if ($name -eq "py") {{ $pythonArgs = @("-3") }}
                 break
             }}
         }}
@@ -71,11 +74,11 @@ if (-not $pythonExe) {{
 Write-Host "Setting up {title} (Python)..." -ForegroundColor Cyan
 
 # ---- 2. 创建虚拟环境（幂等：已存在则复用）----
-if (Test-Path (Join-Path $VenvDir "Scripts")) {{
+if (Test-Path (Join-Path $VenvDir "Scripts/python.exe")) {{
     Write-Host "Virtual environment already exists, reusing."
 }} else {{
     Write-Host "Creating virtual environment..."
-    & $pythonExe[0] $pythonExe[1..($pythonExe.Count-1)] -m venv $VenvDir
+    & $pythonExe[0] @pythonArgs -m venv $VenvDir
     if ($LASTEXITCODE -ne 0) {{ Fail "虚拟环境创建失败，请把上方错误信息发给面试官。" }}
 }}
 
@@ -84,13 +87,15 @@ $venvPython = Join-Path (Join-Path $VenvDir "Scripts") "python.exe"
 $req = Join-Path $PSScriptRoot "requirements.txt"
 if (Test-Path $req) {{
     Write-Host "Installing dependencies..."
-    & $venvPython -m pip install -r $req
+    $pipArgs = @("-m", "pip", "install", "-r", $req)
+    if (Test-Path (Join-Path $PSScriptRoot "tests/conftest.py")) {{ $pipArgs += "pytest" }}
+    & $venvPython @pipArgs
     if ($LASTEXITCODE -ne 0) {{
         Write-Host ""
         Write-Host "[错误] 依赖安装失败。常见原因:" -ForegroundColor Red
         Write-Host "  - 网络不通/需要代理: 配置代理后重跑本脚本"
         Write-Host "  - 公司内网: pip config set global.index-url <内部镜像> 后重跑"
-        Write-Host "  - 手动安装: .\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt"
+        Write-Host "  - 手动安装: .\.venv\Scripts\python.exe -m pip install -r requirements.txt"
         exit 1
     }}
 }} else {{
@@ -101,16 +106,22 @@ if (Test-Path $req) {{
 Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
 Write-Host "在当前终端激活虚拟环境（每次开新终端需执行一次）:"
-Write-Host "  .\\.venv\\Scripts\\Activate.ps1" -ForegroundColor Yellow
-Write-Host "若提示执行策略受限，可改用:"
-Write-Host "  powershell -NoProfile -ExecutionPolicy Bypass -Command .\\.venv\\Scripts\\Activate.ps1" -ForegroundColor Yellow
-Write-Host "激活后运行: {usage}" -ForegroundColor Yellow
+Write-Host "  .\.venv\Scripts\Activate.ps1" -ForegroundColor Yellow
+Write-Host "也可直接使用虚拟环境中的 python.exe（无需激活）:"
+Write-Host "  .\.venv\Scripts\python.exe --version" -ForegroundColor Yellow
+Write-Host '激活后运行: {usage}' -ForegroundColor Yellow
 '''
 
-CMD_TEMPLATE = '''@echo off
-rem {title} environment setup launcher (bypasses PowerShell execution policy)
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1"
-pause
+CMD_TEMPLATE = r'''@echo off
+setlocal
+rem {title} environment setup launcher
+pushd "%~dp0"
+if errorlevel 1 exit /b 1
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0setup.ps1"
+set "_setup_exit=%errorlevel%"
+popd
+if /i not "%~1"=="--no-pause" pause
+exit /b %_setup_exit%
 '''
 
 # ---- Node.js 侧 ----
@@ -134,13 +145,15 @@ NODE_SPECS = {
     "url-shortener-api": ("url-shortener-api (Node.js)", 'node index.js  # 服务启动后见 README 端点说明', 20, True),
 }
 
-NODE_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
+NODE_PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title}
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
 
 $ErrorActionPreference = "Stop"
 $MinMajor = {min_node}
+$MinVersion = [version] "$MinMajor.0.0"
+if ($MinMajor -eq 20) {{ $MinVersion = [version] "20.6.0" }}
 
 function Fail($msg) {{
     Write-Host ""
@@ -153,18 +166,18 @@ $nodeExe = $null
 $cmd = Get-Command node -ErrorAction SilentlyContinue
 if ($cmd) {{
     # Windows 商店占位符判定：路径位于 WindowsApps 下
-    if ($cmd.Source -notmatch "\\\\WindowsApps\\\\") {{
+    if ($cmd.Source -notmatch "\\WindowsApps\\") {{
         try {{
             $ver = & $cmd.Source --version 2>&1
-            if ($LASTEXITCODE -eq 0 -and $ver -match "v(\\d+)\\.") {{
-                if ([int]$Matches[1] -ge $MinMajor) {{ $nodeExe = $cmd.Source }}
+            if ($LASTEXITCODE -eq 0 -and $ver -match "v(\d+)\.") {{
+                if ([version]($ver.Trim().TrimStart("v")) -ge $MinVersion) {{ $nodeExe = $cmd.Source }}
             }}
         }} catch {{ }}
     }}
 }}
 
 if (-not $nodeExe) {{
-    Write-Host "[错误] 未找到可用的 Node.js $MinMajor+（跳过了 Windows 商店占位符）。" -ForegroundColor Red
+    Write-Host "[错误] 未找到可用的 Node.js $MinVersion+（跳过了 Windows 商店占位符）。" -ForegroundColor Red
     Write-Host "请任选其一安装后重试:" -ForegroundColor Yellow
     Write-Host "  1. https://nodejs.org/  下载 LTS 版本"
     Write-Host "  2. winget install OpenJS.NodeJS.LTS"
@@ -176,43 +189,32 @@ Write-Host "Setting up {title}..." -ForegroundColor Cyan
 $nodeVer = & $nodeExe --version
 Write-Host "Node.js $nodeVer ($nodeExe)"
 
-# ---- 2. 依赖安装（幂等；无依赖项目直接跳过）----
+# ---- 2. Install runtime and development dependencies; repair partial installs ----
 $pkg = Join-Path $PSScriptRoot "package.json"
 $hasDeps = $false
 if (Test-Path $pkg) {{
     $raw = Get-Content $pkg -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($raw.dependencies -and $raw.dependencies.PSObject.Properties.Count -gt 0) {{ $hasDeps = $true }}
-}}
-
-if (-not $hasDeps) {{
-    Write-Host "本项目无外部依赖，无需 npm install。"
-}} else {{
-    if (Test-Path (Join-Path $PSScriptRoot "node_modules")) {{
-        Write-Host "node_modules already exists, skipping install (删除该目录可强制重装)."
-    }} else {{
-        Write-Host "Installing dependencies (npm install)..."
-        Push-Location $PSScriptRoot
-        try {{
-            npm install
-            if ($LASTEXITCODE -ne 0) {{
-                Pop-Location
-                Write-Host ""
-                Write-Host "[错误] 依赖安装失败。常见原因:" -ForegroundColor Red
-                Write-Host "  - 网络不通/需要代理: npm config set proxy / https-proxy 后重跑本脚本"
-                Write-Host "  - 公司内网: npm config set registry <内部镜像> 后重跑"
-                Write-Host "  - 手动安装: 在本目录执行 npm install"
-                exit 1
-            }}
-        }} finally {{
-            Pop-Location
-        }}
+    foreach ($section in @("dependencies", "devDependencies")) {{
+        if ($raw.$section -and @($raw.$section.PSObject.Properties).Count -gt 0) {{ $hasDeps = $true }}
     }}
+}}
+if (-not $hasDeps) {{
+    Write-Host "No external dependencies; npm install is unnecessary."
+}} else {{
+    # npm.cmd avoids execution-policy failures caused by npm.ps1.
+    $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
+    if (-not $npm) {{ Fail "npm.cmd not found; reinstall Node.js with npm." }}
+    Push-Location $PSScriptRoot
+    try {{
+        & $npm.Source install --include=dev
+        if ($LASTEXITCODE -ne 0) {{ Fail "npm install failed; check network/proxy/registry and retry." }}
+    }} finally {{ Pop-Location }}
 }}
 
 # ---- 3. 收尾提示 ----
 Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
-Write-Host "运行: {usage}" -ForegroundColor Yellow
+Write-Host '运行: {usage}' -ForegroundColor Yellow
 Write-Host "如需运行测试: npm test" -ForegroundColor Yellow
 '''
 
@@ -224,19 +226,26 @@ def write_node_engines(target: Path, min_node: int) -> None:
     if not pkg_path.exists():
         return
     data = json.loads(pkg_path.read_text(encoding="utf-8"))
-    data["engines"] = {"node": f">={min_node}"}
+    data.setdefault("engines", {})["node"] = ">=20.6.0" if min_node == 20 else f">={min_node}"
     pkg_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    lock_path = target / "package-lock.json"
+    if lock_path.exists():
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        package_root = lock.get("packages", {}).get("")
+        if package_root is not None:
+            package_root.setdefault("engines", {})["node"] = data["engines"]["node"]
+            lock_path.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 # ---- Java 侧 ----
 # 题名 | 用法提示 | 构建启动命令
 JAVA_SPECS = {
-    "gpa-calculator":    ("gpa-calculator (Java)",    'mvnw.cmd exec:java "-Dexec.args=calc"'),
-    "habit-tracker":     ("habit-tracker (Java)",     'mvnw.cmd exec:java "-Dexec.args=habit"  # 参数见 FEATURES.md'),
-    "expense-tracker":   ("expense-tracker (Java)",   'mvnw.cmd exec:java "-Dexec.args=analyze --input ../sample-data/expenses.csv"'),
-    "key-value-store":   ("key-value-store (Java)",   'mvnw.cmd spring-boot:run  # 默认端口 3000'),
-    "task-manager-api":  ("task-manager-api (Java)",  'mvnw.cmd spring-boot:run  # 默认端口 3000'),
-    "url-shortener-api": ("url-shortener-api (Java)", 'mvnw.cmd spring-boot:run  # 默认端口 3000'),
+    "gpa-calculator":    ("gpa-calculator (Java)",    '.\\mvnw.cmd exec:java "-Dexec.args=calc"'),
+    "habit-tracker":     ("habit-tracker (Java)",     '.\\mvnw.cmd exec:java "-Dexec.args=habit"  # 参数见 FEATURES.md'),
+    "expense-tracker":   ("expense-tracker (Java)",   '.\\mvnw.cmd exec:java "-Dexec.args=analyze --input ../sample-data/expenses.csv"'),
+    "key-value-store":   ("key-value-store (Java)",   '.\\mvnw.cmd spring-boot:run  # 默认端口 3000'),
+    "task-manager-api":  ("task-manager-api (Java)",  '.\\mvnw.cmd spring-boot:run  # 默认端口 3000'),
+    "url-shortener-api": ("url-shortener-api (Java)", '.\\mvnw.cmd spring-boot:run  # 默认端口 3000'),
 }
 
 JAVA_PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title}
@@ -250,26 +259,33 @@ JAVA_PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title}
 $ErrorActionPreference = "Stop"
 $MinJava = 17
 
-# ---- 1. 解析可用的 JDK（javac 才代表 JDK；java 可能只是 JRE/占位符）----
+# ---- 1. Locate a complete JDK, including JAVA_HOME and PATH shims ----
 $javaHome = $null
+$javaCandidates = @()
+if ($env:JAVA_HOME) {{ $javaCandidates += (Join-Path $env:JAVA_HOME "bin/java.exe") }}
 foreach ($name in @("javac", "java")) {{
-    $cmd = Get-Command $name -ErrorAction SilentlyContinue
-    if (-not $cmd) {{ continue }}
-    if ($cmd.Source -match "\\\\WindowsApps\\\\") {{ continue }}
+    $candidate = Get-Command $name -ErrorAction SilentlyContinue
+    if ($candidate -and $candidate.Source -notmatch '\\WindowsApps\\') {{
+        $javaCandidates += (Join-Path (Split-Path $candidate.Source -Parent) "java.exe")
+    }}
+}}
+foreach ($javaExe in ($javaCandidates | Select-Object -Unique)) {{
+    if (-not (Test-Path -LiteralPath $javaExe)) {{ continue }}
+    $previousPreference = $ErrorActionPreference
     try {{
-        $ver = & $cmd.Source -version 2>&1
-        if ($ver -match 'version "(\d+)') {{
-            $maj = [int]$Matches[1]
-            # JDK8 的版本号是 1.8 形式，主版本取第二段
-            if ($maj -eq 1 -and $ver -match 'version 1\.(\d+)') {{ $maj = [int]$Matches[1] }}
-            if ($maj -ge $MinJava) {{
-                # JAVA_HOME 取编译器所在目录向上推（jdk/bin/javac.exe -> jdk）
-                $binDir = Split-Path $cmd.Source -Parent
-                $javaHome = Split-Path $binDir -Parent
-                break
-            }}
+        # java and javac print versions to stderr under Windows PowerShell 5.1.
+        $ErrorActionPreference = "Continue"
+        $settings = (& $javaExe -XshowSettings:properties -version 2>&1 | Out-String)
+        if ($LASTEXITCODE -ne 0 -or $settings -notmatch '(?m)^\s*java\.home\s*=\s*(.+)\r?$') {{ continue }}
+        $candidateHome = $Matches[1].Trim()
+        $compiler = Join-Path $candidateHome "bin/javac.exe"
+        if (-not (Test-Path -LiteralPath $compiler)) {{ continue }}
+        $versionText = (& $compiler -version 2>&1 | Out-String)
+        if ($LASTEXITCODE -eq 0 -and $versionText -match 'javac\s+(\d+)' -and [int]$Matches[1] -ge $MinJava) {{
+            $javaHome = $candidateHome
+            break
         }}
-    }} catch {{ }}
+    }} catch {{ continue }} finally {{ $ErrorActionPreference = $previousPreference }}
 }}
 
 if (-not $javaHome) {{
@@ -282,16 +298,17 @@ if (-not $javaHome) {{
 }}
 
 $env:JAVA_HOME = $javaHome
-$env:PATH = "$javaHome\\bin;" + $env:PATH
+$env:PATH = (Join-Path $javaHome "bin") + ";" + $env:PATH
 
 Write-Host "Setting up {title}..." -ForegroundColor Cyan
 Write-Host "JAVA_HOME = $javaHome"
-$javacVer = & (Join-Path $javaHome "bin" "javac.exe") -version 2>&1
-Write-Host "javac $javacVer"
+$javacVer = $versionText.Trim()
+Write-Host $javacVer
+Write-Host "PowerShell: `$env:JAVA_HOME = '$javaHome'" -ForegroundColor Yellow
 
 # ---- 2. 确认 Maven Wrapper 就位 ----
 $mvnw = Join-Path $PSScriptRoot "mvnw.cmd"
-if (-not (Test-Path $mvnw)) {{
+if (-not (Test-Path $mvnw) -or -not (Test-Path (Join-Path $PSScriptRoot ".mvn/wrapper/maven-wrapper.properties"))) {{
     Write-Host "[错误] 未找到 mvnw.cmd（Maven Wrapper），请联系面试官重新打包。" -ForegroundColor Red
     exit 1
 }}
@@ -300,9 +317,9 @@ if (-not (Test-Path $mvnw)) {{
 Write-Host "Compiling (首次运行会自动下载 Maven 与依赖，需联网)..."
 Push-Location $PSScriptRoot
 try {{
-    & cmd /c "mvnw.cmd -B -q compile"
+    & $mvnw -B -q test-compile
     if ($LASTEXITCODE -ne 0) {{
-        Pop-Location
+
         Write-Host ""
         Write-Host "[错误] 编译失败。常见原因:" -ForegroundColor Red
         Write-Host "  - 网络不通/需要代理: 配置代理后重跑（Maven 中央仓库 repo.maven.apache.org）"
@@ -317,7 +334,7 @@ try {{
 # ---- 4. 收尾提示 ----
 Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
-Write-Host "运行: {usage}" -ForegroundColor Yellow
+Write-Host '运行: {usage}' -ForegroundColor Yellow
 '''
 
 
@@ -349,7 +366,7 @@ GO_SPECS = {
     "schema-validator":   ("schema-validator (Go)",   'go run main.go  # 用法见 FEATURES.md'),
 }
 
-GO_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
+GO_PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title}
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
@@ -363,14 +380,14 @@ $cmd = Get-Command go -ErrorAction SilentlyContinue
 if ($cmd) {{
     try {{
         $ver = & $cmd.Source version 2>&1
-        if ($LASTEXITCODE -eq 0 -and $ver -match "go(\\d+)\\.(\\d+)") {{
-            if ([int]$Matches[1] -gt 1 -or [int]$Matches[2] -ge $MinGo) {{ $goExe = $cmd.Source }}
+        if ($LASTEXITCODE -eq 0 -and $ver -match "go(\d+)\.(\d+)") {{
+            if ([int]$Matches[1] -gt 1 -or ([int]$Matches[1] -eq 1 -and [int]$Matches[2] -ge $MinGo)) {{ $goExe = $cmd.Source }}
         }}
     }} catch {{ }}
 }}
 
 if (-not $goExe) {{
-    Write-Host "[错误] 未找到可用的 Go $MinGo.+（go.mod 声明的最低版本）。" -ForegroundColor Red
+    Write-Host "[错误] 未找到可用的 Go 1.$MinGo+（go.mod 声明的最低版本）。" -ForegroundColor Red
     Write-Host "请任选其一安装后重试:" -ForegroundColor Yellow
     Write-Host "  1. https://go.dev/dl/  下载安装（安装器默认配置 PATH）"
     Write-Host "  2. winget install GoLang.Go"
@@ -387,7 +404,7 @@ Push-Location $PSScriptRoot
 try {{
     & $goExe build ./...
     if ($LASTEXITCODE -ne 0) {{
-        Pop-Location
+
         Write-Host ""
         Write-Host "[错误] 构建失败。常见原因:" -ForegroundColor Red
         Write-Host "  - 网络不通/需要代理: go env -w GOPROXY=https://goproxy.cn,direct（国内镜像）"
@@ -401,7 +418,7 @@ try {{
 # ---- 3. 收尾提示 ----
 Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
-Write-Host "运行: {usage}" -ForegroundColor Yellow
+Write-Host '运行: {usage}' -ForegroundColor Yellow
 '''
 
 
@@ -411,7 +428,7 @@ C_SPECS = {
     "Diff-Interview/c": ("Diff-Interview (C)", 'make test && ./test_basic  # 详见 README.md'),
 }
 
-C_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
+C_PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title}
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
@@ -425,6 +442,7 @@ Write-Host "Setting up {title}..." -ForegroundColor Cyan
 
 $gcc = Get-Command gcc -ErrorAction SilentlyContinue
 $make = Get-Command make -ErrorAction SilentlyContinue
+if (-not $make) {{ $make = Get-Command mingw32-make -ErrorAction SilentlyContinue }}
 
 if ($gcc -and $make) {{
     Write-Host "检测到构建工具链:"
@@ -433,9 +451,9 @@ if ($gcc -and $make) {{
     Write-Host "构建冒烟 (make all)..."
     Push-Location $PSScriptRoot
     try {{
-        & make all
+        & $make.Source all
         if ($LASTEXITCODE -ne 0) {{
-            Pop-Location
+
             Write-Host "[错误] make 失败，请检查上方编译错误。" -ForegroundColor Red
             exit 1
         }}
@@ -449,7 +467,7 @@ if ($gcc -and $make) {{
 }}
 
 # 工具链不完整: 给指引
-Write-Host "[提示] 未检测到完整的 gcc + make 工具链（当前: gcc=$(!!$gcc), make=$(!!$make)）。" -ForegroundColor Yellow
+Write-Host "[提示] 未检测到完整的 gcc + make 工具链（当前: gcc=$([bool]$gcc), make=$([bool]$make)）。" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "本题的 C 实现可通过以下任一方式完成:"
 Write-Host "  1. WSL（推荐）: wsl --install 后在 Ubuntu 中 apt install build-essential，"
@@ -467,7 +485,7 @@ PY_LITE_SPECS = {
     "Diff-Interview/python": ("Diff-Interview (Python)", 'python -m unittest discover -s tests -v'),
 }
 
-PY_LITE_PS_TEMPLATE = '''# Windows 环境初始化脚本 — {title}
+PY_LITE_PS_TEMPLATE = r'''# Windows 环境初始化脚本 — {title}
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
@@ -479,17 +497,20 @@ Write-Host "Setting up {title}..." -ForegroundColor Cyan
 
 # ---- 校验 Python（本项目仅标准库，无需安装依赖）----
 $pythonExe = $null
+$pythonArgs = @()
 foreach ($name in @("py", "python", "python3")) {{
     $cmd = Get-Command $name -ErrorAction SilentlyContinue
     if (-not $cmd) {{ continue }}
-    if ($cmd.Source -match "\\\\WindowsApps\\\\") {{ continue }}
+    if ($cmd.Source -match "\\WindowsApps\\") {{ continue }}
     try {{
-        $ver = & $cmd.Source --version 2>&1
-        if ($LASTEXITCODE -eq 0 -and $ver -match "Python (\\d+)\\.(\\d+)") {{
+        $probeArgs = @("--version")
+        if ($name -eq "py") {{ $probeArgs = @("-3", "--version") }}
+        $ver = & $cmd.Source @probeArgs 2>&1
+        if ($LASTEXITCODE -eq 0 -and $ver -match "Python (\d+)\.(\d+)") {{
             $maj, $min = [int]$Matches[1], [int]$Matches[2]
             if ($maj -gt $MinMajor -or ($maj -eq $MinMajor -and $min -ge $MinMinor)) {{
-                if ($name -eq "py") {{ $pythonExe = @($cmd.Source, "-3") }}
-                else {{ $pythonExe = @($cmd.Source) }}
+                $pythonExe = @($cmd.Source)
+                if ($name -eq "py") {{ $pythonArgs = @("-3") }}
                 break
             }}
         }}
@@ -507,7 +528,7 @@ if (-not $pythonExe) {{
 Write-Host "本项目仅使用 Python 标准库，无需安装依赖。"
 Push-Location $PSScriptRoot
 try {{
-    & $pythonExe[0] $pythonExe[1..($pythonExe.Count-1)] -c "import src; print('src 包导入正常')"
+    & $pythonExe[0] @pythonArgs -c "import src; print('src 包导入正常')"
     if ($LASTEXITCODE -ne 0) {{
         Write-Host "[提示] src 包导入检查未通过（可能尚有未实现的 TODO），这不影响环境初始化。" -ForegroundColor Yellow
     }}
@@ -517,7 +538,7 @@ try {{
 
 Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
-Write-Host "运行测试: {usage}" -ForegroundColor Yellow
+Write-Host '运行测试: {usage}' -ForegroundColor Yellow
 '''
 
 

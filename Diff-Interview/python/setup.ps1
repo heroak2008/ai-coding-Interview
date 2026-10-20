@@ -10,17 +10,20 @@ Write-Host "Setting up Diff-Interview (Python)..." -ForegroundColor Cyan
 
 # ---- 校验 Python（本项目仅标准库，无需安装依赖）----
 $pythonExe = $null
+$pythonArgs = @()
 foreach ($name in @("py", "python", "python3")) {
     $cmd = Get-Command $name -ErrorAction SilentlyContinue
     if (-not $cmd) { continue }
     if ($cmd.Source -match "\\WindowsApps\\") { continue }
     try {
-        $ver = & $cmd.Source --version 2>&1
+        $probeArgs = @("--version")
+        if ($name -eq "py") { $probeArgs = @("-3", "--version") }
+        $ver = & $cmd.Source @probeArgs 2>&1
         if ($LASTEXITCODE -eq 0 -and $ver -match "Python (\d+)\.(\d+)") {
             $maj, $min = [int]$Matches[1], [int]$Matches[2]
             if ($maj -gt $MinMajor -or ($maj -eq $MinMajor -and $min -ge $MinMinor)) {
-                if ($name -eq "py") { $pythonExe = @($cmd.Source, "-3") }
-                else { $pythonExe = @($cmd.Source) }
+                $pythonExe = @($cmd.Source)
+                if ($name -eq "py") { $pythonArgs = @("-3") }
                 break
             }
         }
@@ -38,7 +41,7 @@ if (-not $pythonExe) {
 Write-Host "本项目仅使用 Python 标准库，无需安装依赖。"
 Push-Location $PSScriptRoot
 try {
-    & $pythonExe[0] $pythonExe[1..($pythonExe.Count-1)] -c "import src; print('src 包导入正常')"
+    & $pythonExe[0] @pythonArgs -c "import src; print('src 包导入正常')"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[提示] src 包导入检查未通过（可能尚有未实现的 TODO），这不影响环境初始化。" -ForegroundColor Yellow
     }
@@ -48,4 +51,4 @@ try {
 
 Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
-Write-Host "运行测试: python -m unittest discover -s tests -v" -ForegroundColor Yellow
+Write-Host '运行测试: python -m unittest discover -s tests -v' -ForegroundColor Yellow

@@ -15,20 +15,23 @@ function Fail($msg) {
 
 # ---- 1. 解析可用的 Python（py -3 -> python -> python3）----
 $pythonExe = $null
+$pythonArgs = @()
 foreach ($name in @("py", "python", "python3")) {
     $cmd = Get-Command $name -ErrorAction SilentlyContinue
     if (-not $cmd) { continue }
     # Windows 商店占位符判定：路径位于 WindowsApps 下
     if ($cmd.Source -match "\\WindowsApps\\") { continue }
     try {
-        $ver = & $cmd.Source --version 2>&1
+        $probeArgs = @("--version")
+        if ($name -eq "py") { $probeArgs = @("-3", "--version") }
+        $ver = & $cmd.Source @probeArgs 2>&1
         if ($LASTEXITCODE -ne 0) { continue }
         if ($ver -match "Python (\d+)\.(\d+)") {
             $maj, $min = [int]$Matches[1], [int]$Matches[2]
             if ($maj -gt $MinMajor -or ($maj -eq $MinMajor -and $min -ge $MinMinor)) {
                 # py 启动器需加 -3；其余直接用解析到的可执行文件
-                if ($name -eq "py") { $pythonExe = @($cmd.Source, "-3") }
-                else { $pythonExe = @($cmd.Source) }
+                $pythonExe = @($cmd.Source)
+                if ($name -eq "py") { $pythonArgs = @("-3") }
                 break
             }
         }
@@ -47,11 +50,11 @@ if (-not $pythonExe) {
 Write-Host "Setting up event-scheduler (Python)..." -ForegroundColor Cyan
 
 # ---- 2. 创建虚拟环境（幂等：已存在则复用）----
-if (Test-Path (Join-Path $VenvDir "Scripts")) {
+if (Test-Path (Join-Path $VenvDir "Scripts/python.exe")) {
     Write-Host "Virtual environment already exists, reusing."
 } else {
     Write-Host "Creating virtual environment..."
-    & $pythonExe[0] $pythonExe[1..($pythonExe.Count-1)] -m venv $VenvDir
+    & $pythonExe[0] @pythonArgs -m venv $VenvDir
     if ($LASTEXITCODE -ne 0) { Fail "虚拟环境创建失败，请把上方错误信息发给面试官。" }
 }
 
@@ -60,7 +63,9 @@ $venvPython = Join-Path (Join-Path $VenvDir "Scripts") "python.exe"
 $req = Join-Path $PSScriptRoot "requirements.txt"
 if (Test-Path $req) {
     Write-Host "Installing dependencies..."
-    & $venvPython -m pip install -r $req
+    $pipArgs = @("-m", "pip", "install", "-r", $req)
+    if (Test-Path (Join-Path $PSScriptRoot "tests/conftest.py")) { $pipArgs += "pytest" }
+    & $venvPython @pipArgs
     if ($LASTEXITCODE -ne 0) {
         Write-Host ""
         Write-Host "[错误] 依赖安装失败。常见原因:" -ForegroundColor Red
@@ -78,6 +83,6 @@ Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
 Write-Host "在当前终端激活虚拟环境（每次开新终端需执行一次）:" -ForegroundColor Yellow
 Write-Host "  .\.venv\Scripts\Activate.ps1" -ForegroundColor Yellow
-Write-Host "若提示执行策略受限，可改用:" -ForegroundColor Yellow
-Write-Host "  powershell -NoProfile -ExecutionPolicy Bypass -Command .\.venv\Scripts\Activate.ps1" -ForegroundColor Yellow
-Write-Host "激活后运行: uvicorn main:app --reload --port 3000" -ForegroundColor Yellow
+Write-Host "也可直接使用虚拟环境中的 python.exe（无需激活）:" -ForegroundColor Yellow
+Write-Host "  .\.venv\Scripts\python.exe -m uvicorn main:app --port 3000" -ForegroundColor Yellow
+Write-Host '激活后运行: uvicorn main:app --reload --port 3000' -ForegroundColor Yellow

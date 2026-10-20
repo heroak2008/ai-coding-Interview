@@ -1,4 +1,4 @@
-﻿# Windows 环境初始化脚本 — Comm-Interview (C) (C)
+﻿# Windows 环境初始化脚本 — Comm-Interview (C)
 # 用法（任选其一）:
 #   双击同目录 setup.cmd，或
 #   powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1
@@ -12,6 +12,7 @@ Write-Host "Setting up Comm-Interview (C)..." -ForegroundColor Cyan
 
 $gcc = Get-Command gcc -ErrorAction SilentlyContinue
 $make = Get-Command make -ErrorAction SilentlyContinue
+if (-not $make) { $make = Get-Command mingw32-make -ErrorAction SilentlyContinue }
 
 if ($gcc -and $make) {
     Write-Host "检测到构建工具链:"
@@ -20,9 +21,9 @@ if ($gcc -and $make) {
     Write-Host "构建冒烟 (make all)..."
     Push-Location $PSScriptRoot
     try {
-        & make all
+        & $make.Source all
         if ($LASTEXITCODE -ne 0) {
-            Pop-Location
+
             Write-Host "[错误] make 失败，请检查上方编译错误。" -ForegroundColor Red
             exit 1
         }
@@ -36,12 +37,12 @@ if ($gcc -and $make) {
 }
 
 # 工具链不完整: 给指引
-Write-Host "[提示] 未检测到完整的 gcc + make 工具链（当前: gcc=$(!!$gcc), make=$(!!$make)）。" -ForegroundColor Yellow
+Write-Host "[提示] 未检测到完整的 gcc + make 工具链（当前: gcc=$([bool]$gcc), make=$([bool]$make)）。" -ForegroundColor Yellow
 Write-Host ""
 Write-Host "本题的 C 实现可通过以下任一方式完成:"
 Write-Host "  1. WSL（推荐）: wsl --install 后在 Ubuntu 中 apt install build-essential，"
 Write-Host "     然后在项目目录执行 make test"
 Write-Host "  2. MSYS2: https://www.msys2.org/ 安装后 pacman -S mingw-w64-ucrt-x86_64-gcc make"
-Write-Host "  3. 改做本题的 Python 版本（../python 目录，仅标准库、无需编译器），"
+Write-Host "  3. 改做本题的 Python 版本（../python 目录），"
 Write-Host "     仅标准库、无需编译器"
 exit 1
