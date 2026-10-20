@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>面试题贡献人分析报告 · AI Coding 机试题库</title>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #57606a;
+    --line: #d0d7de;
+    --accent: #0969da;
+    --hero: #0969da;
+    --zhufeng: #1a7f37;
+    --chai: #bf8700;
+    --liwan: #8250df;
+    --liu: #cf222e;
+    --dou: #d18616;
+    --renkefan: #0550ae;
+    --wuxiaoyong: #116329;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--ink);
+    line-height: 1.65; padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header.hero {
+    background: linear-gradient(135deg, #0d4d9e 0%, #0969da 60%, #2da44e 130%);
+    color: #fff; border-radius: 12px; padding: 36px 40px; margin-bottom: 28px;
+  }
+  header.hero h1 { font-size: 26px; margin-bottom: 8px; }
+  header.hero p { opacity: .92; font-size: 14px; }
+  header.hero .meta {
+    margin-top: 14px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px;
+  }
+  header.hero .meta span {
+    background: rgba(255,255,255,.15); padding: 3px 10px; border-radius: 20px;
+  }
+  section {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 26px 30px; margin-bottom: 24px;
+  }
+  h2 { font-size: 19px; margin-bottom: 4px; }
+  h2 .idx {
+    display: inline-block; background: var(--accent); color: #fff; width: 26px; height: 26px;
+    border-radius: 6px; text-align: center; line-height: 26px; font-size: 14px; margin-right: 8px;
+    vertical-align: 2px;
+  }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: #f0f3f6; font-weight: 600; white-space: nowrap; }
+  tr:hover td { background: #f6f8fa; }
+  .pill {
+    display: inline-block; padding: 1px 9px; border-radius: 12px; font-size: 12px;
+    color: #fff; white-space: nowrap;
+  }
+  .pill .acc { opacity: .75; font-size: 11px; margin-left: 4px; }
+  .p-hero { background: var(--hero); }
+  .p-zhufeng { background: var(--zhufeng); }
+  .p-chai { background: var(--chai); }
+  .p-liwan { background: var(--liwan); }
+  .p-liu { background: var(--liu); }
+  .p-dou { background: var(--dou); }
+  .p-renkefan { background: var(--renkefan); }
+  .p-wuxiaoyong { background: var(--wuxiaoyong); }
+  .num { font-variant-numeric: tabular-nums; text-align: center; }
+  .date { color: var(--muted); font-size: 12.5px; }
+
+  /* KPI 卡片 */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .kpi {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; text-align: center;
+  }
+  .kpi .v { font-size: 30px; font-weight: 700; color: var(--accent); }
+  .kpi .l { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  /* 条形图 */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 7px 0; font-size: 13px; }
+  .bar-name { width: 150px; text-align: right; color: var(--muted); flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { flex: 1; background: #eef1f4; border-radius: 5px; height: 20px; position: relative; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 5px; min-width: 2px; }
+  .bar-val { width: 46px; flex-shrink: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  /* 堆叠条形图（每题贡献者分解） */
+  .stack { display: flex; width: 100%; height: 100%; }
+  .seg { height: 100%; min-width: 3px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0 4px; font-size: 12.5px; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+  /* 时间轴 */
+  .tl { position: relative; margin: 10px 0 6px 160px; padding: 4px 0 4px 0; }
+  .tl::before {
+    content: ""; position: absolute; left: 150px; top: 0; bottom: 0; width: 2px; background: var(--line);
+  }
+  .tl-row { display: flex; align-items: center; margin: 9px 0; }
+  .tl-name { width: 140px; text-align: right; flex-shrink: 0; font-size: 13px; }
+  .tl-bar-wrap { position: relative; height: 16px; flex: 1; margin-left: 22px; }
+  .tl-bar { position: absolute; height: 12px; border-radius: 6px; top: 2px; }
+  .tl-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; top: 4px; }
+  .tl-scale { display: flex; margin-left: 162px; font-size: 11.5px; color: var(--muted); }
+  .tl-scale span { flex: 1; border-left: 1px solid var(--line); padding-left: 4px; }
+
+  .callout {
+    border-left: 4px solid var(--accent); background: #f0f6ff;
+    border-radius: 0 8px 8px 0; padding: 14px 18px; margin-top: 16px; font-size: 13.5px;
+  }
+  .callout.warn { border-color: #bf8700; background: #fff8c5; }
+  .callout strong { display: block; margin-bottom: 4px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  @media (max-width: 720px) {
+    section { padding: 18px 14px; }
+    .bar-name { width: 100px; }
+    .tl { margin-left: 110px; } .tl::before { left: 100px; }
+    .tl-name { width: 90px; } .tl-scale { margin-left: 112px; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section, .kpi { break-inside: avoid; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>面试题贡献人分析报告</h1>
+  <p>AI Coding 机试题库 · 基于 git 提交历史的贡献结构分析 · 全部题目均为原创</p>
+  <div class="meta">
+    <span>数据截至 2026-09-20</span>
+    <span>main @ 1272c8c</span>
+    <span>18 道已基线化 + 9 道备选</span>
+    <span>8 位成员</span>
+  </div>
+</header>
+
+<!-- KPI -->
+<div class="kpis">
+  <div class="kpi"><div class="v">18</div><div class="l">正式题目（已基线化）</div></div>
+  <div class="kpi"><div class="v">9</div><div class="l">备选题目（未基线化）</div></div>
+  <div class="kpi"><div class="v">8</div><div class="l">团队成员</div></div>
+  <div class="kpi"><div class="v">76</div><div class="l">总提交数（全分支）</div></div>
+  <div class="kpi"><div class="v">8</div><div class="l">安康 创建</div></div>
+  <div class="kpi"><div class="v">19</div><div class="l">其他成员创建 · 同库协作</div></div>
+</div>
+
+<!-- 1. 贡献者总览 -->
+<section>
+  <h2><span class="idx">1</span>贡献者总览</h2>
+  <p class="sub">统计范围为全部分支的唯一提交。成员在同一 Gitee 仓库协作出题，部分提交经同步汇入 main。刘铮强使用过 liuzheng / liuzhenggogogo 两个署名（同一邮箱），已合并统计。</p>
+  <table>
+    <thead><tr><th>成员</th><th>Git 账号</th><th class="num">提交数</th><th>活跃时间</th><th>贡献题目</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill p-hero">安康</span></td><td>heroak2008</td><td class="num"><b>36</b></td><td>2026-06-15 ~ 09-09</td><td>创建 8 题 + 全库维护与基线化治理</td></tr>
+      <tr><td><span class="pill p-zhufeng">朱峰</span></td><td>zhufeng / fantasyzhufeng</td><td class="num"><b>12</b></td><td>2026-07-16 ~ 09-06</td><td>HTTP Latency Monitor、Rent Agent（长期迭代近 2 个月）</td></tr>
+      <tr><td><span class="pill p-liu">刘铮强</span></td><td>liuzheng / liuzhenggogogo</td><td class="num"><b>10</b></td><td>2026-07-24 ~ 08-31</td><td>Habit Tracker、GPA Calculator（已入 main）+ 备选 3 题</td></tr>
+      <tr><td><span class="pill p-chai">柴伟</span></td><td>chai701</td><td class="num"><b>6</b></td><td>2026-08-25（单日）</td><td>Comm-Interview、Diff-Interview</td></tr>
+      <tr><td><span class="pill p-renkefan">何凡凡</span></td><td>renkefan</td><td class="num"><b>5</b></td><td>2026-07-24 ~ 07-28</td><td>备选 5 题（fanfan 分支）</td></tr>
+      <tr><td><span class="pill p-wuxiaoyong">吴晓泳</span></td><td>wuxiaoyong</td><td class="num"><b>5</b></td><td>2026-08-08</td><td>备选 1 题（expense-tracker）</td></tr>
+      <tr><td><span class="pill p-liwan">李湾</span></td><td>Liwan88</td><td class="num"><b>1</b></td><td>2026-08-31（单日）</td><td>Incremental Parser、Schema Validator</td></tr>
+      <tr><td><span class="pill p-dou">刘宇飞</span></td><td>斗破苍穹</td><td class="num"><b>1</b></td><td>2026-07-25（单日）</td><td>Proc Monitor、Cron Doctor</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 2. 提交量条形图 -->
+<section>
+  <h2><span class="idx">2</span>提交量分布</h2>
+  <p class="sub">各成员提交次数对比（全分支唯一提交，含 merge 提交）。安康以 47% 的提交量承担题库创建与统一治理。</p>
+  <div class="bar-row"><span class="bar-name">安康</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--hero)"></div></div><span class="bar-val">36</span></div>
+  <div class="bar-row"><span class="bar-name">朱峰</span><div class="bar-track"><div class="bar-fill" style="width:33.3%;background:var(--zhufeng)"></div></div><span class="bar-val">12</span></div>
+  <div class="bar-row"><span class="bar-name">刘铮强</span><div class="bar-track"><div class="bar-fill" style="width:27.8%;background:var(--liu)"></div></div><span class="bar-val">10</span></div>
+  <div class="bar-row"><span class="bar-name">柴伟</span><div class="bar-track"><div class="bar-fill" style="width:16.7%;background:var(--chai)"></div></div><span class="bar-val">6</span></div>
+  <div class="bar-row"><span class="bar-name">何凡凡</span><div class="bar-track"><div class="bar-fill" style="width:13.9%;background:var(--renkefan)"></div></div><span class="bar-val">5</span></div>
+  <div class="bar-row"><span class="bar-name">吴晓泳</span><div class="bar-track"><div class="bar-fill" style="width:13.9%;background:var(--wuxiaoyong)"></div></div><span class="bar-val">5</span></div>
+  <div class="bar-row"><span class="bar-name">李湾</span><div class="bar-track"><div class="bar-fill" style="width:2.8%;background:var(--liwan)"></div></div><span class="bar-val">1</span></div>
+  <div class="bar-row"><span class="bar-name">刘宇飞</span><div class="bar-track"><div class="bar-fill" style="width:2.8%;background:var(--dou)"></div></div><span class="bar-val">1</span></div>
+</section>
+
+<!-- 3. 时间轴 -->
+<section>
+  <h2><span class="idx">3</span>贡献者活跃时间轴</h2>
+  <p class="sub">2026-06 至 2026-09（全分支提交），色条覆盖各成员的首次至最近提交区间。安康全程在线，朱峰、刘铮强持续迭代，其余成员集中于各自的出题时段。</p>
+  <!-- 区间 6/15~9/9 共 86 天,左偏移 = (起始-6/15)/86*100% -->
+  <div class="tl">
+    <div class="tl-row"><span class="tl-name">安康</span><div class="tl-bar-wrap"><div class="tl-bar" style="left:0%;width:100%;background:var(--hero)"></div></div></div>
+    <div class="tl-row"><span class="tl-name">朱峰</span><div class="tl-bar-wrap"><div class="tl-bar" style="left:35.5%;width:59.3%;background:var(--zhufeng)"></div></div></div>
+    <div class="tl-row"><span class="tl-name">刘铮强</span><div class="tl-bar-wrap"><div class="tl-bar" style="left:44.2%;width:44.2%;background:var(--liu)"></div></div></div>
+    <div class="tl-row"><span class="tl-name">柴伟</span><div class="tl-bar-wrap"><div class="tl-dot" style="left:81.4%;background:var(--chai)"></div></div></div>
+    <div class="tl-row"><span class="tl-name">何凡凡</span><div class="tl-bar-wrap"><div class="tl-bar" style="left:44.2%;width:1.2%;background:var(--renkefan)"></div></div></div>
+    <div class="tl-row"><span class="tl-name">吴晓泳</span><div class="tl-bar-wrap"><div class="tl-dot" style="left:59.3%;background:var(--wuxiaoyong)"></div></div></div>
+    <div class="tl-row"><span class="tl-name">李湾</span><div class="tl-bar-wrap"><div class="tl-dot" style="left:88.4%;background:var(--liwan)"></div></div></div>
+    <div class="tl-row"><span class="tl-name">刘宇飞</span><div class="tl-bar-wrap"><div class="tl-dot" style="left:44.2%;background:var(--dou)"></div></div></div>
+  </div>
+  <div class="tl-scale"><span>06-15</span><span>07-07</span><span>07-29</span><span>08-20</span><span>09-09</span></div>
+</section>
+
+<!-- 4. 题目贡献矩阵 -->
+<section>
+  <h2><span class="idx">4</span>题目贡献人总表</h2>
+  <p class="sub">18 道已基线化题目的创建人、后续维护与提交结构。堆叠条展示了各成员在每题中的提交占比（main 分支）。</p>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--hero)"></i>安康</span>
+    <span><i class="dot" style="background:var(--zhufeng)"></i>朱峰</span>
+    <span><i class="dot" style="background:var(--chai)"></i>柴伟</span>
+    <span><i class="dot" style="background:var(--liwan)"></i>李湾</span>
+    <span><i class="dot" style="background:var(--liu)"></i>刘铮强</span>
+    <span><i class="dot" style="background:var(--dou)"></i>刘宇飞</span>
+  </div>
+  <table>
+    <thead><tr><th>题目</th><th>题目创建人</th><th>后续维护</th><th class="num">提交构成</th><th class="num">文件数</th><th class="num">代码行数</th></tr></thead>
+    <tbody>
+      <tr><td>task-manager-api</td><td><span class="pill p-hero">安康</span> <span class="date">06-15</span></td><td>安康</td><td style="min-width:130px"><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">32</td><td class="num">3,298</td></tr>
+      <tr><td>git-analyzer</td><td><span class="pill p-hero">安康</span> <span class="date">06-15</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">24</td><td class="num">2,753</td></tr>
+      <tr><td>csv-query</td><td><span class="pill p-hero">安康</span> <span class="date">06-23</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">26</td><td class="num">2,197</td></tr>
+      <tr><td>json-diff</td><td><span class="pill p-hero">安康</span> <span class="date">06-23</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">26</td><td class="num">2,281</td></tr>
+      <tr><td>key-value-store</td><td><span class="pill p-hero">安康</span> <span class="date">06-23</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">27</td><td class="num">3,479</td></tr>
+      <tr><td>todo-cli</td><td><span class="pill p-hero">安康</span> <span class="date">07-23</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">26</td><td class="num">2,258</td></tr>
+      <tr><td>log-analyzer</td><td><span class="pill p-hero">安康</span> <span class="date">07-23</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">26</td><td class="num">2,363</td></tr>
+      <tr><td>url-shortener-api</td><td><span class="pill p-hero">安康</span> <span class="date">07-23</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--hero)"></div></div></td><td class="num">28</td><td class="num">3,755</td></tr>
+      <tr><td>http-latency-monitor</td><td><span class="pill p-zhufeng">朱峰</span> <span class="date">07-16</span></td><td>朱峰</td><td><div class="stack" style="height:14px"><div class="seg" style="width:100%;background:var(--zhufeng)"></div></div></td><td class="num">31</td><td class="num">2,837</td></tr>
+      <tr><td>rent-agent</td><td><span class="pill p-zhufeng">朱峰</span> <span class="date">09-03</span></td><td>安康 质量基线化</td><td><div class="stack" style="height:14px"><div class="seg" style="width:75%;background:var(--zhufeng)"></div><div class="seg" style="width:25%;background:var(--hero)"></div></div></td><td class="num">44</td><td class="num">4,294</td></tr>
+      <tr><td>Comm-Interview</td><td><span class="pill p-chai">柴伟</span> <span class="date">08-25</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:50%;background:var(--chai)"></div><div class="seg" style="width:50%;background:var(--hero)"></div></div></td><td class="num">33</td><td class="num">2,500</td></tr>
+      <tr><td>Diff-Interview</td><td><span class="pill p-chai">柴伟</span> <span class="date">08-25</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:50%;background:var(--chai)"></div><div class="seg" style="width:50%;background:var(--hero)"></div></div></td><td class="num">30</td><td class="num">2,035</td></tr>
+      <tr><td>incremental-parser</td><td><span class="pill p-liwan">李湾</span> <span class="date">08-31</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:33%;background:var(--liwan)"></div><div class="seg" style="width:67%;background:var(--hero)"></div></div></td><td class="num">31</td><td class="num">1,435</td></tr>
+      <tr><td>schema-validator</td><td><span class="pill p-liwan">李湾</span> <span class="date">08-31</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:33%;background:var(--liwan)"></div><div class="seg" style="width:67%;background:var(--hero)"></div></div></td><td class="num">23</td><td class="num">2,136</td></tr>
+      <tr><td>habit-tracker</td><td><span class="pill p-liu">刘铮强</span> <span class="date">08-31</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:50%;background:var(--liu)"></div><div class="seg" style="width:50%;background:var(--hero)"></div></div></td><td class="num">37</td><td class="num">2,820</td></tr>
+      <tr><td>gpa-calculator</td><td><span class="pill p-liu">刘铮强</span> <span class="date">08-31</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:50%;background:var(--liu)"></div><div class="seg" style="width:50%;background:var(--hero)"></div></div></td><td class="num">37</td><td class="num">2,226</td></tr>
+      <tr><td>proc-monitor</td><td><span class="pill p-dou">刘宇飞</span> <span class="date">07-25</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:50%;background:var(--dou)"></div><div class="seg" style="width:50%;background:var(--hero)"></div></div></td><td class="num">25</td><td class="num">2,027</td></tr>
+      <tr><td>cron-doctor</td><td><span class="pill p-dou">刘宇飞</span> <span class="date">07-25</span></td><td>安康</td><td><div class="stack" style="height:14px"><div class="seg" style="width:50%;background:var(--dou)"></div><div class="seg" style="width:50%;background:var(--hero)"></div></div></td><td class="num">27</td><td class="num">2,145</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 5. 备选题库 -->
+<section>
+  <h2><span class="idx">5</span>备选题库（未基线化）</h2>
+  <p class="sub">9 道原创备选题保存在各成员的开发分支中，未合入 main、未进入正式题目索引。启用前需先完成质量基线化。</p>
+  <table>
+    <thead><tr><th>备选题目</th><th>出题人</th><th class="num">出题日期</th><th>所在分支</th><th class="num">文件数</th><th class="num">代码行数</th></tr></thead>
+    <tbody>
+      <tr><td>env-file-manager</td><td><span class="pill p-renkefan">何凡凡</span></td><td class="num">2026-07-24</td><td>fanfan</td><td class="num">13</td><td class="num">448</td></tr>
+      <tr><td>event-scheduler</td><td><span class="pill p-renkefan">何凡凡</span></td><td class="num">2026-07-24</td><td>fanfan</td><td class="num">13</td><td class="num">456</td></tr>
+      <tr><td>inventory-manager</td><td><span class="pill p-renkefan">何凡凡</span></td><td class="num">2026-07-24</td><td>fanfan</td><td class="num">13</td><td class="num">462</td></tr>
+      <tr><td>json-transformer</td><td><span class="pill p-renkefan">何凡凡</span></td><td class="num">2026-07-24</td><td>fanfan</td><td class="num">15</td><td class="num">395</td></tr>
+      <tr><td>log-parser</td><td><span class="pill p-renkefan">何凡凡</span></td><td class="num">2026-07-24</td><td>fanfan</td><td class="num">12</td><td class="num">422</td></tr>
+      <tr><td>schedule-checker</td><td><span class="pill p-liu">刘铮强</span></td><td class="num">2026-07-24</td><td>liuzhengqiang</td><td class="num">37</td><td class="num">2,188</td></tr>
+      <tr><td>secondhand-market</td><td><span class="pill p-liu">刘铮强</span></td><td class="num">2026-07-24</td><td>liuzhengqiang</td><td class="num">40</td><td class="num">1,878</td></tr>
+      <tr><td>syllabus-parser</td><td><span class="pill p-liu">刘铮强</span></td><td class="num">2026-07-24</td><td>liuzhengqiang</td><td class="num">39</td><td class="num">2,241</td></tr>
+      <tr><td>expense-tracker</td><td><span class="pill p-wuxiaoyong">吴晓泳</span></td><td class="num">2026-08-08</td><td>wuxiaoyong</td><td class="num">3</td><td class="num">418</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 6. 观察与建议 -->
+<section>
+  <h2><span class="idx">6</span>观察与建议</h2>
+  <div class="callout">
+    <strong>① 同库协作：分头出题 + 集中治理</strong>
+    全部 18 道已基线化题目均为原创。各成员在同一 Gitee 仓库分头出题（柴伟、李湾、刘宇飞为单日出题；朱峰持续迭代近 2 个月；刘铮强历经 5 轮迭代后合入 2 题），安康负责统一的质量基线化、难度升级和面试官资产隔离。<br>
+    → 质量治理环节目前集中在安康一人，可考虑为高频题建立第二治理人。
+  </div>
+  <div class="callout warn">
+    <strong>② 9 道备选题目尚未基线化合入 main（题库储备）</strong>
+    另有 9 道原创备选题保存在成员开发分支，作为题库储备，未进入 main 的正式题目索引：<br>
+    · <b>fanfan 分支</b>（何凡凡）：env-file-manager、event-scheduler、inventory-manager、json-transformer、log-parser<br>
+    · <b>liuzhengqiang 分支</b>（刘铮强）：schedule-checker、secondhand-market、syllabus-parser<br>
+    · <b>wuxiaoyong 分支</b>（吴晓泳）：expense-tracker<br>
+    → 启用某道备选题前，需完成与正式题一致的质量基线化（难度校准、评分脚本、面试官资产隔离）。
+  </div>
+</section>
+
+<footer>数据来源：git log 全量提交历史（全分支） · main @ 1272c8c · 生成于 2026-09-20</footer>
+</div>
+</body>
+</html>
