@@ -4,6 +4,7 @@
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -44,32 +45,49 @@ def _java_cmd(tool):
 
 
 def run_script(commands):
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding="utf-8") as f:
-        for cmd in commands:
-            f.write(cmd + "\n")
-        script_path = f.name
-    try:
-        result = subprocess.run(
-            [MVN_CMD, "exec:java", f"-Dexec.args=--script {script_path}"],
-            capture_output=True, text=True, cwd=str(JAVA_DIR),
-            encoding="utf-8", errors="replace", timeout=30,
-        )
-        return result
-    finally:
-        os.unlink(script_path)
+    # Exercise application output, not Maven logs. Use the same seeded courses
+    # as Python/Node.js and invoke the command with an injected real store.
+    source = '''
+import com.interview.gpa.storage.GPAStore;
+import com.interview.gpa.commands.GpaCommands;
+import java.util.Map;
+public class CommandProbe {
+  public static void main(String[] args) {
+    GPAStore s = new GPAStore();
+    s.addCourse("高数",4,"A",false,"2024-Fall");
+    s.addCourse("英语",3,"B",false,"2024-Fall");
+    s.addCourse("体育",1,"C",true,"2024-Fall");
+    s.addCourse("数据结构",4,"B",false,"2025-Spring");
+    s.addCourse("线代",3,"A",false,"2025-Spring");
+    s.addCourse("政治",2,"C",true,"2025-Spring");
+    GpaCommands.setStore(s);
+    if(args[0].equals("calc")) GpaCommands.cmdCalc(Map.of());
+    else GpaCommands.cmdDetail(Map.of());
+  }
+}'''
+    with tempfile.TemporaryDirectory(prefix="gpa-command-") as temp:
+        probe = Path(temp) / 'CommandProbe.java'
+        probe.write_text(source, encoding='utf-8')
+        classpath = str(JAVA_DIR / 'target/classes')
+        compiled = subprocess.run([_java_cmd('javac'), '-encoding', 'UTF-8', '-cp', classpath, str(probe)],
+                                  capture_output=True, encoding='utf-8', errors='replace', timeout=60)
+        assert compiled.returncode == 0, compiled.stderr
+        return subprocess.run([_java_cmd('java'), '-Dfile.encoding=UTF-8', '-cp', os.pathsep.join([temp, classpath]), 'CommandProbe', commands[0]],
+                              capture_output=True, encoding='utf-8', errors='replace', timeout=10)
 
 
 def test_calc_gpa():
     result = run_script(['calc'])
     assert result.returncode == 0, f"calc 应返回 0，实际 {result.returncode}"
-    assert result.stdout.strip() != "", "calc 应有输出"
+    assert re.search(r'(?<![\d.])3\.50?(?!\d)', result.stdout), f"应输出 GPA 3.50，实际: {result.stdout!r}"
     print("PASS: 用例 1 — calc 计算 GPA 正常工作")
 
 
 def test_detail():
     result = run_script(['detail'])
     assert result.returncode == 0, f"detail 应返回 0，实际 {result.returncode}"
-    assert result.stdout.strip() != "", "detail 应有输出"
+    for course in ("高数", "英语", "数据结构", "线代"):
+        assert course in result.stdout, f"detail 缺少课程 {course}"
     print("PASS: 用例 2 — detail 逐门课展示")
 
 
@@ -113,7 +131,7 @@ def test_retake_best_grade():
             encoding="utf-8", errors="replace",
         )
         output = (result.stdout or "") + (result.stderr or "")
-        assert "PASS" in output, f"重修取最高成绩验证失败: {output[-400:]}"
+        assert result.returncode == 0 and "PASS" in output, f"重修取最高成绩验证失败: {output[-400:]}"
         print("PASS: 用例 3 — 重修取最高绩点而非grade字母序")
     finally:
         shutil.rmtree(src_dir, ignore_errors=True)

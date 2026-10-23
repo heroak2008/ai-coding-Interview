@@ -35,7 +35,7 @@ class LogStore:
             return self._entries
 
         self._entries = []
-        with open(self._path, "r", encoding="utf-8") as f:
+        with open(self._path, "r", encoding="utf-8-sig") as f:
             for line in f:
                 line = line.rstrip("\n")
                 if not line.strip():
@@ -119,8 +119,8 @@ class LogStore:
         
         此方法已提供实现，命令层可直接调用。
         """
-        msg = re.sub(r'\b\d+\.?\d*\b', '<N>', message)
-        msg = re.sub(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', '<UUID>', msg, flags=re.IGNORECASE)
+        msg = re.sub(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', '<UUID>', message, flags=re.IGNORECASE)
+        msg = re.sub(r'\b\d+\.?\d*\b', '<N>', msg)
         return msg
 
     @staticmethod

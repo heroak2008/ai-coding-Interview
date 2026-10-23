@@ -14,6 +14,7 @@
 | JSON Diff | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
 | Todo CLI | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
 | Log Analyzer | CLI | Python, Node.js | 静态检查 + 黑盒验收 |
+| Log Parser | CLI | Python, Node.js, Java | 独立语言工程 + 统一黑盒验收 |
 | HTTP Latency Monitor | 增量需求变更 CLI | Python | 隔离候选包 + 分级黑盒评分 |
 | Incremental Parser | CLI / 解析器 | Python, Go | 静态检查 + 隐藏验收 |
 | Schema Validator | SDK | Python, Go | 静态检查 + 隐藏验收 |

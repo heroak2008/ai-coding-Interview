@@ -28,6 +28,7 @@ function runDoctor(args) {
         const result = execSync(`node "${INDEX_JS}" ${args}`, {
             stdio: "pipe",
             encoding: "utf-8",
+            timeout: 5000,
         });
         return { exitCode: 0, stdout: result, stderr: "" };
     } catch (e) {

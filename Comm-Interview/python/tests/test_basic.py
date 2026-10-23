@@ -88,6 +88,16 @@ class TestProtocol(unittest.TestCase):
             message_deserialize(data)
 
 
+    def test_binary_payload_roundtrip(self):
+        original = Message(type=MessageType.REQUEST, id=8, payload=b'a\x00b\xff')
+        restored = message_deserialize(message_serialize(original))
+        self.assertEqual(restored.payload, original.payload)
+
+    def test_negative_payload_length(self):
+        with self.assertRaises(ValueError):
+            message_deserialize(struct.pack(HEADER_FORMAT, 1, 1, -1))
+
+
 class TestChannel(unittest.TestCase):
     """基础题2: 通道读写 测试"""
 

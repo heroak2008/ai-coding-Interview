@@ -83,7 +83,7 @@ class GPAStore {
 
   addCourse(name, credits, grade, isPassFail = false, semester = "") {
     grade = grade.toUpperCase();
-    if (!GRADE_POINTS[grade]) {
+    if (!Object.prototype.hasOwnProperty.call(GRADE_POINTS, grade)) {
       throw new Error(`Invalid grade: ${grade}`);
     }
     if (credits <= 0) {

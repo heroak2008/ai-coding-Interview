@@ -1,0 +1,5 @@
+2024-01-15 09:59:59 INFO [app] Application started
+2024-01-15 10:00:01 ERROR [auth] Login failed for user 1001
+2024-01-15 10:00:30 ERROR [auth] Login failed for user 2002
+2024-01-15 10:01:00 DEBUG [db] Connecting to database
+this line is not a valid log entry

@@ -5,6 +5,7 @@
 """
 
 import os
+import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -20,14 +21,18 @@ MAIN_PY = PYTHON_DIR / "main.py"
 
 from fixtures import CORE_LOG, BOUNDARY_LOG, TempLog
 
+_spec = importlib.util.spec_from_file_location('log_parser_cli_runner', PROJECT_DIR / 'auto-judgement/cli_runner.py')
+_runtime = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_runtime)
+_runner = None
+
 
 def run_cli(args: list[str]) -> subprocess.CompletedProcess:
     """运行 log-parser CLI。"""
-    return subprocess.run(
-        [sys.executable, str(MAIN_PY)] + args,
-        capture_output=True,
-        text=True,
-    )
+    global _runner
+    if _runner is None:
+        _runner = _runtime.CandidateRunner(PYTHON_DIR, os.environ.get('CANDIDATE_LANGUAGE'))
+    return _runner.run(args)
 
 
 # ============================================================
@@ -188,7 +193,13 @@ def test_timeline_bucket_boundary():
 
 def run():
     """运行所有tests。"""
-    print("Running acceptance tests for log-parser (Python)\n")
+    global _runner
+    try:
+        _runner = _runtime.CandidateRunner(PYTHON_DIR, os.environ.get('CANDIDATE_LANGUAGE'))
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+        print('ENVIRONMENT_ERROR: ' + str(exc))
+        sys.exit(2)
+    print(f"Running acceptance tests for log-parser ({_runner.language})\n")
     passed = 0
     total = 0
 
@@ -211,6 +222,7 @@ def run():
             print(f"FAIL: {name} — unexpected error: {e}")
 
     print(f"\n通过: {passed}/{total}")
+    _runner.close()
     if passed < total:
         print("注意：以上仅为基础用例，请继续补充扩展测试。")
         sys.exit(1)

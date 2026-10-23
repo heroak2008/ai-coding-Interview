@@ -16,6 +16,12 @@ BaseChecker = _base.BaseChecker
 print_static_results = _base.print_static_results
 print_summary = _base.print_summary
 
+_behavior_spec = importlib.util.spec_from_file_location(
+    "expense_behavior_checks", Path(__file__).with_name("behavior_checks.py")
+)
+_behavior = importlib.util.module_from_spec(_behavior_spec)
+_behavior_spec.loader.exec_module(_behavior)
+
 
 class ExpenseTrackerChecker(BaseChecker):
     LEVELS = {
@@ -176,4 +182,12 @@ if __name__ == "__main__":
     results, static_score = checker.check_all()
     STATIC_MAX_SCORE = 41  # 基线5 + L1(8) + L2(10) + L3(10) + 测试数量5 + 每级分布3
     print_static_results(results, static_score, STATIC_MAX_SCORE)
-    print_summary(static_score, 0, STATIC_MAX_SCORE)
+    print("\n以上静态检查仅供诊断，不计入功能分。")
+    behavior = _behavior.run_checks(project_dir)
+    if behavior['status'] != 'checked':
+        print("验收环境不可用，不生成自动分: " + behavior['error'])
+        sys.exit(2)
+    for item in behavior['checks']:
+        print(f"{'PASS' if item['passed'] else 'FAIL'}: {item['level']} {item['name']} (+{item['awarded']}) {item['error']}")
+    print("累计完成级别: " + ', '.join(behavior['completed_levels']))
+    print_summary(0, behavior['score'], 0, dynamic_max=42, static_label="静态诊断（不计分）")

@@ -52,7 +52,33 @@ void test_serialize_basic(void) {
     memcpy(&length, buf + 8, 4);
     ASSERT_INT_EQ(length, 5, "length不匹配");
 
-    ASSERT_STR_EQ(buf + 12, "hello", "payload不匹配");
+    ASSERT_TRUE(memcmp(buf + 12, "hello", 5) == 0, "payload不匹配");
+    TEST_PASS();
+}
+
+void test_binary_payload_roundtrip(void) {
+    TEST_BEGIN("binary payload - 嵌入零字节往返");
+    Message original = {0}, restored = {0};
+    original.header.type = MSG_REQUEST;
+    original.header.id = 8;
+    original.header.length = 4;
+    const unsigned char payload[] = {'a', 0, 'b', 255};
+    memcpy(original.payload, payload, 4);
+    char buffer[16];
+    ASSERT_INT_EQ(message_serialize(&original, buffer, sizeof(buffer)), 16, "字节数错误");
+    ASSERT_INT_EQ(message_deserialize(&restored, buffer, 16), 16, "读取字节数错误");
+    ASSERT_TRUE(memcmp(restored.payload, payload, 4) == 0, "二进制负载被截断");
+    TEST_PASS();
+}
+
+void test_deserialize_invalid_lengths(void) {
+    TEST_BEGIN("deserialize - 非法长度");
+    Message result = {0};
+    char buffer[12] = {0};
+    int negative = -1;
+    memcpy(buffer + 8, &negative, 4);
+    ASSERT_INT_EQ(message_deserialize(&result, buffer, 12), -1, "负长度应拒绝");
+    ASSERT_INT_EQ(message_deserialize(&result, buffer, 8), -1, "不足头长度应拒绝");
     TEST_PASS();
 }
 
@@ -103,7 +129,7 @@ void test_deserialize_basic(void) {
     ASSERT_INT_EQ(msg.header.type, MSG_RESPONSE, "type不匹配");
     ASSERT_INT_EQ(msg.header.id, 99, "id不匹配");
     ASSERT_INT_EQ(msg.header.length, 5, "length不匹配");
-    ASSERT_STR_EQ(msg.payload, "world", "payload不匹配");
+    ASSERT_TRUE(memcmp(msg.payload, "world", 5) == 0, "payload不匹配");
     TEST_PASS();
 }
 
@@ -273,7 +299,7 @@ void test_client_send_recv(void) {
     ASSERT_INT_EQ(recv.header.type, MSG_REQUEST, "type不匹配");
     ASSERT_INT_EQ(recv.header.id, 1, "id不匹配");
     ASSERT_INT_EQ(recv.header.length, 5, "length不匹配");
-    ASSERT_STR_EQ(recv.payload, "hello", "payload不匹配");
+    ASSERT_TRUE(memcmp(recv.payload, "hello", 5) == 0, "payload不匹配");
 
     /* 服务端发送响应 */
     Message resp;
@@ -289,7 +315,7 @@ void test_client_send_recv(void) {
     ret = client_recv(&client, &client_resp);
     ASSERT_INT_EQ(ret, 0, "客户端接收应成功");
     ASSERT_INT_EQ(client_resp.header.type, MSG_RESPONSE, "响应type不匹配");
-    ASSERT_STR_EQ(client_resp.payload, "world", "响应payload不匹配");
+    ASSERT_TRUE(memcmp(client_resp.payload, "world", 5) == 0, "响应payload不匹配");
     TEST_PASS();
 }
 
@@ -391,7 +417,7 @@ void test_server_echo(void) {
     client_recv(&client, &resp);
 
     ASSERT_INT_EQ(resp.header.type, MSG_RESPONSE, "应为响应类型");
-    ASSERT_STR_EQ(resp.payload, "ping", "回显内容应匹配");
+    ASSERT_TRUE(memcmp(resp.payload, "ping", 4) == 0, "回显内容应匹配");
     TEST_PASS();
 }
 
@@ -406,6 +432,8 @@ int main(void) {
 
     printf("【基础题1: 消息序列化/反序列化】\n");
     test_serialize_basic();
+    test_binary_payload_roundtrip();
+    test_deserialize_invalid_lengths();
     test_serialize_empty_payload();
     test_serialize_buffer_too_small();
     test_deserialize_basic();

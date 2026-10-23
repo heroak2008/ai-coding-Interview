@@ -5,6 +5,7 @@
 """
 
 import io
+import re
 import os
 import sys
 import tempfile
@@ -40,8 +41,8 @@ def _run_cmd(fn, **kwargs):
         sys.stdout = buf
         try:
             fn(Namespace(**kwargs))
-        except SystemExit:
-            pass
+        except SystemExit as exc:
+            assert exc.code in (None, 0), f"命令失败: {exc.code}"
         finally:
             sys.stdout = old
         return buf.getvalue()
@@ -52,7 +53,7 @@ def _run_cmd(fn, **kwargs):
 # ============================================================
 def test_calc_gpa():
     out = _run_cmd(cmd_calc, semester=None)
-    assert out.strip() != "", "calc 应有输出"
+    assert re.search(r'(?<![\d.])3\.50?(?!\d)', out), f"应输出加权 GPA 3.50，实际: {out!r}"
     print("PASS: 用例 1 — calc 计算 GPA 正常工作")
 
 
@@ -61,7 +62,8 @@ def test_calc_gpa():
 # ============================================================
 def test_detail():
     out = _run_cmd(cmd_detail, semester=None)
-    assert out.strip() != "", "detail 应有输出"
+    for course in ("高数", "英语", "数据结构", "线代"):
+        assert course in out, f"detail 缺少课程 {course}: {out!r}"
     print("PASS: 用例 2 — detail 逐门课展示")
 
 

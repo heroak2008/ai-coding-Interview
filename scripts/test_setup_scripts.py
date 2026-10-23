@@ -66,6 +66,7 @@ if ($failures.Count) { exit 1 }
         (self.project / '.mvn/wrapper').mkdir(parents=True, exist_ok=True)
         (self.project / '.mvn/wrapper/maven-wrapper.properties').touch()
         (self.project / 'mvnw.cmd').touch()
+        (self.project / 'build.ps1').touch()
         (self.project / 'jdk/bin').mkdir(parents=True, exist_ok=True)
         (self.project / 'jdk/bin/java.exe').touch()
         (self.project / 'jdk/bin/javac.exe').touch()
@@ -115,6 +116,8 @@ $javacExe = Join-Path $env:JAVA_HOME 'bin/javac.exe'
 Set-Item -Path "Function:global:$javacExe" -Value { Write-Output 'javac 17.0.12'; $global:LASTEXITCODE=0 }
 $mvnw = Join-Path $PSScriptRoot 'mvnw.cmd'
 Set-Item -Path "Function:global:$mvnw" -Value { $global:LASTEXITCODE=$global:BuildExit }
+$directBuild = Join-Path $PSScriptRoot 'build.ps1'
+Set-Item -Path "Function:global:$directBuild" -Value { $global:LASTEXITCODE=$global:BuildExit }
 & (Join-Path $PSScriptRoot 'setup.ps1')
 '''.replace('FAIL_CODE', '9' if fail else '0').replace('PY_LAUNCHER', '$true' if py_launcher else '$false').replace('NODE_VERSION', node_version)
         return self.run_ps(prelude)

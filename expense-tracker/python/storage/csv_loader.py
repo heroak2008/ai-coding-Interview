@@ -5,6 +5,7 @@ detect_duplicates() 为 L3 骨架方法，需候选人按 L3 验收标准完整�
 """
 
 import csv
+import math
 from collections import defaultdict
 from pathlib import Path
 
@@ -23,20 +24,23 @@ class CsvLoader:
     def load(self) -> list[Expense]:
         """加载 CSV 文件并返回消费记录列表。"""
         expenses = []
-        with open(self._path, "r", encoding="utf-8") as f:
+        with open(self._path, "r", encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
             for row in reader:
                 try:
+                    amount = float(row.get("amount", ""))
+                    if not math.isfinite(amount):
+                        continue
                     expense = Expense(
                         id=row.get("id", ""),
                         date=row.get("date", ""),
-                        amount=float(row.get("amount", 0)),
+                        amount=amount,
                         category=row.get("category", ""),
                         description=row.get("description", ""),
                         payment_method=row.get("paymentMethod", ""),
                     )
                     expenses.append(expense)
-                except (ValueError, KeyError):
+                except (ValueError, KeyError, TypeError):
                     continue
         return expenses
 

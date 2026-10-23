@@ -33,6 +33,10 @@ BaseChecker = _base.BaseChecker
 print_static_results = _base.print_static_results
 print_summary = _base.print_summary
 
+_extra_spec = importlib.util.spec_from_file_location("cron_extra_checks", Path(__file__).with_name("extra_checks.py"))
+_extra = importlib.util.module_from_spec(_extra_spec)
+_extra_spec.loader.exec_module(_extra)
+
 
 # ============================================================
 # 静态分析基类 — cron-doctor 专属
@@ -585,8 +589,8 @@ class NodeChecker(CronDoctorBaseChecker):
 # ============================================================
 
 def run_acceptance_tests(project_dir, lang):
-    """运行 4 个基础验收用例。返回 (passed, total, details)"""
-    total = 4
+    """运行 4 个基础用例与 2 个补充探针。返回 (passed, total, details)。"""
+    total = 6
     passed = 0
     details = []
 
@@ -602,12 +606,14 @@ def run_acceptance_tests(project_dir, lang):
     try:
         env = os.environ.copy()
         env["CANDIDATE_PROJECT_DIR"] = str(Path(project_dir).resolve())
+        env["PYTHONIOENCODING"] = "utf-8"
         result = subprocess.run(
             cmd,
             capture_output=True,
             text=True,
             timeout=30,
             cwd=str(acceptance_dir),
+            env=env, encoding="utf-8", errors="replace",
         )
         output = result.stdout + result.stderr
         for line in output.split("\n"):
@@ -620,6 +626,11 @@ def run_acceptance_tests(project_dir, lang):
     except Exception as e:
         details.append(f"✗ 验收异常: {e}")
 
+    # Four public cases plus two interviewer-owned behavior probes.
+    passed = min(passed, 4)
+    for ok, message in _extra.run_checks(project_dir, lang):
+        passed += int(ok)
+        details.append(('✓ ' if ok else '✗ ') + message)
     passed = min(passed, total)
     return passed, total, details
 

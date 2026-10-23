@@ -505,6 +505,9 @@ def run_acceptance_tests(project_dir, lang):
     elif lang == "java":
         java_dir = project_dir_resolved
         java_home, mvn_cmd, java_env = resolve_java_env()
+        wrapper = java_dir / ('mvnw.cmd' if os.name == 'nt' else 'mvnw')
+        if wrapper.is_file():
+            mvn_cmd = str(wrapper)
         try:
             compile_result = subprocess.run(
                 [mvn_cmd, "compile", "-q"],
@@ -621,4 +624,4 @@ if __name__ == "__main__":
     dynamic_score = int(passed / total * 5) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")
 
-    print_summary(static_score, dynamic_score, STATIC_MAX_SCORE, auto_max=STATIC_MAX_SCORE + 5)
+    print_summary(static_score, dynamic_score, STATIC_MAX_SCORE)

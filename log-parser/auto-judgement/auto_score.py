@@ -14,6 +14,7 @@
 """
 
 import importlib.util
+import ast
 import os
 import re
 import subprocess
@@ -34,16 +35,28 @@ print_summary = _base.print_summary
 STATIC_MAX_SCORE = 11  # 命令覆盖(5) + 存储层对接(4) + 测试用例数量(2)
 ACCEPTANCE_TOTAL = 7
 
+_runner_spec = importlib.util.spec_from_file_location('log_parser_runner', Path(__file__).with_name('cli_runner.py'))
+_runner_module = importlib.util.module_from_spec(_runner_spec)
+_runner_spec.loader.exec_module(_runner_module)
+
 
 class LogParserChecker(BaseChecker):
     COMMANDS = ["parse", "stats", "errors", "timeline"]
 
-    def __init__(self, project_dir):
+    def __init__(self, project_dir, language=None):
         super().__init__(project_dir)
-        self.commands_path = self.dir / "commands" / "parse.py"
+        self.language = language or _runner_module.detect_language(self.dir) or 'python'
+        paths = {
+            'python': ('commands/parse.py', 'tests/test_parse.py', 'tests/test_commands.py'),
+            'nodejs': ('commands/parse.js', 'tests/parse.test.js', 'tests/commands.test.js'),
+            'java': ('src/main/java/com/interview/logparser/commands/ParseCommands.java',
+                     'src/test/java/com/interview/logparser/ParseTest.java', 'src/test/java/com/interview/logparser/CommandsTest.java'),
+        }
+        commands, tests, alternative = paths[self.language]
+        self.commands_path = self.dir / commands
         self.commands_code = read_file(self.commands_path)
-        self.test_path = self.dir / "tests" / "test_parse.py"
-        alt_test = self.dir / "tests" / "test_commands.py"
+        self.test_path = self.dir / tests
+        alt_test = self.dir / alternative
         if not self.test_path.exists() and alt_test.exists():
             self.test_path = alt_test
         self.test_code = read_file(self.test_path) if self.test_path.exists() else None
@@ -53,12 +66,15 @@ class LogParserChecker(BaseChecker):
             return [], "命令文件不存在"
         implemented = []
         for cmd in self.COMMANDS:
-            fn_name = f"cmd_{cmd}"
-            pattern = rf'def {fn_name}\('
+            fn_name = f"cmd_{cmd}" if self.language == 'python' else 'cmd' + cmd.title()
+            pattern = rf'def {fn_name}\(' if self.language == 'python' else rf'(?:function|void)\s+{fn_name}\('
             match = re.search(pattern, self.commands_code)
             if match:
-                chunk = self.commands_code[match.end():match.end() + 500]
-                if "TODO: implement" not in chunk:
+                # Stop at the next command declaration, not at an arbitrary character count.
+                remainder = self.commands_code[match.end():]
+                boundary = re.search(r'\n(?:def |function |\s*public static void )cmd', remainder)
+                chunk = remainder[:boundary.start()] if boundary else remainder
+                if not re.search(r'TODO|not implemented', chunk, re.I):
                     implemented.append(cmd)
         missing = [c for c in self.COMMANDS if c not in implemented]
         return implemented, missing
@@ -66,6 +82,10 @@ class LogParserChecker(BaseChecker):
     def _check_store_usage(self):
         if not self.commands_code:
             return False, "命令文件不存在"
+        if self.language != 'python':
+            imported = ('require(' in self.commands_code and 'storage/logstore' in self.commands_code) if self.language == 'nodejs' else 'import com.interview.logparser.storage.LogStore;' in self.commands_code
+            called = bool(re.search(r'\.\s*(?:load|getStats|getErrors|getTimeline)\s*\(', self.commands_code))
+            return imported and called, 'LogStore 对接检查（实际功能以动态验收为准）'
         has_import = "from storage.logstore import" in self.commands_code or \
                      "from storage import" in self.commands_code
         has_calls = bool(re.search(r'(?:store|LogStore)\.\w+\(', self.commands_code))
@@ -77,18 +97,27 @@ class LogParserChecker(BaseChecker):
         """统计含 assert 断言的测试函数（空壳与仅注释提及 assert 的不计入）。"""
         if not self.test_code:
             return 0, "测试文件不存在"
-        # 函数体边界：到下一个 def/class（任意缩进）为止（greedy + lookahead 截断）；
-        # 去掉注释与 docstring 后仍需出现 assert，才认定为有效断言
-        body_pattern = r'(?:(?!\n\s*(?:def |class )).)*'
+        if self.language == 'nodejs':
+            pieces = re.split(r'(?:^|\n)\s*(?:test|it)\s*\(', self.test_code)[1:]
+            count = sum(bool(re.search(r'\bassert(?:\.|\s*\()', re.sub(r'//[^\n]*|/\*.*?\*/', '', body, flags=re.S))) for body in pieces)
+            return count, f'发现 {count} 个含断言的测试（数量仅供参考）'
+        if self.language == 'java':
+            pieces = re.split(r'\bvoid\s+test\w*\s*\([^)]*\)', self.test_code)[1:]
+            count = sum(bool(re.search(r'\b(?:assert\w*|check)\s*\(', re.sub(r'//[^\n]*|/\*.*?\*/', '', body, flags=re.S))) for body in pieces)
+            return count, f'发现 {count} 个含断言的测试（数量仅供参考）'
+        try:
+            tree = ast.parse(self.test_code)
+        except SyntaxError:
+            return 0, "测试文件语法错误"
         count = 0
-        for match in re.finditer(
-            r'def (test_\w+)\s*\([^)]*\):(' + body_pattern + r')',
-            self.test_code,
-            re.DOTALL,
-        ):
-            body = re.sub(r'"""(?:.|\n)*?"""', '', match.group(2))
-            body = re.sub(r'#.*', '', body)
-            if re.search(r'^\s*assert\b', body, re.MULTILINE):
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) or not fn.name.startswith('test_'):
+                continue
+            if any(isinstance(node, ast.Assert) or (
+                isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == 'self'
+                and node.func.attr.startswith('assert')
+            ) for node in ast.walk(fn)):
                 count += 1
         return count, f"发现 {count} 个含断言的测试函数"
 
@@ -144,6 +173,7 @@ def run_acceptance_tests(project_dir):
     try:
         env = os.environ.copy()
         env["CANDIDATE_PROJECT_DIR"] = str(Path(project_dir).resolve())
+        env["CANDIDATE_LANGUAGE"] = detect_language(project_dir) or 'python'
         env["PYTHONIOENCODING"] = "utf-8"
         result = subprocess.run(
             [sys.executable, str(test_script)],
@@ -156,6 +186,8 @@ def run_acceptance_tests(project_dir):
             env=env,
         )
         output = result.stdout + result.stderr
+        if 'ENVIRONMENT_ERROR:' in output:
+            return 0, total, [line for line in output.splitlines() if line.startswith('ENVIRONMENT_ERROR:')]
         for line in output.split("\n"):
             if line.startswith("PASS:"):
                 passed += 1
@@ -178,10 +210,7 @@ def run_acceptance_tests(project_dir):
 
 def detect_language(project_dir):
     """自动检测项目语言"""
-    p = Path(project_dir)
-    if (p / "main.py").exists() and (p / "commands").is_dir():
-        return "python"
-    return None
+    return _runner_module.detect_language(project_dir)
 
 
 def main():
@@ -194,7 +223,7 @@ def main():
     lang = detect_language(project_dir)
     if not lang:
         print(f"错误: 无法识别项目语言 ({arg})")
-        print("确保 main.py 与 commands/ 目录存在")
+        print("确保所选 Python / Node.js / Java 工程入口存在")
         sys.exit(1)
 
     print(f"检测到项目: {lang}")
@@ -206,7 +235,7 @@ def main():
     print("静态分析")
     print("=" * 60)
 
-    checker = LogParserChecker(project_dir)
+    checker = LogParserChecker(project_dir, lang)
     results, static_score = checker.check_all()
 
     print_static_results(results, static_score, STATIC_MAX_SCORE)
@@ -221,6 +250,9 @@ def main():
 
     for d in details:
         print(f"  {d}")
+    if any(item.startswith('ENVIRONMENT_ERROR:') for item in details):
+        print('验收环境或编译不可用，不生成自动建议分。请先排查。')
+        sys.exit(2)
 
     dynamic_score = round(passed / total * 5, 1) if total > 0 else 0
     print(f"\n动态得分: {dynamic_score}/5")

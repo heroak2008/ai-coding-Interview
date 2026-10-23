@@ -16,8 +16,8 @@ export class CsvLoader {
   }
 
   load() {
-    const content = fs.readFileSync(this.filePath, 'utf-8');
-    const lines = content.split('\n').filter((line) => line.trim());
+    const content = fs.readFileSync(this.filePath, 'utf-8').replace(/^\uFEFF/, '');
+    const lines = content.split(/\r?\n/).filter((line) => line.trim());
     if (lines.length < 1) return [];
 
     const headers = lines[0].split(',');
@@ -31,10 +31,11 @@ export class CsvLoader {
         for (let j = 0; j < headers.length; j++) {
           row[headers[j]] = values[j];
         }
+        if (!row.amount?.trim() || !Number.isFinite(Number(row.amount))) continue;
         expenses.push(new Expense({
           id: row.id || '',
           date: row.date || '',
-          amount: parseFloat(row.amount || '0'),
+          amount: Number(row.amount),
           category: row.category || '',
           description: row.description || '',
           paymentMethod: row.paymentMethod || '',

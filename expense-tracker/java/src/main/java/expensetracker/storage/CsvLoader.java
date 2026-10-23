@@ -37,7 +37,7 @@ public class CsvLoader {
                 new InputStreamReader(new FileInputStream(path.toFile()), StandardCharsets.UTF_8))) {
             String headerLine = reader.readLine();
             if (headerLine == null) return expenses;
-            String[] headers = headerLine.split(",");
+            String[] headers = headerLine.replaceFirst("^\uFEFF", "").split(",");
 
             String line;
             while ((line = reader.readLine()) != null) {
@@ -48,10 +48,12 @@ public class CsvLoader {
                     for (int i = 0; i < headers.length; i++) {
                         row.put(headers[i], values[i]);
                     }
+                    double amount = Double.parseDouble(row.getOrDefault("amount", ""));
+                    if (!Double.isFinite(amount)) continue;
                     expenses.add(new Expense(
                         row.getOrDefault("id", ""),
                         row.getOrDefault("date", ""),
-                        Double.parseDouble(row.getOrDefault("amount", "0")),
+                        amount,
                         row.getOrDefault("category", ""),
                         row.getOrDefault("description", ""),
                         row.getOrDefault("paymentMethod", "")

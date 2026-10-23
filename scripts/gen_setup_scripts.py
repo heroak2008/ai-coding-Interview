@@ -139,6 +139,7 @@ NODE_SPECS = {
     "json-diff":         ("json-diff (Node.js)",         'node index.js diff a.json b.json',         18, False),
     "key-value-store":   ("key-value-store (Node.js)",   'node index.js  # 服务启动后见 README 端点说明', 20, True),
     "log-analyzer":      ("log-analyzer (Node.js)",      'node index.js summary access.log',         18, False),
+    "log-parser":        ("log-parser (Node.js)",        'node index.js --help',                    18, False),
     "proc-monitor":      ("proc-monitor (Node.js)",      'node index.js inspect 1001',               18, False),
     "task-manager-api":  ("task-manager-api (Node.js)",  'node index.js  # 服务启动后见 README 端点说明', 20, True),
     "todo-cli":          ("todo-cli (Node.js)",          'node index.js add "买牛奶"',                18, False),
@@ -240,6 +241,7 @@ def write_node_engines(target: Path, min_node: int) -> None:
 # ---- Java 侧 ----
 # 题名 | 用法提示 | 构建启动命令
 JAVA_SPECS = {
+    "log-parser":        ("log-parser (Java)",        '.\\build.cmd -Test'),
     "gpa-calculator":    ("gpa-calculator (Java)",    '.\\mvnw.cmd exec:java "-Dexec.args=calc"'),
     "habit-tracker":     ("habit-tracker (Java)",     '.\\mvnw.cmd exec:java "-Dexec.args=habit"  # 参数见 FEATURES.md'),
     "expense-tracker":   ("expense-tracker (Java)",   '.\\mvnw.cmd exec:java "-Dexec.args=analyze --input ../sample-data/expenses.csv"'),
@@ -336,6 +338,27 @@ Write-Host ""
 Write-Host "Setup complete!" -ForegroundColor Green
 Write-Host '运行: {usage}' -ForegroundColor Yellow
 '''
+
+
+def render_java_setup(title: str, usage: str, direct_jdk: bool = False) -> str:
+    """Log Parser uses a JDK-only build while retaining optional Maven support."""
+    script = JAVA_PS_TEMPLATE.format(title=title, usage=usage)
+    if direct_jdk:
+        script = script.replace('# 本脚本校验 JDK 后，用 Maven Wrapper（mvnw.cmd）做一次编译验证。', '# 本脚本校验 JDK 后，用独立 build.ps1 编译并执行环境测试。')
+        script = script.replace('# Maven 本身无需预装——wrapper 首次运行会自动下载。', '# 仅需 JDK 17+，不下载 Maven 或第三方依赖。')
+        start = script.index('# ---- 2. 确认 Maven Wrapper 就位 ----')
+        end = script.index('# ---- 3. 编译验证', start)
+        script = script[:start] + '''# ---- 2. Check standalone build script ----
+$buildScript = Join-Path $PSScriptRoot "build.ps1"
+if (-not (Test-Path $buildScript)) { Write-Error "build.ps1 missing"; exit 1 }
+
+''' + script[end:]
+        script = script.replace('& $mvnw -B -q test-compile', '& (Join-Path $PSScriptRoot "build.ps1") -Test')
+        script = script.replace('Compiling (首次运行会自动下载 Maven 与依赖，需联网)...', 'Compiling with JDK only (no external dependencies)...')
+        script = script.replace('  - 网络不通/需要代理: 配置代理后重跑（Maven 中央仓库 repo.maven.apache.org）', '  - 请确认使用完整 JDK 17+，不是 JRE。')
+        script = script.replace('  - 手动重试: 在本目录执行 mvnw.cmd compile', '  - 手动重试: 在本目录执行 build.cmd -Test')
+        script = '\n'.join(line for line in script.splitlines() if 'settings.xml' not in line) + '\n'
+    return script
 
 
 def deploy_mvnw(target: Path) -> None:
@@ -570,7 +593,7 @@ def main() -> int:
         if not target.is_dir():
             print(f"SKIP missing dir: {target}")
             continue
-        ps = JAVA_PS_TEMPLATE.format(title=title, usage=usage)
+        ps = render_java_setup(title, usage, direct_jdk=dirname == 'log-parser')
         (target / "setup.ps1").write_bytes(b"\xef\xbb\xbf" + ps.encode("utf-8"))
         (target / "setup.cmd").write_bytes(CMD_TEMPLATE.format(title=title).encode("ascii"))
         deploy_mvnw(target)

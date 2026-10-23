@@ -21,6 +21,14 @@
 
 ---
 
+
+### 时间边界与结构化输出契约
+
+- `next` 仅返回严格晚于 `--from` 的触发时刻，不含基准时刻本身。
+- `stats` 的窗口是 `[from, from + window小时)`，包含起点、不包含终点。
+- `overlaps` 的任务运行区间为 `[trigger, trigger + duration分钟)`；恰好首尾相接不算重叠。
+- `next --format json` 每个触发时刻对应一条记录，字段为 `trigger`（UTC ISO8601）、`index`（1基整数）、`command`（原命令）。可输出记录数组，或在 JSON 对象中包装该数组；记录按触发时刻升序排列。UTC 的 `Z` 和 `+00:00` 均可。
+
 ## 功能列表
 
 ### F1: lint — 校验表达式合法性 — `node index.js lint crontab`

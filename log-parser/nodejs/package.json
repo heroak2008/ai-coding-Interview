@@ -1,0 +1,8 @@
+{
+  "name": "log-parser-interview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone Log Parser interview starter",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node index.js", "test": "node --test" }
+}

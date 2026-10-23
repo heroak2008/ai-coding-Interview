@@ -258,7 +258,9 @@
       "path": "log-parser",
       "type": "cli",
       "languages": [
-        "python"
+        "python",
+        "nodejs",
+        "java"
       ],
       "scoring": "static-and-black-box",
       "difficulty": "medium"

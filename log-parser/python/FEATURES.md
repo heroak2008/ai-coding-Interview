@@ -14,7 +14,7 @@
 用存储层 `get_stats(level)` 输出 DEBUG/INFO/WARN/ERROR 各级别的数量与占比（含 0 条的级别）。**invalid 行不计入统计**。`--level` 大小写不敏感，但值必须是四个合法级别之一，非法值（如 `fatal`）存储层抛 `ValueError`，命令层应转为非零退出码而非 traceback。
 
 ### F3: errors — 错误模式聚合 — `python main.py errors app.log [--pattern REGEX] [--limit N]`
-用存储层 `get_errors(pattern, limit)` 取匹配的原始条目（**`--pattern` 默认为 `ERROR|Exception|Failed`，不是空串**，见 `DEFAULT_ERROR_PATTERN`），再在命令层调用 `LogStore.normalize_message()` 把消息中的数字/UUID 替换为 `<N>`/`<UUID>` 后按模式聚合计数，输出各模式及其出现次数与计数。`--limit N` 限制返回的模式条数（按计数降序取前 N）。聚合后的模式不得保留原始数字/用户名。
+用存储层 `get_errors(pattern, limit)` 取匹配的原始条目（**`--pattern` 默认为 `ERROR|Exception|Failed`，不是空串**，见 `DEFAULT_ERROR_PATTERN`），再在命令层调用 `LogStore.normalize_message()` 把消息中的数字/UUID 替换为 `<N>`/`<UUID>` 后按模式聚合计数，输出各模式及其出现次数与计数。`--limit N` 限制返回的模式条数（按计数降序取前 N）。聚合后的模式不得保留被替换的原始数字或 UUID；普通文本不要求额外匿名化。
 
 ### F4: timeline — 时间分桶 — `python main.py timeline app.log [--interval 1m|1h|1d]`
 用存储层 `get_timeline(interval)` 取有效条目，在命令层把 `entry.timestamp` 解析为 `datetime` 后调用 `LogStore.floor_dt()` 向下取整到桶边界，按桶聚合输出每个桶的时间区间与条数。**边界语义**：`09:59:59` 落入 `09:59` 桶（1m 间隔），`10:00:01` 落入 `10:00` 桶——相邻两秒分属不同桶。invalid 行不计入。
@@ -28,6 +28,6 @@
 
 ## 测试扩展
 
-`tests/python/` 目录中已提供 7 个基础验收用例（题库侧，位于本仓库 `tests/` 而非候选包）。
+本工程 `tests/test_environment.py` 提供已有层的环境检查，不能替代四个命令的业务测试。
 
-请在本项目中自行编写 pytest 测试（见 `requirements.txt`），至少扩展至 **8 个以上测试用例**，覆盖 invalid 行、非法级别、分桶边界（`09:59:59` vs `10:00:01`）、模式归一化等场景。
+请在本工程 `tests/test_parse.py` 自行编写 unittest 或 pytest 测试，至少 **8 个以上业务测试用例**，覆盖 invalid 行、非法级别、分桶边界（`09:59:59` vs `10:00:01`）、模式归一化等场景。unittest 属于标准库；选择 pytest 时需另行安装 pytest。

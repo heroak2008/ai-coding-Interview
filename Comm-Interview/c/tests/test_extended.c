@@ -285,7 +285,7 @@ void test_reassemble_single(void) {
 
     ASSERT_INT_EQ(ret, 0, "重组应成功");
     ASSERT_INT_EQ(result.header.length, 4, "长度应为4");
-    ASSERT_STR_EQ(result.payload, "test", "内容不匹配");
+    ASSERT_TRUE(memcmp(result.payload, "test", 4) == 0, "内容不匹配");
     TEST_PASS();
 }
 
